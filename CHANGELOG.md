@@ -7,6 +7,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.19] - 2026-12-03
+
+Exports CSV et PDF.
+
+### Ajouté
+
+- **Fichier → Exporter le journal (CSV)** : tous les événements de tous les véhicules (entretiens, contrôles, pleins, contrats d'assurance, amendes, autres frais) dans un tableau, une ligne par événement : véhicule, date, type, kilométrage, libellé, détail et montant. Séparateur « ; » et encodage reconnus par Excel et LibreOffice.
+- **Fichier → Exporter le carnet du véhicule (PDF)** : un carnet A4 à imprimer ou à remettre à l'acheteur, avec l'identité du véhicule, l'historique des entretiens et des contrôles techniques, les pneus et les dépenses par année (avec le coût au km). Polices embarquées, en-têtes de tableau répétés d'une page à l'autre, pages numérotées.
+
 ## [0.1.18] - 2026-12-03
 
 Statistiques.

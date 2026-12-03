@@ -9,6 +9,7 @@ mod files;
 mod i18n;
 mod notify;
 mod ocr;
+mod pdf;
 mod settings;
 mod update;
 
