@@ -5,19 +5,27 @@
 //! le chiffrement SQLCipher à un seul endroit.
 
 mod attachments;
+mod maintenance;
+mod odometer;
+mod photos;
+mod providers;
 mod vehicles;
 
 use std::path::Path;
 
 use rusqlite::{Connection, OpenFlags};
 
-pub use attachments::NewAttachment;
+pub use attachments::{AttachmentInfo, NewAttachment};
+pub use photos::VehiclePhoto;
 
 /// « ROUG » en ASCII : identifie nos fichiers dans l'en-tête SQLite.
 pub const APPLICATION_ID: i32 = 0x524F_5547;
 
 /// Migrations numérotées ; l'index + 1 est la valeur de `user_version`.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_initial.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_initial.sql"),
+    include_str!("../migrations/002_odometer_maintenance_link.sql"),
+];
 
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {
@@ -27,8 +35,23 @@ pub enum StorageError {
         "ce fichier a été créé par une version plus récente de Rouage (schéma {found}, maximum {supported})"
     )]
     TooNew { found: i64, supported: i64 },
+    #[error("impossible d'écrire la copie de sécurité")]
+    BackupFailed,
+    #[error("élément introuvable")]
+    NotFound,
+    #[error("kilométrage incohérent")]
+    Odometer(rouage_core::OdometerConflict),
     #[error(transparent)]
-    Sqlite(#[from] rusqlite::Error),
+    Sqlite(rusqlite::Error),
+}
+
+impl From<rusqlite::Error> for StorageError {
+    fn from(e: rusqlite::Error) -> Self {
+        match e {
+            rusqlite::Error::QueryReturnedNoRows => Self::NotFound,
+            e => Self::Sqlite(e),
+        }
+    }
 }
 
 pub type Result<T> = std::result::Result<T, StorageError>;
@@ -39,20 +62,23 @@ pub struct Store {
 
 impl Store {
     /// Ouvre un fichier existant ou en crée un nouveau.
+    /// Avant de migrer un fichier existant vers un schéma plus récent, une copie
+    /// `<nom>.avant-schema-<n>.rouage` est écrite à côté de lui.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref();
         let conn = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
         )?;
-        Self::init(conn)
+        Self::init(conn, Some(path))
     }
 
     /// Base en mémoire, pour les tests.
     pub fn open_in_memory() -> Result<Self> {
-        Self::init(Connection::open_in_memory()?)
+        Self::init(Connection::open_in_memory()?, None)
     }
 
-    fn init(conn: Connection) -> Result<Self> {
+    fn init(conn: Connection, path: Option<&Path>) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
         let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -67,6 +93,12 @@ impl Store {
         let _: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
 
         let mut store = Self { conn };
+        if let Some(path) = path
+            && !is_new
+            && (1..MIGRATIONS.len() as i64).contains(&version)
+        {
+            store.backup_to(backup_path(path, version))?;
+        }
         store.migrate()?;
         Ok(store)
     }
@@ -95,9 +127,14 @@ impl Store {
         Ok(())
     }
 
-    /// Copie de sécurité cohérente du fichier (utilisée avant chaque migration future).
+    /// Copie de sécurité cohérente du fichier (faite avant chaque migration).
+    /// Une copie précédente au même endroit est remplacée.
     pub fn backup_to(&self, path: impl AsRef<Path>) -> Result<()> {
-        let path = path.as_ref().to_string_lossy();
+        let path = path.as_ref();
+        if path.exists() {
+            std::fs::remove_file(path).map_err(|_| StorageError::BackupFailed)?;
+        }
+        let path = path.to_string_lossy();
         self.conn.execute("VACUUM INTO ?1", [path.as_ref()])?;
         Ok(())
     }
@@ -108,6 +145,15 @@ impl Store {
             .query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
         Ok(res == "ok")
     }
+}
+
+/// `garage.rouage` en schéma 1 → `garage.avant-schema-1.rouage`.
+fn backup_path(path: &Path, version: i64) -> std::path::PathBuf {
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "rouage".into());
+    path.with_file_name(format!("{stem}.avant-schema-{version}.rouage"))
 }
 
 fn table_count(conn: &Connection) -> rusqlite::Result<i64> {
@@ -153,6 +199,40 @@ mod tests {
         let store = Store::open(&path).unwrap();
         assert_eq!(store.list_vehicles().unwrap().len(), 1);
         drop(store);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn old_file_is_backed_up_before_migration() {
+        let dir = std::env::temp_dir().join(format!("rouage-migr-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ancien.rouage");
+        let _ = std::fs::remove_file(&path);
+        {
+            // Fichier tel que l'écrivait la v0.1.0 : schéma 1 seulement.
+            let conn = Connection::open(&path).unwrap();
+            conn.pragma_update(None, "application_id", APPLICATION_ID)
+                .unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.pragma_update(None, "user_version", 1).unwrap();
+            conn.execute(
+                "INSERT INTO vehicle (kind, name, created_at) VALUES ('car', 'Clio', '2026-01-01')",
+                [],
+            )
+            .unwrap();
+        }
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.schema_version().unwrap(), MIGRATIONS.len() as i64);
+        assert_eq!(store.list_vehicles().unwrap().len(), 1);
+        drop(store);
+
+        let backup = dir.join("ancien.avant-schema-1.rouage");
+        let conn = Connection::open(&backup).unwrap();
+        let v: i64 = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, 1);
+        drop(conn);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

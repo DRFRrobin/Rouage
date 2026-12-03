@@ -3,15 +3,14 @@
 
 //! Exécutable Rouage : fenêtre Slint branchée sur le fichier `.rouage`.
 
+mod controller;
+mod files;
 mod update;
 
 use std::path::PathBuf;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use rouage_core::{Vehicle, VehicleKind};
 use rouage_storage::Store;
-use slint::{ModelRc, VecModel};
 
 slint::include_modules!();
 
@@ -23,62 +22,27 @@ fn default_file() -> PathBuf {
     home.join("mes-vehicules.rouage")
 }
 
-fn rows(store: &Store) -> Vec<VehicleRow> {
-    store
-        .list_vehicles()
-        .unwrap_or_default()
-        .into_iter()
-        .map(|v| VehicleRow {
-            name: v.name.into(),
-            kind: VehicleKind::ALL
-                .iter()
-                .position(|k| *k == v.kind)
-                .unwrap_or(0) as i32,
-            plate: v.plate.unwrap_or_default().into(),
-        })
-        .collect()
-}
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| "fr".into());
-    if lang != "fr" {
-        // Le français est la langue source : rien à charger pour lui.
-        let _ = slint::select_bundled_translation(&lang);
-    }
-
     let path = std::env::args_os()
         .nth(1)
         .map(PathBuf::from)
         .unwrap_or_else(default_file);
-    let store = Rc::new(Store::open(&path)?);
+    let store = Store::open(&path)?;
 
     let ui = AppWindow::new()?;
+    // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
+    // la langue du système ; le français, langue source, se choisit avec une chaîne vide.
+    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| "fr".into());
+    let _ = slint::select_bundled_translation(if lang == "fr" { "" } else { &lang });
     ui.set_file_path(path.display().to_string().into());
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    let model = Rc::new(VecModel::from(rows(&store)));
-    ui.set_vehicles(ModelRc::from(model.clone()));
-
-    let weak = ui.as_weak();
-    ui.on_add_vehicle(move |name, kind_index| {
-        let kind = VehicleKind::ALL
-            .get(kind_index as usize)
-            .copied()
-            .unwrap_or(VehicleKind::Other);
-        let msg = match store.insert_vehicle(&Vehicle::new(kind, name.as_str())) {
-            Ok(_) => {
-                model.set_vec(rows(&store));
-                slint::format!("« {} » ajouté.", name)
-            }
-            Err(e) => slint::format!("Erreur : {}", e),
-        };
-        if let Some(ui) = weak.upgrade() {
-            ui.set_status_text(msg);
-        }
-    });
+    controller::install(&ui, store);
 
     start_update_check(&ui);
 
-    ui.run()?;
+    let result = ui.run();
+    files::cleanup_temp();
+    result?;
     Ok(())
 }
 

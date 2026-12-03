@@ -1,27 +1,833 @@
 // Interface principale de Rouage. Tous les libellés passent par @tr()
 // pour être traduits (fichiers gettext dans /lang).
+//
+// Les listes de libellés (types, énergies, catégories…) suivent l'ordre des `ALL`
+// de rouage-core : l'index échangé avec Rust est la position dans ces tableaux.
 
-import { Button, LineEdit, ComboBox, ListView, GroupBox } from "std-widgets.slint";
+import { Button, LineEdit, ComboBox, ListView, CheckBox, TabWidget, TextEdit, ScrollView } from "std-widgets.slint";
 
 export struct VehicleRow {
+    id: int,
     name: string,
     kind: int, // index dans kind-labels (ordre de VehicleKind::ALL)
     plate: string,
+    photo: image,
+    has-photo: bool,
+    archived: bool,
+}
+
+export struct VehicleForm {
+    id: int, // 0 : nouveau véhicule
+    kind: int,
+    name: string,
+    make: string,
+    model: string,
+    plate: string,
+    vin: string,
+    energy: int, // 0 : non précisée, sinon Energy::ALL[energy - 1]
+    unit: int, // 0 : km, 1 : miles
+    purchase-date: string,
+    purchase-price: string,
+    purchase-km: string,
+    archived: bool,
+}
+
+export struct PhotoRow {
+    id: int,
+    attachment-id: int,
+    image: image,
+    caption: string,
+    is-main: bool,
+}
+
+export struct MaintenanceRow {
+    id: int,
+    date: string,
+    km: string,
+    kind: int,
+    garage: string,
+    total: string,
+    categories: [int],
+    notes: string,
+    invoice-id: int, // 0 : pas de facture
+}
+
+export struct MaintenanceForm {
+    id: int, // 0 : nouvel entretien
+    date: string,
+    km: string,
+    kind: int,
+    garage: string,
+    total: string,
+    notes: string,
+    invoice-id: int,
+    invoice-name: string,
+}
+
+export struct ItemRow {
+    category: int,
+    part: string,
+    price: string,
+}
+
+export struct ReadingRow {
+    id: int,
+    date: string,
+    km: string,
+    source: int, // 0 entretien, 1 plein, 2 CT, 3 saisie
+}
+
+export global Labels {
+    // Même ordre que VehicleKind::ALL.
+    out property <[string]> kinds: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
+    // Index 0 : non précisée, puis Energy::ALL.
+    out property <[string]> energies: [@tr("Non précisée"), @tr("Essence"), @tr("Diesel"), @tr("Électrique"), @tr("Hybride"), @tr("Hybride rechargeable"), @tr("GPL"), @tr("Autre")];
+    out property <[string]> units: [@tr("Kilomètres"), @tr("Miles")];
+    // Même ordre que MaintenanceKind::ALL.
+    out property <[string]> maintenance-kinds: [@tr("Révision"), @tr("Réparation"), @tr("Pneus"), @tr("Carrosserie"), @tr("Autre")];
+    // Même ordre que ItemCategory::ALL.
+    out property <[string]> categories: [
+        @tr("Vidange"),
+        @tr("Filtre à huile"),
+        @tr("Filtre à air"),
+        @tr("Filtre d'habitacle"),
+        @tr("Filtre à carburant"),
+        @tr("Bougies"),
+        @tr("Freins"),
+        @tr("Liquide de frein"),
+        @tr("Liquide de refroidissement"),
+        @tr("Courroie de distribution"),
+        @tr("Pneus"),
+        @tr("Batterie"),
+        @tr("Autre"),
+    ];
+    out property <[string]> sources: [@tr("Entretien"), @tr("Plein"), @tr("Contrôle technique"), @tr("Saisie")];
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 2px;
+    alignment: start;
+    Text {
+        text: root.label;
+        color: #555;
+        font-size: 12px;
+    }
+    @children
+}
+
+component Hint inherits Text {
+    in property <bool> error;
+    color: self.error ? #b3261e : #8a6100;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+// Formulaire de la fiche véhicule (création et modification).
+component VehicleFormView inherits ScrollView {
+    in-out property <VehicleForm> form;
+    in property <bool> plate-ok;
+    in property <bool> vin-ok;
+    property <bool> confirm-delete: false;
+    // Changer de véhicule referme la confirmation de suppression.
+    property <int> form-id: form.id;
+    changed form-id => {
+        confirm-delete = false;
+    }
+    callback save();
+    callback archive(bool);
+    callback delete();
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 10px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Nom *");
+                LineEdit {
+                    text <=> root.form.name;
+                    placeholder-text: @tr("Nom (ex. : la Clio)");
+                }
+            }
+            Field {
+                label: @tr("Type");
+                width: 180px;
+                ComboBox {
+                    model: Labels.kinds;
+                    current-index <=> root.form.kind;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Marque");
+                LineEdit {
+                    text <=> root.form.make;
+                }
+            }
+            Field {
+                label: @tr("Modèle");
+                LineEdit {
+                    text <=> root.form.model;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Immatriculation");
+                LineEdit {
+                    text <=> root.form.plate;
+                    placeholder-text: "AB-123-CD";
+                }
+                if !root.plate-ok: Hint {
+                    text: @tr("Format SIV attendu (AB-123-CD) ; une ancienne plaque ou une plaque étrangère reste acceptée.");
+                }
+            }
+            Field {
+                label: @tr("VIN (numéro de série, rubrique E)");
+                LineEdit {
+                    text <=> root.form.vin;
+                }
+                if !root.vin-ok: Hint {
+                    error: true;
+                    text: @tr("17 caractères, chiffres et lettres sauf I, O et Q.");
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Énergie");
+                ComboBox {
+                    model: Labels.energies;
+                    current-index <=> root.form.energy;
+                }
+            }
+            Field {
+                label: @tr("Compteur");
+                ComboBox {
+                    model: Labels.units;
+                    current-index <=> root.form.unit;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Date d'achat");
+                LineEdit {
+                    text <=> root.form.purchase-date;
+                    placeholder-text: @tr("JJ/MM/AAAA");
+                }
+            }
+            Field {
+                label: @tr("Prix d'achat (€)");
+                LineEdit {
+                    text <=> root.form.purchase-price;
+                }
+            }
+            Field {
+                label: @tr("Compteur à l'achat");
+                LineEdit {
+                    text <=> root.form.purchase-km;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button {
+                text: root.form.id == 0 ? @tr("Créer le véhicule") : @tr("Enregistrer");
+                primary: true;
+                enabled: root.form.name != "" && root.vin-ok;
+                clicked => {
+                    root.save();
+                }
+            }
+            if root.form.id != 0 && !root.confirm-delete: Button {
+                text: root.form.archived ? @tr("Désarchiver") : @tr("Archiver");
+                clicked => {
+                    root.archive(!root.form.archived);
+                }
+            }
+            if root.form.id != 0 && !root.confirm-delete: Button {
+                text: @tr("Supprimer…");
+                clicked => {
+                    root.confirm-delete = true;
+                }
+            }
+        }
+
+        if root.confirm-delete: Rectangle {
+            background: #fdecea;
+            border-radius: 4px;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+                Hint {
+                    error: true;
+                    text: @tr("Supprimer « {} » et tout son historique (entretiens, photos, factures, relevés) ? Cette action est définitive. Pour simplement le masquer, archivez-le.", root.form.name);
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Button {
+                        text: @tr("Supprimer définitivement");
+                        clicked => {
+                            root.confirm-delete = false;
+                            root.delete();
+                        }
+                    }
+                    Button {
+                        text: @tr("Annuler");
+                        clicked => {
+                            root.confirm-delete = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component PhotosView inherits VerticalLayout {
+    in property <[PhotoRow]> photos;
+    callback add-photos();
+    callback move-photo(int /* id */, int /* décalage */);
+    callback set-main(int /* pièce jointe */);
+    callback caption-edited(int /* id */, string);
+    callback delete-photo(int /* id */);
+    callback open-attachment(int /* pièce jointe */);
+    callback export-attachment(int /* pièce jointe */);
+
+    padding: 8px;
+    spacing: 8px;
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Ajouter des photos…");
+            clicked => {
+                root.add-photos();
+            }
+        }
+    }
+    if root.photos.length == 0: Text {
+        text: @tr("Aucune photo pour l'instant.");
+        color: #777;
+    }
+    ListView {
+        vertical-stretch: 1;
+        for p[i] in root.photos: HorizontalLayout {
+            padding: 6px;
+            spacing: 10px;
+            Rectangle {
+                width: 160px;
+                height: 120px;
+                background: #eee;
+                border-radius: 4px;
+                clip: true;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: p.image;
+                    image-fit: contain;
+                }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                LineEdit {
+                    text: p.caption;
+                    placeholder-text: @tr("Légende");
+                    edited(t) => {
+                        root.caption-edited(p.id, t);
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Button {
+                        text: "↑";
+                        enabled: i > 0;
+                        clicked => {
+                            root.move-photo(p.id, -1);
+                        }
+                    }
+                    Button {
+                        text: "↓";
+                        enabled: i < root.photos.length - 1;
+                        clicked => {
+                            root.move-photo(p.id, 1);
+                        }
+                    }
+                    Button {
+                        text: p.is-main ? @tr("Photo principale") : @tr("Choisir comme principale");
+                        enabled: !p.is-main;
+                        clicked => {
+                            root.set-main(p.attachment-id);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Button {
+                        text: @tr("Ouvrir");
+                        clicked => {
+                            root.open-attachment(p.attachment-id);
+                        }
+                    }
+                    Button {
+                        text: @tr("Exporter…");
+                        clicked => {
+                            root.export-attachment(p.attachment-id);
+                        }
+                    }
+                    Button {
+                        text: @tr("Retirer");
+                        clicked => {
+                            root.delete-photo(p.id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component MaintenanceEditor inherits ScrollView {
+    in-out property <MaintenanceForm> form;
+    in property <[ItemRow]> items;
+    property <bool> confirm-delete: false;
+    callback save();
+    callback cancel();
+    callback delete();
+    callback add-item();
+    callback remove-item(int);
+    callback attach-invoice();
+    callback detach-invoice();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 10px;
+        alignment: start;
+
+        Text {
+            text: root.form.id == 0 ? @tr("Nouvel entretien") : @tr("Modifier l'entretien");
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Date *");
+                LineEdit {
+                    text <=> root.form.date;
+                    placeholder-text: @tr("JJ/MM/AAAA");
+                }
+            }
+            Field {
+                label: @tr("Compteur");
+                LineEdit {
+                    text <=> root.form.km;
+                }
+            }
+            Field {
+                label: @tr("Type");
+                ComboBox {
+                    model: Labels.maintenance-kinds;
+                    current-index <=> root.form.kind;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: @tr("Garage");
+                LineEdit {
+                    text <=> root.form.garage;
+                }
+            }
+            Field {
+                label: @tr("Prix total (€)");
+                LineEdit {
+                    text <=> root.form.total;
+                    placeholder-text: @tr("vide : somme des lignes");
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Détail");
+            font-weight: 600;
+        }
+        for item[i] in root.items: HorizontalLayout {
+            spacing: 8px;
+            ComboBox {
+                width: 220px;
+                model: Labels.categories;
+                current-index <=> item.category;
+            }
+            LineEdit {
+                text <=> item.part;
+                placeholder-text: @tr("Pièce ou description");
+            }
+            LineEdit {
+                width: 110px;
+                text <=> item.price;
+                placeholder-text: @tr("Prix (€)");
+            }
+            Button {
+                text: "✕";
+                clicked => {
+                    root.remove-item(i);
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Ajouter une ligne");
+                clicked => {
+                    root.add-item();
+                }
+            }
+        }
+
+        Field {
+            label: @tr("Notes");
+            TextEdit {
+                height: 80px;
+                text <=> root.form.notes;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text {
+                vertical-alignment: center;
+                text: root.form.invoice-id == 0 ? @tr("Pas de facture jointe.") : @tr("Facture : {}", root.form.invoice-name);
+            }
+            Button {
+                text: root.form.invoice-id == 0 ? @tr("Joindre une facture…") : @tr("Remplacer…");
+                clicked => {
+                    root.attach-invoice();
+                }
+            }
+            if root.form.invoice-id != 0: Button {
+                text: @tr("Ouvrir");
+                clicked => {
+                    root.open-attachment(root.form.invoice-id);
+                }
+            }
+            if root.form.invoice-id != 0: Button {
+                text: @tr("Exporter…");
+                clicked => {
+                    root.export-attachment(root.form.invoice-id);
+                }
+            }
+            if root.form.invoice-id != 0: Button {
+                text: @tr("Retirer");
+                clicked => {
+                    root.detach-invoice();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button {
+                text: @tr("Enregistrer");
+                primary: true;
+                enabled: root.form.date != "";
+                clicked => {
+                    root.save();
+                }
+            }
+            Button {
+                text: @tr("Annuler");
+                clicked => {
+                    root.confirm-delete = false;
+                    root.cancel();
+                }
+            }
+            if root.form.id != 0 && !root.confirm-delete: Button {
+                text: @tr("Supprimer…");
+                clicked => {
+                    root.confirm-delete = true;
+                }
+            }
+            if root.confirm-delete: Button {
+                text: @tr("Confirmer la suppression");
+                clicked => {
+                    root.confirm-delete = false;
+                    root.delete();
+                }
+            }
+        }
+    }
+}
+
+component MaintenanceList inherits VerticalLayout {
+    in property <[MaintenanceRow]> rows;
+    in property <string> total-text;
+    callback new-maintenance();
+    callback edit(int);
+    callback search(string);
+    callback open-attachment(int);
+
+    padding: 8px;
+    spacing: 8px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        Button {
+            text: @tr("Ajouter un entretien");
+            primary: true;
+            clicked => {
+                root.new-maintenance();
+            }
+        }
+        LineEdit {
+            placeholder-text: @tr("Rechercher (garage, pièce, notes)…");
+            edited(t) => {
+                root.search(t);
+            }
+        }
+    }
+    if root.rows.length > 0: Text {
+        text: @tr("Entretiens affichés : {} · total : {}", root.rows.length, root.total-text);
+        color: #555;
+    }
+    if root.rows.length == 0: Text {
+        text: @tr("Aucun entretien.");
+        color: #777;
+    }
+    ListView {
+        vertical-stretch: 1;
+        for m in root.rows: Rectangle {
+            height: row.preferred-height;
+            background: area.has-hover ? #f2f5f8 : transparent;
+            area := TouchArea {
+                clicked => {
+                    root.edit(m.id);
+                }
+            }
+            row := HorizontalLayout {
+                padding: 8px;
+                spacing: 12px;
+                VerticalLayout {
+                    width: 100px;
+                    Text {
+                        text: m.date;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: m.km;
+                        color: #777;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        text: m.garage == "" ? Labels.maintenance-kinds[m.kind] : Labels.maintenance-kinds[m.kind] + " · " + m.garage;
+                        font-weight: 600;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for c in m.categories: Rectangle {
+                            background: #e6f0fa;
+                            border-radius: 3px;
+                            HorizontalLayout {
+                                padding-left: 5px;
+                                padding-right: 5px;
+                                Text {
+                                    text: Labels.categories[c];
+                                    font-size: 11px;
+                                    color: #1f3b57;
+                                }
+                            }
+                        }
+                    }
+                    if m.notes != "": Text {
+                        text: m.notes;
+                        color: #777;
+                        overflow: elide;
+                    }
+                }
+                Text {
+                    text: m.total;
+                    vertical-alignment: center;
+                }
+                if m.invoice-id != 0: Button {
+                    text: @tr("Facture");
+                    clicked => {
+                        root.open-attachment(m.invoice-id);
+                    }
+                }
+            }
+        }
+    }
+}
+
+component OdometerView inherits VerticalLayout {
+    in property <[ReadingRow]> readings;
+    in property <string> current;
+    in property <string> today;
+    callback add-reading(string /* date */, string /* km */);
+    callback delete-reading(int);
+
+    padding: 8px;
+    spacing: 8px;
+
+    Text {
+        text: root.current == "" ? @tr("Kilométrage actuel inconnu.") : @tr("Kilométrage actuel : {}", root.current);
+        font-size: 16px;
+        font-weight: 600;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        date-input := LineEdit {
+            width: 130px;
+            text: root.today;
+            placeholder-text: @tr("JJ/MM/AAAA");
+        }
+        km-input := LineEdit {
+            width: 150px;
+            placeholder-text: @tr("Compteur");
+            accepted => {
+                root.add-reading(date-input.text, km-input.text);
+            }
+        }
+        Button {
+            text: @tr("Noter le kilométrage");
+            enabled: km-input.text != "";
+            clicked => {
+                root.add-reading(date-input.text, km-input.text);
+            }
+        }
+    }
+    Text {
+        text: @tr("Les entretiens ajoutent leur relevé automatiquement. Le compteur ne peut pas reculer.");
+        color: #777;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    ListView {
+        vertical-stretch: 1;
+        for r in root.readings: HorizontalLayout {
+            padding: 6px;
+            spacing: 12px;
+            alignment: start;
+            Text {
+                width: 100px;
+                text: r.date;
+                vertical-alignment: center;
+            }
+            Text {
+                width: 120px;
+                text: r.km;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Text {
+                text: Labels.sources[r.source];
+                color: #777;
+                vertical-alignment: center;
+            }
+            if r.source == 3: Button {
+                text: @tr("Supprimer");
+                clicked => {
+                    root.delete-reading(r.id);
+                }
+            }
+        }
+    }
 }
 
 export component AppWindow inherits Window {
     title: "Rouage";
-    preferred-width: 960px;
-    preferred-height: 600px;
+    preferred-width: 1100px;
+    preferred-height: 720px;
 
     in property <[VehicleRow]> vehicles;
     in property <string> file-path;
-    in property <string> status-text;
     in property <string> app-version;
-    // Même ordre que VehicleKind::ALL côté Rust.
-    property <[string]> kind-labels: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
+    in-out property <bool> show-archived;
+    // 0 : fiche d'un nouveau véhicule, -1 : rien de sélectionné.
+    in property <int> selected-id: -1;
+    // « · Renault Clio · AB-123-CD » (rien à traduire), affiché après le type du véhicule.
+    in property <string> header-subtitle;
 
-    callback add-vehicle(string /* nom */, int /* index du type */);
+    // Message de la barre d'état (le Rust ne fournit que du texte brut, traduit ici).
+    in-out property <int> status-code;
+    // Texte libre (erreur de mise à jour), affiché quand aucun code n'est actif.
+    in property <string> status-text;
+    changed status-text => {
+        status-code = 0;
+    }
+    in property <string> status-a;
+    in property <string> status-b;
+
+    in-out property <VehicleForm> vehicle-form;
+    pure callback plate-ok(string) -> bool;
+    pure callback vin-ok(string) -> bool;
+    callback select-vehicle(int);
+    callback new-vehicle();
+    callback show-archived-changed(bool);
+    callback save-vehicle();
+    callback archive-vehicle(bool);
+    callback delete-vehicle();
+
+    in property <[PhotoRow]> photos;
+    callback add-photos();
+    callback move-photo(int, int);
+    callback set-main-photo(int);
+    callback photo-caption-edited(int, string);
+    callback delete-photo(int);
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    in property <[MaintenanceRow]> maintenance;
+    in property <string> maintenance-total;
+    in property <bool> maintenance-editing;
+    in-out property <MaintenanceForm> maintenance-form;
+    in property <[ItemRow]> maintenance-items;
+    callback new-maintenance();
+    callback edit-maintenance(int);
+    callback search-maintenance(string);
+    callback save-maintenance();
+    callback cancel-maintenance();
+    callback delete-maintenance();
+    callback add-item();
+    callback remove-item(int);
+    callback attach-invoice();
+    callback detach-invoice();
+
+    in property <[ReadingRow]> readings;
+    in property <string> current-km;
+    in property <string> today;
+    callback add-reading(string, string);
+    callback delete-reading(int);
 
     // Mise à jour automatique (voir app/src/update.rs).
     in property <bool> update-available;
@@ -30,6 +836,29 @@ export component AppWindow inherits Window {
     // Vrai quand la release n'est pas signée : le bouton ouvre la page de téléchargement.
     in property <bool> update-manual;
     callback install-update();
+
+    function status-message() -> string {
+        if status-code == 1 { return @tr("Véhicule enregistré."); }
+        if status-code == 2 { return @tr("Véhicule archivé."); }
+        if status-code == 3 { return @tr("Véhicule désarchivé."); }
+        if status-code == 4 { return @tr("Véhicule supprimé."); }
+        if status-code == 5 { return @tr("Entretien enregistré."); }
+        if status-code == 6 { return @tr("Entretien supprimé."); }
+        if status-code == 7 { return @tr("Kilométrage noté."); }
+        if status-code == 8 { return @tr("Erreur : {}", status-a); }
+        if status-code == 9 { return @tr("Date invalide : « {} ». Format attendu : JJ/MM/AAAA.", status-a); }
+        if status-code == 10 { return @tr("Montant invalide : « {} ».", status-a); }
+        if status-code == 11 { return @tr("Kilométrage invalide : « {} ».", status-a); }
+        if status-code == 12 { return @tr("Le compteur ne peut pas reculer : {} déjà relevé le {}.", status-a, status-b); }
+        if status-code == 13 { return @tr("Le compteur ne peut pas dépasser {}, relevé plus tard, le {}.", status-a, status-b); }
+        if status-code == 14 { return @tr("Photos ajoutées : {}.", status-a); }
+        if status-code == 15 { return @tr("Impossible de lire « {} ».", status-a); }
+        if status-code == 16 { return @tr("Copié vers {}.", status-a); }
+        if status-code == 17 { return @tr("Photo retirée."); }
+        if status-code == 18 { return @tr("Impossible d'ouvrir le fichier : {}", status-a); }
+        if status-code == 19 { return @tr("« {} » n'est pas une image reconnue (JPEG, PNG ou WebP).", status-a); }
+        return status-text;
+    }
 
     VerticalLayout {
         if root.update-available: Rectangle {
@@ -55,9 +884,11 @@ export component AppWindow inherits Window {
         HorizontalLayout {
             padding: 12px;
             spacing: 12px;
+            vertical-stretch: 1;
 
+            // Colonne de gauche : les véhicules.
             VerticalLayout {
-                width: 320px;
+                width: 300px;
                 spacing: 8px;
 
                 Text {
@@ -68,74 +899,260 @@ export component AppWindow inherits Window {
 
                 ListView {
                     vertical-stretch: 1;
-                    for v in root.vehicles: HorizontalLayout {
-                        padding: 6px;
-                        spacing: 8px;
-                        Text {
-                            text: v.name;
-                            font-weight: 600;
+                    for v in root.vehicles: Rectangle {
+                        height: 64px;
+                        border-radius: 4px;
+                        background: v.id == root.selected-id ? #dbe7f3 : touch.has-hover ? #f2f5f8 : transparent;
+                        touch := TouchArea {
+                            clicked => {
+                                root.select-vehicle(v.id);
+                            }
                         }
-                        Text {
-                            text: root.kind-labels[v.kind];
-                            color: #777;
-                        }
-                        Text {
-                            text: v.plate;
-                            horizontal-alignment: right;
+                        HorizontalLayout {
+                            padding: 6px;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 52px;
+                                background: #e4e4e4;
+                                border-radius: 4px;
+                                clip: true;
+                                if v.has-photo: Image {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    source: v.photo;
+                                    image-fit: cover;
+                                }
+                                if !v.has-photo: Text {
+                                    text: "⚙";
+                                    font-size: 22px;
+                                    color: #999;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Text {
+                                    text: v.name;
+                                    font-weight: 600;
+                                    color: v.archived ? #999 : #222;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: v.archived ? Labels.kinds[v.kind] + " · " + @tr("archivé") : (v.plate == "" ? Labels.kinds[v.kind] : Labels.kinds[v.kind] + " · " + v.plate);
+                                    color: #777;
+                                    overflow: elide;
+                                }
+                            }
                         }
                     }
                 }
 
-                GroupBox {
-                    vertical-stretch: 0;
-                    title: @tr("Ajouter un véhicule");
-                    VerticalLayout {
-                        spacing: 6px;
-                        name-input := LineEdit {
-                            placeholder-text: @tr("Nom (ex. : la Clio)");
+                CheckBox {
+                    text: @tr("Afficher les véhicules archivés");
+                    checked <=> root.show-archived;
+                    toggled => {
+                        root.show-archived-changed(self.checked);
+                    }
+                }
+                Button {
+                    text: @tr("Ajouter un véhicule");
+                    clicked => {
+                        root.new-vehicle();
+                    }
+                }
+            }
+
+            // Zone de droite : le véhicule choisi.
+            VerticalLayout {
+                spacing: 8px;
+                horizontal-stretch: 1;
+
+                if root.selected-id == -1: VerticalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: @tr("Bienvenue dans Rouage");
+                        font-size: 24px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: @tr("Entretiens, contrôle technique, vidanges, carte grise : tout est rangé dans un seul fichier.");
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.vehicles.length == 0 ? @tr("Commencez par ajouter un véhicule.") : @tr("Choisissez un véhicule dans la liste.");
+                        wrap: word-wrap;
+                    }
+                }
+
+                if root.selected-id == 0: VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Nouveau véhicule");
+                        font-size: 22px;
+                        font-weight: 600;
+                    }
+                    VehicleFormView {
+                        vertical-stretch: 1;
+                        form <=> root.vehicle-form;
+                        plate-ok: root.plate-ok(root.vehicle-form.plate);
+                        vin-ok: root.vin-ok(root.vehicle-form.vin);
+                        save => {
+                            root.save-vehicle();
                         }
-                        kind-input := ComboBox {
-                            model: root.kind-labels;
-                            current-index: 0;
+                    }
+                }
+
+                if root.selected-id > 0: VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: root.vehicle-form.name;
+                        font-size: 22px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: Labels.kinds[root.vehicle-form.kind] + root.header-subtitle + (root.current-km == "" ? "" : " · " + root.current-km);
+                        color: #555;
+                    }
+                    TabWidget {
+                        vertical-stretch: 1;
+                        Tab {
+                            title: @tr("Entretiens");
+                            if !root.maintenance-editing: MaintenanceList {
+                                rows: root.maintenance;
+                                total-text: root.maintenance-total;
+                                new-maintenance => {
+                                    root.new-maintenance();
+                                }
+                                edit(id) => {
+                                    root.edit-maintenance(id);
+                                }
+                                search(t) => {
+                                    root.search-maintenance(t);
+                                }
+                                open-attachment(id) => {
+                                    root.open-attachment(id);
+                                }
+                            }
+                            if root.maintenance-editing: MaintenanceEditor {
+                                form <=> root.maintenance-form;
+                                items: root.maintenance-items;
+                                save => {
+                                    root.save-maintenance();
+                                }
+                                cancel => {
+                                    root.cancel-maintenance();
+                                }
+                                delete => {
+                                    root.delete-maintenance();
+                                }
+                                add-item => {
+                                    root.add-item();
+                                }
+                                remove-item(i) => {
+                                    root.remove-item(i);
+                                }
+                                attach-invoice => {
+                                    root.attach-invoice();
+                                }
+                                detach-invoice => {
+                                    root.detach-invoice();
+                                }
+                                open-attachment(id) => {
+                                    root.open-attachment(id);
+                                }
+                                export-attachment(id) => {
+                                    root.export-attachment(id);
+                                }
+                            }
                         }
-                        Button {
-                            text: @tr("Ajouter");
-                            enabled: name-input.text != "";
-                            clicked => {
-                                root.add-vehicle(name-input.text, kind-input.current-index);
-                                name-input.text = "";
+                        Tab {
+                            title: @tr("Fiche");
+                            VehicleFormView {
+                                form <=> root.vehicle-form;
+                                plate-ok: root.plate-ok(root.vehicle-form.plate);
+                                vin-ok: root.vin-ok(root.vehicle-form.vin);
+                                save => {
+                                    root.save-vehicle();
+                                }
+                                archive(a) => {
+                                    root.archive-vehicle(a);
+                                }
+                                delete => {
+                                    root.delete-vehicle();
+                                }
+                            }
+                        }
+                        Tab {
+                            title: @tr("Photos");
+                            PhotosView {
+                                photos: root.photos;
+                                add-photos => {
+                                    root.add-photos();
+                                }
+                                move-photo(id, d) => {
+                                    root.move-photo(id, d);
+                                }
+                                set-main(id) => {
+                                    root.set-main-photo(id);
+                                }
+                                caption-edited(id, t) => {
+                                    root.photo-caption-edited(id, t);
+                                }
+                                delete-photo(id) => {
+                                    root.delete-photo(id);
+                                }
+                                open-attachment(id) => {
+                                    root.open-attachment(id);
+                                }
+                                export-attachment(id) => {
+                                    root.export-attachment(id);
+                                }
+                            }
+                        }
+                        Tab {
+                            title: @tr("Kilométrage");
+                            OdometerView {
+                                readings: root.readings;
+                                current: root.current-km;
+                                today: root.today;
+                                add-reading(d, k) => {
+                                    root.add-reading(d, k);
+                                }
+                                delete-reading(id) => {
+                                    root.delete-reading(id);
+                                }
                             }
                         }
                     }
                 }
             }
+        }
 
-            VerticalLayout {
-                spacing: 8px;
-                Text {
-                    text: @tr("Bienvenue dans Rouage");
-                    font-size: 24px;
-                    font-weight: 600;
-                }
-                Text {
-                    text: @tr("Entretiens, contrôle technique, vidanges, carte grise : tout est rangé dans un seul fichier.");
-                    wrap: word-wrap;
-                }
-                Text {
-                    text: @tr("Fichier : {}", root.file-path);
-                    color: #777;
-                    wrap: word-wrap;
-                }
-                Rectangle { }
-                Text {
-                    text: root.status-text;
-                    color: #777;
-                }
-                Text {
-                    text: @tr("Rouage {} · Fait avec Slint", root.app-version);
-                    color: #999;
-                    font-size: 11px;
-                }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 6px;
+            spacing: 12px;
+            Text {
+                text: root.status-message();
+                color: root.status-code >= 8 && root.status-code != 14 && root.status-code != 16 && root.status-code != 17 ? #b3261e : #555;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: @tr("Fichier : {}", root.file-path);
+                color: #999;
+                font-size: 11px;
+                overflow: elide;
+                horizontal-stretch: 1;
+                horizontal-alignment: right;
+            }
+            Text {
+                text: @tr("Rouage {} · Fait avec Slint", root.app-version);
+                color: #999;
+                font-size: 11px;
             }
         }
     }
