@@ -165,6 +165,8 @@ export component IconButton inherits Rectangle {
 export component TextField inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
+    // Nom lu par les lecteurs d'écran (l'intitulé du FormField) ; à défaut, le texte d'exemple.
+    in property <string> label;
     in property <bool> enabled: true;
     in property <bool> error: false;
     in property <image> icon;
@@ -237,6 +239,7 @@ export component TextField inherits Rectangle {
                 vertical-alignment: center;
                 horizontal-alignment: root.alignment;
                 single-line: true;
+                accessible-label: root.label != "" ? root.label : root.placeholder;
                 accessible-placeholder-text: root.placeholder;
                 edited => {
                     root.edited(self.text);
@@ -260,6 +263,7 @@ export component TextField inherits Rectangle {
 export component TextArea inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
+    in property <string> label;
     forward-focus: input;
     min-height: 88px;
     border-radius: Theme.radius-sm;
@@ -292,6 +296,8 @@ export component TextArea inherits Rectangle {
         selection-background-color: Theme.accent-soft;
         selection-foreground-color: Theme.ink;
         font-size: Theme.text-md;
+        accessible-label: root.label != "" ? root.label : root.placeholder;
+        accessible-placeholder-text: root.placeholder;
     }
 }
 
@@ -625,6 +631,8 @@ export component StatCard inherits Rectangle {
     in property <string> value;
     in property <string> detail;
     in property <image> icon;
+    accessible-role: text;
+    accessible-label: root.detail == "" ? root.label + " : " + root.value : root.label + " : " + root.value + ". " + root.detail;
     background: Theme.surface;
     border-radius: Theme.radius;
     border-width: 1px;
@@ -813,6 +821,9 @@ export component Modal inherits Rectangle {
         fs.focus();
     }
     card := Rectangle {
+        // Pas de rôle « boîte de dialogue » dans Slint : un groupe nommé par le titre.
+        accessible-role: groupbox;
+        accessible-label: root.title;
         width: min(root.card-width, root.width - 48px);
         height: min(self.preferred-height, root.height - 48px);
         background: Theme.surface;
@@ -951,6 +962,13 @@ export component Segmented inherits Rectangle {
         padding: 3px;
         spacing: 2px;
         for item[i] in root.items: Rectangle {
+            accessible-role: tab;
+            accessible-label: item;
+            accessible-item-selected: i == root.current;
+            accessible-action-default => {
+                root.current = i;
+                root.changed(i);
+            }
             border-radius: Theme.radius-sm - 2px;
             background: i == root.current ? Theme.surface : seg-area.has-hover ? Theme.hover : transparent;
             drop-shadow-blur: i == root.current ? 2px : 0;
@@ -971,7 +989,6 @@ export component Segmented inherits Rectangle {
                     font-size: Theme.text-sm;
                     font-weight: i == root.current ? Theme.weight-semibold : Theme.weight-medium;
                     vertical-alignment: center;
-                    accessible-role: button;
                 }
             }
         }

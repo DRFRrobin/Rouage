@@ -7,6 +7,19 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.24] - 2026-12-03
+
+Accessibilité et finitions : version 1.
+
+### Ajouté
+
+- Lecteurs d'écran (Narrateur, NVDA, Orca) : chaque ligne des listes (entretiens, contrôles, pleins, amendes, frais, contrats, pneus, échéances, relevés) est annoncée avec son contenu et s'ouvre par l'action par défaut ; les champs de saisie portent leur intitulé ; les vignettes de chiffres clés se lisent d'un bloc ; les fenêtres de dialogue sont nommées par leur titre ; les choix « Amendes / Autres frais » et « Historique / Pneus » sont des onglets.
+
+### Modifié
+
+- README à jour des fonctions de la version 1.
+- Périodicités du contrôle technique revérifiées sur service-public.fr (voiture : 4 ans puis 2 ans ; deux-roues : 5 ans puis 3 ans, avec le calendrier de transition ; contre-visite : 2 mois) : rien à changer.
+
 ## [0.1.23] - 2026-12-03
 
 Guide d'utilisation intégré.

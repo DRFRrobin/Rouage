@@ -103,6 +103,11 @@ export component CostsPage inherits VerticalLayout {
 
         if root.view == 0 && root.fines.length > 0: ListView {
             for f in root.fines: Rectangle {
+                accessible-role: list-item;
+                accessible-label: f.date + " " + f.reason + " " + f.amount;
+                accessible-action-default => {
+                    fine-area.clicked();
+                }
                 height: 60px;
                 background: fine-area.has-hover ? Theme.hover : transparent;
                 fine-area := TouchArea {
@@ -188,6 +193,11 @@ export component CostsPage inherits VerticalLayout {
 
         if root.view == 1 && root.expenses.length > 0: ListView {
             for e in root.expenses: Rectangle {
+                accessible-role: list-item;
+                accessible-label: e.date + " " + e.amount + " " + e.notes;
+                accessible-action-default => {
+                    exp-area.clicked();
+                }
                 height: 52px;
                 background: exp-area.has-hover ? Theme.hover : transparent;
                 exp-area := TouchArea {
@@ -332,6 +342,7 @@ export component FineDialog inherits Modal {
     FormField {
         label: @tr("Motif");
         TextField {
+            label: @tr("Motif");
             text <=> root.form.reason;
             placeholder: @tr("Excès de vitesse, stationnement…");
         }
@@ -467,6 +478,7 @@ export component ExpenseDialog inherits Modal {
     FormField {
         label: @tr("Détail");
         TextField {
+            label: @tr("Détail");
             text <=> root.form.notes;
             placeholder: @tr("Trajet, lieu…");
         }

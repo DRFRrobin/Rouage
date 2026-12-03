@@ -85,6 +85,7 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("Marque");
                             TextField {
+                                label: @tr("Marque");
                                 text <=> root.form.make;
                                 placeholder: @tr("Ex. : Renault");
                             }
@@ -92,6 +93,7 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("Modèle");
                             TextField {
+                                label: @tr("Modèle");
                                 text <=> root.form.model;
                                 placeholder: @tr("Ex. : Clio V");
                             }
@@ -108,6 +110,7 @@ export component VehicleFormPage inherits VerticalLayout {
                             label: @tr("Immatriculation");
                             warning: root.plate-ok ? "" : @tr("Format SIV attendu (AB-123-CD) ; une ancienne plaque ou une plaque étrangère reste acceptée.");
                             TextField {
+                                label: @tr("Immatriculation");
                                 text <=> root.form.plate;
                                 placeholder: "AB-123-CD";
                             }
@@ -116,6 +119,7 @@ export component VehicleFormPage inherits VerticalLayout {
                             label: @tr("VIN (numéro de série, rubrique E)");
                             error: root.vin-ok ? "" : @tr("17 caractères, chiffres et lettres sauf I, O et Q.");
                             TextField {
+                                label: @tr("VIN (numéro de série, rubrique E)");
                                 text <=> root.form.vin;
                                 error: !root.vin-ok;
                                 placeholder: @tr("17 caractères");
@@ -128,6 +132,7 @@ export component VehicleFormPage inherits VerticalLayout {
                             label: @tr("1re mise en circulation (rubrique B)");
                             hint: @tr("Sert à calculer le premier contrôle technique.");
                             TextField {
+                                label: @tr("1re mise en circulation (rubrique B)");
                                 text <=> root.form.first-registration;
                                 placeholder: @tr("JJ/MM/AAAA");
                                 icon: Icons.calendar;
@@ -165,6 +170,7 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("Date d'achat");
                             TextField {
+                                label: @tr("Date d'achat");
                                 text <=> root.form.purchase-date;
                                 placeholder: @tr("JJ/MM/AAAA");
                             }
@@ -172,6 +178,7 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("Prix d'achat (€)");
                             TextField {
+                                label: @tr("Prix d'achat (€)");
                                 text <=> root.form.purchase-price;
                                 placeholder: @tr("0,00");
                                 alignment: right;
@@ -180,6 +187,7 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("Compteur à l'achat");
                             TextField {
+                                label: @tr("Compteur à l'achat");
                                 text <=> root.form.purchase-km;
                                 placeholder: "0";
                                 alignment: right;

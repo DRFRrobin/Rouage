@@ -42,6 +42,11 @@ export component InsurancePage inherits VerticalLayout {
             padding-right: 12px;
             alignment: start;
             for p in root.rows: Rectangle {
+                accessible-role: list-item;
+                accessible-label: p.insurer + " " + p.start + " " + p.end;
+                accessible-action-default => {
+                    area.clicked();
+                }
                 background: area.has-hover ? Theme.hover : Theme.surface;
                 border-radius: Theme.radius;
                 border-width: 1px;

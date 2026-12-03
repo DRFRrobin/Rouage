@@ -101,6 +101,11 @@ export component DashboardPage inherits VerticalLayout {
 
             if root.rows.length > 0: ListView {
                 for a in root.rows: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: a.vehicle-name + " " + a.label + " " + a.due-date;
+                    accessible-action-default => {
+                        area.clicked();
+                    }
                     height: 60px;
                     background: area.has-hover ? Theme.hover : transparent;
                     area := TouchArea {

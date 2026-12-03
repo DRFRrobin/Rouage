@@ -127,6 +127,11 @@ export component AlertsPage inherits VerticalLayout {
 
         ListView {
             for a in root.rows: Rectangle {
+                accessible-role: list-item;
+                accessible-label: a.vehicle-name + " " + a.label + " " + a.due-date;
+                accessible-action-default => {
+                    area.clicked();
+                }
                 height: 64px;
                 background: area.has-hover ? Theme.hover : transparent;
                 opacity: a.active ? 1 : 0.55;

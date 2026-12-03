@@ -278,6 +278,7 @@ export component PasswordDialog inherits Modal {
         label: root.mode == 1 ? @tr("Mot de passe") : @tr("Mot de passe actuel");
         error: root.mode == 1 || root.mode == 4 ? root.error : "";
         TextField {
+            label: root.mode == 1 ? @tr("Mot de passe") : @tr("Mot de passe actuel");
             input-type: InputType.password;
             text <=> root.current;
             error: root.error != "" && (root.mode == 1 || root.mode == 4);
@@ -293,6 +294,7 @@ export component PasswordDialog inherits Modal {
         label: root.mode == 2 ? @tr("Mot de passe") : @tr("Nouveau mot de passe");
         hint: @tr("8 caractères au moins. Une phrase de quelques mots est facile à retenir et difficile à deviner.");
         TextField {
+            label: root.mode == 2 ? @tr("Mot de passe") : @tr("Nouveau mot de passe");
             input-type: InputType.password;
             text <=> root.new-password;
             accepted => {
@@ -309,6 +311,7 @@ export component PasswordDialog inherits Modal {
         label: @tr("Confirmation");
         error: root.error;
         TextField {
+            label: @tr("Confirmation");
             input-type: InputType.password;
             text <=> root.confirmation;
             error: root.error != "";

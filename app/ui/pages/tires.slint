@@ -63,6 +63,11 @@ export component TiresPage inherits VerticalLayout {
             padding-right: 12px;
             alignment: start;
             for t in root.rows: Rectangle {
+                accessible-role: list-item;
+                accessible-label: t.title + " " + t.dimension + " " + t.period;
+                accessible-action-default => {
+                    area.clicked();
+                }
                 background: area.has-hover ? Theme.hover : Theme.surface;
                 border-radius: Theme.radius;
                 border-width: 1px;
@@ -295,6 +300,7 @@ export component TireDialog inherits Modal {
     FormField {
         label: @tr("Notes");
         TextField {
+            label: @tr("Notes");
             text <=> root.form.notes;
             placeholder: @tr("Pression, permutation, lieu de stockage…");
         }

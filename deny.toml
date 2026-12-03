@@ -28,7 +28,7 @@ allow = [
     "OFL-1.1",
     "CDLA-Permissive-2.0",
     # Slint : on l'utilise sous sa licence libre de droits pour les applications de bureau,
-    # qui demande d'afficher la mention « Made with Slint » (écran À propos, prévu au jalon 5).
+    # qui demande d'afficher la mention « Made with Slint » (écran À propos).
     "LicenseRef-Slint-Royalty-free-2.0",
 ]
 confidence-threshold = 0.9
