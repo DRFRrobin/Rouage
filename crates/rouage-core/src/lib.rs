@@ -4,6 +4,7 @@
 
 pub mod alert;
 pub mod input;
+pub mod inspection;
 pub mod maintenance;
 pub mod odometer;
 pub mod provider;
@@ -11,6 +12,7 @@ pub mod validate;
 pub mod vehicle;
 
 pub use alert::{AlertStatus, Due, LastEvent, ReminderRule};
+pub use inspection::{Inspection, InspectionResult};
 pub use maintenance::{ItemCategory, Maintenance, MaintenanceItem, MaintenanceKind};
 pub use odometer::{OdometerConflict, OdometerReading, OdometerSource};
 pub use provider::{Provider, ProviderKind};

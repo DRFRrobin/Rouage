@@ -1,6 +1,7 @@
 use rouage_core::{ItemCategory, Maintenance, MaintenanceItem, MaintenanceKind};
 use rusqlite::{Connection, Row, params};
 
+use crate::odometer::ReadingOwner;
 use crate::{Result, StorageError, Store};
 
 impl Store {
@@ -36,7 +37,12 @@ impl Store {
     pub fn update_maintenance(&self, m: &Maintenance) -> Result<()> {
         let id = m.id.ok_or(StorageError::NotFound)?;
         if let Some(km) = m.km {
-            self.check_odometer(m.vehicle_id, m.date, km, Some(id))?;
+            self.check_odometer(
+                m.vehicle_id,
+                m.date,
+                km,
+                Some(ReadingOwner::Maintenance(id)),
+            )?;
         }
         let tx = self.conn.unchecked_transaction()?;
         let n = tx.execute(

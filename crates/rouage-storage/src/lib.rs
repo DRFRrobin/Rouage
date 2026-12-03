@@ -5,6 +5,7 @@
 //! le chiffrement SQLCipher à un seul endroit.
 
 mod attachments;
+mod inspections;
 mod maintenance;
 mod odometer;
 mod photos;
@@ -25,6 +26,7 @@ pub const APPLICATION_ID: i32 = 0x524F_5547;
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_initial.sql"),
     include_str!("../migrations/002_odometer_maintenance_link.sql"),
+    include_str!("../migrations/003_inspection_fuel_links.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

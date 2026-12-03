@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { ItemRow, Labels, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { InspectionDue, InspectionForm, InspectionRow, ItemRow, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -15,10 +15,11 @@ import { MaintenanceEditor, MaintenanceTable } from "pages/maintenance.slint";
 import { OdometerPage } from "pages/odometer.slint";
 import { PhotosPage } from "pages/photos.slint";
 import { AddressBookPage } from "pages/address-book.slint";
+import { InspectionEditor, InspectionsPage } from "pages/inspections.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
-export { ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
+export { InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
 
 // Onglets de la page d'un véhicule.
 enum Page { maintenance, odometer, photos, details }
@@ -113,7 +114,11 @@ export component AppWindow inherits Window {
     in property <[MaintenanceRow]> maintenance;
     in property <string> maintenance-total;
     in-out property <string> maintenance-search;
-    in property <bool> maintenance-editing;
+    // Formulaire affiché en pleine page à la place des onglets : 0 aucun, 1 entretien,
+    // 2 contrôle technique (valeurs de `Editor` dans controller.rs).
+    in-out property <int> editor;
+    property <bool> maintenance-editing: root.editor == 1;
+    property <bool> editing: root.editor != 0;
     in-out property <MaintenanceForm> maintenance-form;
     in property <[ItemRow]> maintenance-items;
     callback new-maintenance();
@@ -126,6 +131,19 @@ export component AppWindow inherits Window {
     callback remove-item(int);
     callback attach-invoice();
     callback detach-invoice();
+
+    // --- Contrôles techniques
+    in property <[InspectionRow]> inspections;
+    in property <InspectionDue> inspection-due;
+    in-out property <InspectionForm> inspection-form;
+    in property <[string]> center-names;
+    callback new-inspection();
+    callback edit-inspection(int);
+    callback save-inspection();
+    callback cancel-inspection();
+    callback delete-inspection();
+    callback attach-report();
+    callback detach-report();
 
     // --- Carnet d'adresses
     in property <[ProviderRow]> providers;
@@ -212,6 +230,8 @@ export component AppWindow inherits Window {
         if status-code == 32 { return @tr("Fichier vérifié : aucun problème."); }
         if status-code == 33 { return @tr("Fichier compacté : {} → {}.", status-a, status-b); }
         if status-code == 34 { return @tr("Dernière copie de sécurité restaurée et ouverte : {}", status-a); }
+        if status-code == 35 { return @tr("Contrôle technique enregistré."); }
+        if status-code == 36 { return @tr("Contrôle technique supprimé."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -232,7 +252,7 @@ export component AppWindow inherits Window {
     property <bool> has-vehicle: root.selected-id > 0;
 
     function go-to(p: int) {
-        if root.has-vehicle && !root.maintenance-editing {
+        if root.has-vehicle && !root.editing {
             root.section = 0;
             root.page = p;
         }
@@ -240,14 +260,14 @@ export component AppWindow inherits Window {
     function start-maintenance() {
         if root.has-vehicle {
             root.section = 0;
-            root.page = 0;
+            root.page = Tab.maintenance;
             root.new-maintenance();
         }
     }
     function note-km() {
-        if root.has-vehicle && !root.maintenance-editing {
+        if root.has-vehicle && !root.editing {
             root.section = 0;
-            root.page = 1;
+            root.page = Tab.odometer;
             root.odometer-focus += 1;
         }
     }
@@ -257,11 +277,15 @@ export component AppWindow inherits Window {
             if root.provider-form.id >= 0 && root.provider-form.name != "" && root.email-ok(root.provider-form.email) {
                 root.save-provider();
             }
+        } else if root.editor == 2 {
+            if root.inspection-form.date != "" {
+                root.save-inspection();
+            }
         } else if root.maintenance-editing {
             if root.maintenance-form.date != "" {
                 root.save-maintenance();
             }
-        } else if root.selected-id == 0 || (root.has-vehicle && root.page == 3) {
+        } else if root.selected-id == 0 || (root.has-vehicle && root.page == Tab.details) {
             if root.vehicle-form.name != "" && root.vin-ok(root.vehicle-form.vin) {
                 root.save-vehicle();
             }
@@ -386,7 +410,7 @@ export component AppWindow inherits Window {
                 title: @tr("Ajouter des photos…");
                 enabled: root.has-vehicle;
                 activated => {
-                    root.go-to(2);
+                    root.go-to(Tab.photos);
                     root.add-photos();
                 }
             }
@@ -396,31 +420,39 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + "1");
                 enabled: root.has-vehicle;
                 activated => {
-                    root.go-to(0);
+                    root.go-to(Tab.maintenance);
+                }
+            }
+            MenuItem {
+                title: @tr("Contrôles techniques");
+                shortcut: @keys(Control + "2");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.inspections);
                 }
             }
             MenuItem {
                 title: @tr("Kilométrage");
-                shortcut: @keys(Control + "2");
+                shortcut: @keys(Control + "3");
                 enabled: root.has-vehicle;
                 activated => {
-                    root.go-to(1);
+                    root.go-to(Tab.odometer);
                 }
             }
             MenuItem {
                 title: @tr("Photos");
-                shortcut: @keys(Control + "3");
+                shortcut: @keys(Control + "4");
                 enabled: root.has-vehicle;
                 activated => {
-                    root.go-to(2);
+                    root.go-to(Tab.photos);
                 }
             }
             MenuItem {
                 title: @tr("Fiche");
-                shortcut: @keys(Control + "4");
+                shortcut: @keys(Control + "5");
                 enabled: root.has-vehicle;
                 activated => {
-                    root.go-to(3);
+                    root.go-to(Tab.details);
                 }
             }
             MenuSeparator { }
@@ -671,6 +703,33 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                if root.section == 0 && root.has-vehicle && root.editor == 2: InspectionEditor {
+                    form <=> root.inspection-form;
+                    unit: root.distance-unit;
+                    center-names: root.center-names;
+                    save => {
+                        root.save-inspection();
+                    }
+                    cancel => {
+                        root.cancel-inspection();
+                    }
+                    request-delete => {
+                        root.confirm = 4;
+                    }
+                    attach-report => {
+                        root.attach-report();
+                    }
+                    detach-report => {
+                        root.detach-report();
+                    }
+                    open-attachment(id) => {
+                        root.open-attachment(id);
+                    }
+                    export-attachment(id) => {
+                        root.export-attachment(id);
+                    }
+                }
+
                 // Saisie d'un entretien : page entière, sans les onglets.
                 if root.section == 0 && root.has-vehicle && root.maintenance-editing: MaintenanceEditor {
                     form <=> root.maintenance-form;
@@ -707,7 +766,7 @@ export component AppWindow inherits Window {
                 }
 
                 // Page d'un véhicule
-                if root.section == 0 && root.has-vehicle && !root.maintenance-editing: VerticalLayout {
+                if root.section == 0 && root.has-vehicle && !root.editing: VerticalLayout {
                     Rectangle {
                         background: Theme.surface;
                         VerticalLayout {
@@ -828,6 +887,7 @@ export component AppWindow inherits Window {
                                 current <=> root.page;
                                 tabs: [
                                     { label: @tr("Entretiens"), icon: Icons.wrench },
+                                    { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
                                     { label: @tr("Fiche"), icon: Icons.id-card },
@@ -836,7 +896,7 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    if root.page == 0: MaintenanceTable {
+                    if root.page == Tab.maintenance: MaintenanceTable {
                         vertical-stretch: 1;
                         rows: root.maintenance;
                         total-text: root.maintenance-total;
@@ -854,7 +914,24 @@ export component AppWindow inherits Window {
                             root.open-attachment(id);
                         }
                     }
-                    if root.page == 1: OdometerPage {
+                    if root.page == Tab.inspections: InspectionsPage {
+                        vertical-stretch: 1;
+                        rows: root.inspections;
+                        due: root.inspection-due;
+                        new-inspection => {
+                            root.new-inspection();
+                        }
+                        edit(id) => {
+                            root.edit-inspection(id);
+                        }
+                        open-attachment(id) => {
+                            root.open-attachment(id);
+                        }
+                        edit-vehicle => {
+                            root.page = Tab.details;
+                        }
+                    }
+                    if root.page == Tab.odometer: OdometerPage {
                         vertical-stretch: 1;
                         readings: root.readings;
                         current: root.current-km;
@@ -867,7 +944,7 @@ export component AppWindow inherits Window {
                             root.delete-reading(id);
                         }
                     }
-                    if root.page == 2: PhotosPage {
+                    if root.page == Tab.photos: PhotosPage {
                         vertical-stretch: 1;
                         photos: root.photos;
                         add-photos => {
@@ -892,7 +969,7 @@ export component AppWindow inherits Window {
                             root.export-attachment(id);
                         }
                     }
-                    if root.page == 3: VehicleFormPage {
+                    if root.page == Tab.details: VehicleFormPage {
                         vertical-stretch: 1;
                         form <=> root.vehicle-form;
                         plate-ok: root.plate-ok(root.vehicle-form.plate);
@@ -1001,6 +1078,18 @@ export component AppWindow inherits Window {
             root.delete-maintenance();
         }
     }
+    if root.confirm == 4: ConfirmDialog {
+        title: @tr("Supprimer ce contrôle technique ?");
+        message: @tr("Le contrôle du {}, son procès-verbal et son relevé kilométrique seront effacés. Cette action est définitive.", root.inspection-form.date);
+        confirm-text: @tr("Supprimer");
+        close => {
+            root.confirm = 0;
+        }
+        confirmed => {
+            root.confirm = 0;
+            root.delete-inspection();
+        }
+    }
     if root.confirm == 3: ConfirmDialog {
         title: @tr("Supprimer « {} » ?", root.provider-form.name);
         message: root.provider-form.uses == 0 ? @tr("Le contact sera retiré du carnet d'adresses.") : @tr("Le contact sera retiré du carnet d'adresses. Les {} fiche(s) qui le citent seront conservées, sans garage ni centre indiqué.", root.provider-form.uses);
@@ -1103,7 +1192,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 Text {
-                    text: root.maintenance-editing ? @tr("Déposez la facture de l'entretien") : root.has-vehicle && root.section == 0 ? @tr("Déposez des photos ou une facture PDF") : @tr("Déposez un fichier Rouage pour l'ouvrir");
+                    text: root.maintenance-editing ? @tr("Déposez la facture de l'entretien") : root.editor == 2 ? @tr("Déposez le procès-verbal du contrôle") : root.has-vehicle && root.section == 0 ? @tr("Déposez des photos ou une facture PDF") : @tr("Déposez un fichier Rouage pour l'ouvrir");
                     color: Theme.ink;
                     font-family: Theme.font-display;
                     font-weight: Theme.weight-bold;

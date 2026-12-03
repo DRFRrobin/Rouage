@@ -4,15 +4,16 @@ use rusqlite::{Row, params};
 use crate::{Result, StorageError, Store, now_iso};
 
 const COLUMNS: &str = "id, kind, name, make, model, plate, vin, energy, distance_unit,
-                       purchase_date, purchase_price, purchase_km, main_photo_id, archived";
+                       purchase_date, purchase_price, purchase_km, main_photo_id, archived,
+                       first_registration";
 
 impl Store {
     pub fn insert_vehicle(&self, v: &Vehicle) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO vehicle (kind, name, make, model, plate, vin, energy, distance_unit,
                                   purchase_date, purchase_price, purchase_km, main_photo_id,
-                                  archived, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                                  archived, created_at, first_registration)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 v.kind.as_str(),
                 v.name,
@@ -28,6 +29,7 @@ impl Store {
                 v.main_photo_id,
                 v.archived,
                 now_iso(),
+                v.first_registration.map(|d| d.to_string()),
             ],
         )?;
         Ok(self.conn.last_insert_rowid())
@@ -39,7 +41,8 @@ impl Store {
         let n = self.conn.execute(
             "UPDATE vehicle SET kind = ?2, name = ?3, make = ?4, model = ?5, plate = ?6, vin = ?7,
                     energy = ?8, distance_unit = ?9, purchase_date = ?10, purchase_price = ?11,
-                    purchase_km = ?12, main_photo_id = ?13, archived = ?14
+                    purchase_km = ?12, main_photo_id = ?13, archived = ?14,
+                    first_registration = ?15
              WHERE id = ?1",
             params![
                 id,
@@ -56,6 +59,7 @@ impl Store {
                 v.purchase_km,
                 v.main_photo_id,
                 v.archived,
+                v.first_registration.map(|d| d.to_string()),
             ],
         )?;
         if n == 0 {
@@ -114,6 +118,7 @@ fn row_to_vehicle(r: &Row<'_>) -> rusqlite::Result<Vehicle> {
     let energy: Option<String> = r.get(7)?;
     let unit: String = r.get(8)?;
     let purchase_date: Option<String> = r.get(9)?;
+    let first_registration: Option<String> = r.get(14)?;
     Ok(Vehicle {
         id: Some(r.get(0)?),
         kind: VehicleKind::parse(&kind).unwrap_or(VehicleKind::Other),
@@ -129,6 +134,7 @@ fn row_to_vehicle(r: &Row<'_>) -> rusqlite::Result<Vehicle> {
         purchase_km: r.get(11)?,
         main_photo_id: r.get(12)?,
         archived: r.get(13)?,
+        first_registration: first_registration.and_then(|s| s.parse().ok()),
     })
 }
 
@@ -149,6 +155,7 @@ mod tests {
         v.purchase_date = Some(date(2021, 4, 2));
         v.purchase_price = Some(650_000);
         v.purchase_km = Some(1_200);
+        v.first_registration = Some(date(2020, 3, 15));
         let id = store.insert_vehicle(&v).unwrap();
         v.id = Some(id);
         assert_eq!(store.get_vehicle(id).unwrap(), v);
