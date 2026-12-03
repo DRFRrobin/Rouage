@@ -28,7 +28,7 @@ jobs:
           tool: cargo-packager@0.11.8
 
       - name: Construire l'installateur (NSIS et MSI)
-        run: cargo packager --release -p rouage --formats nsis,wix --out-dir dist
+        run: cargo packager --release -p rouage --formats nsis,wix --out-dir "${{ github.workspace }}/dist"
 
       - name: Garder l'installateur
         uses: actions/upload-artifact@v6
