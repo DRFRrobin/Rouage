@@ -933,3 +933,44 @@ export component ComboField inherits Rectangle {
         }
     }
 }
+
+// Choix entre quelques vues d'une même page (« Carte grise | Assurance »).
+export component Segmented inherits Rectangle {
+    in property <[string]> items;
+    in-out property <int> current;
+    callback changed(int);
+    height: 32px;
+    border-radius: Theme.radius-sm;
+    background: Theme.chrome;
+    border-width: 1px;
+    border-color: Theme.line;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for item[i] in root.items: Rectangle {
+            border-radius: Theme.radius-sm - 2px;
+            background: i == root.current ? Theme.surface : seg-area.has-hover ? Theme.hover : transparent;
+            drop-shadow-blur: i == root.current ? 2px : 0;
+            drop-shadow-color: #00000018;
+            seg-area := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.current = i;
+                    root.changed(i);
+                }
+            }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                Text {
+                    text: item;
+                    color: i == root.current ? Theme.ink : Theme.ink-muted;
+                    font-size: Theme.text-sm;
+                    font-weight: i == root.current ? Theme.weight-semibold : Theme.weight-medium;
+                    vertical-alignment: center;
+                    accessible-role: button;
+                }
+            }
+        }
+    }
+}

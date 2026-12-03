@@ -202,6 +202,10 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
         });
     }
 
+    if let Some(row) = super::insurance::alert_row(st, vehicle_id, &v.name)? {
+        rows.push(row);
+    }
+
     let rules = st.store.list_rules(vehicle_id)?;
     if rules.is_empty() {
         return Ok(rows);

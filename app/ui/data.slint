@@ -298,3 +298,30 @@ export struct FuelSummaryView {
     total-quantity: string,
     last-unit-price: string,
 }
+
+export struct InsuranceRow {
+    id: int,
+    insurer: string,
+    contract: string,
+    coverage: string,
+    start: string,
+    end: string,
+    state: int, // 0 à venir, 1 en cours, 2 terminé
+    premium: string,
+    deductible: string,
+    certificate-id: int,
+}
+
+// Formulaire de contrat ; id -1 : fermé, 0 : nouveau.
+export struct InsuranceForm {
+    id: int,
+    insurer: string,
+    contract: string,
+    coverage: string,
+    start: string,
+    end: string,
+    premium: string,
+    deductible: string,
+    certificate-id: int,
+    certificate-name: string,
+}

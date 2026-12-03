@@ -1,0 +1,256 @@
+// Assurance : contrats successifs du véhicule, attestation jointe, fin de contrat surveillée.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { InsuranceForm, InsuranceRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, TextField } from "../widgets.slint";
+import { DocumentSlot } from "document-slot.slint";
+
+export component InsurancePage inherits VerticalLayout {
+    in property <[InsuranceRow]> rows;
+    callback new-policy();
+    callback edit(int);
+    callback open-attachment(int);
+
+    spacing: 14px;
+
+    if root.rows.length == 0: Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        EmptyState {
+            icon: Icons.id-card;
+            title: @tr("Aucun contrat d'assurance");
+            text: @tr("Notez l'assureur, la formule, la prime et la date d'échéance, et joignez l'attestation : Rouage prévient avant la fin du contrat.");
+            Button {
+                text: @tr("Ajouter un contrat");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-policy();
+                }
+            }
+        }
+    }
+
+    if root.rows.length > 0: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 12px;
+            padding-right: 12px;
+            alignment: start;
+            for p in root.rows: Rectangle {
+                background: area.has-hover ? Theme.hover : Theme.surface;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: p.state == 1 ? Theme.accent : Theme.line;
+                area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.edit(p.id);
+                    }
+                }
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: p.insurer == "" ? @tr("Assureur non précisé") : p.insurer;
+                                color: Theme.ink;
+                                font-size: Theme.text-lg;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: p.state == 0 ? @tr("À venir") : p.state == 1 ? @tr("En cours") : @tr("Terminé");
+                                kind: p.state == 1 ? BadgeKind.success : BadgeKind.neutral;
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        Text {
+                            text: p.end == "" ? @tr("Depuis le {}", p.start) : @tr("Du {} au {}", p.start, p.end);
+                            color: Theme.ink-muted;
+                        }
+                        if p.coverage != "" || p.contract != "": Text {
+                            text: p.contract == "" ? p.coverage : p.coverage == "" ? @tr("Contrat n° {}", p.contract) : @tr("{} · contrat n° {}", p.coverage, p.contract);
+                            color: Theme.ink-muted;
+                            font-size: Theme.text-sm;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        if p.premium != "": Text {
+                            text: @tr("{} / an", p.premium);
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            horizontal-alignment: right;
+                        }
+                        if p.deductible != "": Text {
+                            text: @tr("Franchise {}", p.deductible);
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    if p.certificate-id != 0: IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: Icons.paperclip;
+                        label: @tr("Ouvrir l'attestation");
+                        clicked => {
+                            root.open-attachment(p.certificate-id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component InsuranceDialog inherits Modal {
+    in-out property <InsuranceForm> form;
+    in property <[string]> insurers;
+    callback save();
+    callback request-delete();
+    callback attach();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    title: root.form.id == 0 ? @tr("Nouveau contrat d'assurance") : @tr("Modifier le contrat");
+    card-width: 600px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Assureur");
+            ComboField {
+                text <=> root.form.insurer;
+                suggestions: root.insurers;
+                placeholder: @tr("MAIF, AXA…");
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("N° de contrat");
+            TextField {
+                text <=> root.form.contract;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Formule");
+            ComboField {
+                text <=> root.form.coverage;
+                suggestions: [@tr("Au tiers"), @tr("Tiers étendu"), @tr("Tous risques")];
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Prime annuelle");
+            TextField {
+                text <=> root.form.premium;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Franchise");
+            TextField {
+                text <=> root.form.deductible;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Début");
+            required: true;
+            TextField {
+                text <=> root.form.start;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Échéance ou fin");
+            hint: @tr("Rouage prévient 30 jours avant.");
+            TextField {
+                text <=> root.form.end;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Attestation ou conditions particulières");
+        DocumentSlot {
+            attachment-id: root.form.certificate-id;
+            file-name: root.form.certificate-name;
+            add-text: @tr("Joindre l'attestation…");
+            remove-label: @tr("Retirer l'attestation");
+            attach => {
+                root.attach();
+            }
+            open(id) => {
+                root.open-attachment(id);
+            }
+            export(id) => {
+                root.export-attachment(id);
+            }
+            detach => {
+                root.form.certificate-id = 0;
+                root.form.certificate-name = "";
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.form.id > 0: Button {
+            text: @tr("Supprimer");
+            icon: Icons.trash;
+            kind: ButtonKind.danger-ghost;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.close();
+            }
+        }
+        Button {
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.form.start != "";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+}

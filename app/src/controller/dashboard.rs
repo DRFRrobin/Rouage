@@ -85,7 +85,9 @@ pub(super) fn notify_due(st: &State) {
         .iter()
         .take(4)
         .map(|a| {
-            let what = if a.category < 0 {
+            let what = if a.category == -2 {
+                tr("Fin de l'assurance")
+            } else if a.category < 0 {
                 tr("Contrôle technique")
             } else if !a.label.is_empty() {
                 a.label.to_string()
