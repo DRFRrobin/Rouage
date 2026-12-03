@@ -2223,3 +2223,126 @@ msgstr "Change"
 
 msgid "Retirer la protection"
 msgstr "Remove protection"
+
+msgid "Rappels au démarrage de l'ordinateur"
+msgstr "Reminders when the computer starts"
+
+msgid "Au démarrage de l'ordinateur, Rouage vérifiera les échéances de « {} » et les signalera par une notification, sans ouvrir de fenêtre."
+msgstr "When the computer starts, Rouage will check the due dates of “{}” and report them in a notification, without opening a window."
+
+msgid "Rappels au démarrage désactivés."
+msgstr "Startup reminders turned off."
+
+msgid "Impossible de modifier le lancement au démarrage : {}"
+msgstr "Could not change the startup setting: {}"
+
+msgid "Guide d'utilisation"
+msgstr "User guide"
+
+msgid "Premiers pas"
+msgstr "Getting started"
+
+msgid "Entretiens et factures"
+msgstr "Servicing and invoices"
+
+msgid "Alertes et échéances"
+msgstr "Alerts and due dates"
+
+msgid "Carburant, assurance, frais"
+msgstr "Fuel, insurance, costs"
+
+msgid "Statistiques et exports"
+msgstr "Statistics and exports"
+
+msgid "Sauvegarde et sécurité"
+msgstr "Backups and security"
+
+msgid "Réglages et raccourcis"
+msgstr "Settings and shortcuts"
+
+msgid "Rouage range tout dans un seul fichier .rge : véhicules, entretiens, factures, photos et cartes grises. Copier ce fichier sur une clé USB ou dans un cloud suffit à tout sauvegarder."
+msgstr "Rouage keeps everything in a single .rge file: vehicles, servicing, invoices, photos and registration documents. Copying that file to a USB stick or a cloud drive backs everything up."
+
+msgid "Au premier lancement, Rouage crée « mes-vehicules.rge » dans votre dossier personnel. Fichier → Nouveau fichier en crée un autre (par exemple pour un autre foyer), Fichier → Ouvrir ou un double-clic sur un .rge en ouvre un existant. Le dernier fichier ouvert est rouvert au lancement suivant."
+msgstr "On first launch, Rouage creates “mes-vehicules.rge” in your home folder. File → New file creates another one (for another household, for example); File → Open or a double-click on a .rge file opens an existing one. The last file opened is reopened next time."
+
+msgid "Ajoutez un véhicule avec le bouton « Ajouter un véhicule » en bas de la barre latérale (Ctrl+Maj+N). Seul le nom est obligatoire ; la fiche se complète plus tard, à la main ou depuis la carte grise."
+msgstr "Add a vehicle with the “Add a vehicle” button at the bottom of the sidebar (Ctrl+Shift+N). Only the name is required; the details can be filled in later, by hand or from the registration document."
+
+msgid "Tout est écrit dans le fichier dès que vous enregistrez un formulaire : il n'y a pas de fichier à enregistrer avant de quitter."
+msgstr "Everything is written to the file as soon as you save a form: there is no file to save before quitting."
+
+msgid "L'onglet Entretiens (Ctrl+1) liste l'historique du véhicule. « Nouvel entretien » (Ctrl+E) ouvre la saisie : date, kilométrage, garage, puis une ligne par opération (vidange, filtres, freins…) avec son prix."
+msgstr "The Servicing tab (Ctrl+1) lists the vehicle's history. “New servicing” (Ctrl+E) opens the form: date, mileage, garage, then one line per job (oil change, filters, brakes…) with its price."
+
+msgid "Joignez la facture (PDF ou photo) par le bouton prévu ou en la glissant sur la fenêtre. L'original est conservé tel quel dans le fichier ; un clic l'ouvre avec l'application habituelle."
+msgstr "Attach the invoice (PDF or photo) with its button or by dragging it onto the window. The original is kept unchanged in the file; a click opens it in your usual application."
+
+msgid "Le kilométrage d'un entretien alimente le compteur du véhicule. Entre deux entretiens, notez le compteur dans l'onglet Kilométrage (Ctrl+K) : les alertes en kilomètres en ont besoin."
+msgstr "The mileage of a service updates the vehicle's odometer. Between services, record the odometer in the Mileage tab (Ctrl+K): distance-based alerts need it."
+
+msgid "Le carnet d'adresses (Ctrl+G) garde les garages, assureurs et centres de contrôle ; leurs noms sont proposés pendant la saisie."
+msgstr "The address book (Ctrl+G) keeps garages, insurers and test centres; their names are suggested as you type."
+
+msgid "Une alerte se déclenche après une durée, une distance, ou le premier des deux (par exemple vidange tous les 12 mois ou 15 000 km), comptée depuis le dernier entretien de la même catégorie. Les règles se règlent dans l'onglet Alertes de chaque véhicule."
+msgstr "An alert is due after a time, a distance, or whichever comes first (for example an oil change every 12 months or 15,000 km), counted from the last service of the same kind. Rules are set in each vehicle's Alerts tab."
+
+msgid "Rouage calcule aussi le contrôle technique (selon le type de véhicule et le dernier contrôle), la fin de l'assurance, les amendes à payer et l'usure des pneus."
+msgstr "Rouage also works out the roadworthiness test (from the vehicle type and the last test), the end of the insurance, fines to pay and tyre wear."
+
+msgid "La page « À venir » (Ctrl+D) rassemble les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord. « Plus tard » met une échéance en sourdine pendant 7 jours."
+msgstr "The Upcoming page (Ctrl+D) gathers the overdue and upcoming due dates of all vehicles, most urgent first. “Later” mutes a due date for 7 days."
+
+msgid "Au lancement, une notification du système résume les échéances (Affichage → Notifications au lancement). Avec Affichage → Rappels au démarrage de l'ordinateur, Rouage vérifie les échéances à chaque démarrage, sans ouvrir de fenêtre."
+msgstr "At launch, a system notification sums up the due dates (View → Notifications at startup). With View → Reminders when the computer starts, Rouage checks the due dates every time the computer starts, without opening a window."
+
+msgid "L'onglet Papiers (Ctrl+8) reprend toutes les rubriques du certificat d'immatriculation (A, B, D.1, E, P.1…). Importez une photo ou un PDF de la carte grise : le scan original est conservé."
+msgstr "The Papers tab (Ctrl+8) holds every field of the French registration certificate (A, B, D.1, E, P.1…). Import a photo or a PDF of the document: the original scan is kept."
+
+msgid "La lecture automatique (OCR) propose des valeurs pour chaque rubrique ; vérifiez-les en regard du scan avant d'enregistrer. Elle fonctionne hors ligne ; au premier usage, Rouage télécharge ses modèles de lecture."
+msgstr "Text recognition (OCR) suggests a value for each field; check them against the scan before saving. It works offline; on first use, Rouage downloads its recognition models."
+
+msgid "« Reporter sur la fiche » recopie l'immatriculation, la marque, le modèle et le VIN dans la fiche du véhicule. L'échéance X.1 sert au calcul du contrôle technique."
+msgstr "“Copy to vehicle details” copies the plate, make, model and VIN to the vehicle. The X.1 date is used for the roadworthiness test."
+
+msgid "Carburant (Ctrl+3) : notez chaque plein ou recharge. La consommation se calcule entre deux pleins complets ; un plein partiel est compté au plein complet suivant."
+msgstr "Fuel (Ctrl+3): record every fill-up or charge. Consumption is worked out between two full fill-ups; a partial fill-up counts towards the next full one."
+
+msgid "Assurance (onglet Papiers) : contrat, assureur, dates et prime. La fin du contrat apparaît dans les échéances."
+msgstr "Insurance (Papers tab): policy, insurer, dates and premium. The end of the policy shows up in the due dates."
+
+msgid "Frais (Ctrl+4) : les amendes, avec la date limite de paiement proposée 45 jours après l'avis, et les autres dépenses (péage, parking, lavage, taxes…)."
+msgstr "Costs (Ctrl+4): fines, with the payment deadline suggested 45 days after the notice, and other expenses (tolls, parking, washing, taxes…)."
+
+msgid "Pneus (onglet Entretiens, puis Pneus) : chaque jeu avec sa dimension, son code DOT et la profondeur mesurée. Rouage signale un pneu usé (moins de 3 mm, minimum légal 1,6 mm) ou trop vieux (6 ans, puis 10 ans)."
+msgstr "Tyres (Servicing tab, then Tyres): each set with its size, DOT code and measured tread depth. Rouage flags worn tyres (under 3 mm, legal minimum 1.6 mm) or old ones (6 years, then 10 years)."
+
+msgid "Statistiques (Ctrl+T) : dépenses de l'année pour un véhicule ou pour tous, mois par mois et par poste, distance parcourue et coût au kilomètre. La prime d'assurance est répartie sur les mois qu'elle couvre."
+msgstr "Statistics (Ctrl+T): spending for the year, for one vehicle or all of them, by month and by item, distance driven and cost per kilometre. The insurance premium is spread over the months it covers."
+
+msgid "Fichier → Exporter le journal (CSV) écrit tous les événements de tous les véhicules dans un tableau lisible par Excel ou LibreOffice."
+msgstr "File → Export the journal (CSV) writes every event of every vehicle to a table that Excel or LibreOffice can read."
+
+msgid "Fichier → Exporter le carnet du véhicule (PDF) produit un carnet à imprimer ou à remettre à l'acheteur : identité du véhicule, entretiens, contrôles, pneus et dépenses par année."
+msgstr "File → Export the vehicle logbook (PDF) produces a logbook to print or hand to a buyer: vehicle identity, servicing, tests, tyres and spending per year."
+
+msgid "À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour (les dix dernières sont gardées). Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."
+msgstr "Each time a file is opened, Rouage checks it and makes one backup per day (the last ten are kept). File → File safety → Backups opens their folder; if the file is damaged, Rouage offers to restore the latest backup."
+
+msgid "Compacter le fichier récupère la place laissée par les photos et factures supprimées."
+msgstr "Compact the file reclaims the space left by deleted photos and invoices."
+
+msgid "Protéger par mot de passe chiffre tout le fichier. Le mot de passe est demandé à chaque ouverture, y compris pour les copies de sécurité. Un mot de passe oublié ne peut pas être récupéré : notez-le en lieu sûr."
+msgstr "Protect with a password encrypts the whole file. The password is asked every time it is opened, backups included. A forgotten password cannot be recovered: write it down somewhere safe."
+
+msgid "Les rappels au démarrage ne lisent pas un fichier protégé, faute de mot de passe."
+msgstr "Startup reminders cannot read a protected file, since they do not know the password."
+
+msgid "Affichage → Thème : clair, sombre ou comme le système. Affichage → Langue : français ou anglais, sans redémarrer."
+msgstr "View → Theme: light, dark or system. View → Language: French or English, without restarting."
+
+msgid "Rouage vérifie au lancement s'il existe une nouvelle version et propose de l'installer ; rien d'autre ne quitte votre ordinateur."
+msgstr "At launch, Rouage checks for a new version and offers to install it; nothing else leaves your computer."
+
+msgid "La plupart des actions ont un raccourci clavier ; Échap ferme une boîte de dialogue, Ctrl+S enregistre le formulaire ouvert."
+msgstr "Most actions have a keyboard shortcut; Esc closes a dialog, Ctrl+S saves the open form."

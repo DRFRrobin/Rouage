@@ -64,12 +64,27 @@ pub(super) fn purge_snoozes(st: &State) {
 
 /// Notification de lancement : un résumé des échéances dépassées et proches non mises en sourdine.
 pub(super) fn notify_due(st: &State) {
+    if let Some((title, body)) = due_notification(st) {
+        notify::show(title, body);
+    }
+}
+
+/// Comme [`notify_due`], mais attend que la notification soit affichée (lancement sans fenêtre,
+/// où le programme se termine juste après).
+pub(super) fn notify_due_blocking(st: &State) {
+    if let Some((title, body)) = due_notification(st) {
+        notify::show_blocking(&title, &body);
+    }
+}
+
+/// Titre et texte de la notification des échéances dépassées ou proches, s'il y en a.
+fn due_notification(st: &State) -> Option<(String, String)> {
     let urgent: Vec<AlertRow> = upcoming(st)
         .into_iter()
         .filter(|a| (a.status == 1 || a.status == 2) && a.snoozed_until.is_empty())
         .collect();
     if urgent.is_empty() {
-        return;
+        return None;
     }
     let overdue = urgent.iter().filter(|a| a.status == 2).count();
     let soon = urgent.len() - overdue;
@@ -111,7 +126,7 @@ pub(super) fn notify_due(st: &State) {
     if urgent.len() > 4 {
         lines.push(trf("… et {} autre(s)", &[&(urgent.len() - 4).to_string()]));
     }
-    notify::show(title, lines.join("\n"));
+    Some((title, lines.join("\n")))
 }
 
 /// Nom d'une catégorie d'entretien (même ordre que `Labels.categories` d'app.slint).

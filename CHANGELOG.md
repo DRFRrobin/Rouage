@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.22] - 2026-12-03
+
+Rappels au démarrage de l'ordinateur.
+
+### Ajouté
+
+- **Affichage → Rappels au démarrage de l'ordinateur** : Rouage se lance discrètement à l'ouverture de la session, vérifie les échéances du dernier fichier ouvert et les signale par une notification du système, sans ouvrir de fenêtre. Rien ne s'affiche s'il n'y a pas d'échéance dépassée ou proche.
+- Windows : entrée « Rouage » des programmes au démarrage de l'utilisateur (registre `HKCU\…\Run`) ; Linux : `~/.config/autostart/rouage.desktop` ; macOS : agent de lancement dans `~/Library/LaunchAgents`.
+- Un fichier protégé par mot de passe n'est pas lu au démarrage (le mot de passe n'est pas connu).
+
 ## [0.1.21] - 2026-12-03
 
 Mot de passe du fichier.

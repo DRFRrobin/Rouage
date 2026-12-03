@@ -251,6 +251,9 @@ export component AppWindow inherits Window {
     callback unsnooze-alert(int, int);
     in-out property <bool> notifications-enabled;
     callback notifications-changed(bool);
+    // Lancement discret au démarrage de l'ordinateur (notification des échéances).
+    in-out property <bool> autostart-enabled;
+    callback autostart-changed(bool);
     // --- Mot de passe du fichier. `password-mode` : 0 fermé, 1 ouvrir un fichier protégé,
     // 2 protéger, 3 changer, 4 retirer.
     in property <bool> file-protected;
@@ -383,12 +386,15 @@ export component AppWindow inherits Window {
         if status-code == 65 { return @tr("« {} » est protégé : saisissez son mot de passe.", status-a); }
         if status-code == 66 { return @tr("Fichier protégé par mot de passe et chiffré."); }
         if status-code == 67 { return @tr("Mot de passe changé."); }
+        if status-code == 69 { return @tr("Au démarrage de l'ordinateur, Rouage vérifiera les échéances de « {} » et les signalera par une notification, sans ouvrir de fenêtre.", status-a); }
+        if status-code == 70 { return @tr("Rappels au démarrage désactivés."); }
+        if status-code == 71 { return @tr("Impossible de modifier le lancement au démarrage : {}", status-a); }
         if status-code == 68 { return @tr("Mot de passe retiré : le fichier est de nouveau en clair."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -754,6 +760,14 @@ export component AppWindow inherits Window {
                 activated => {
                     root.notifications-enabled = !root.notifications-enabled;
                     root.notifications-changed(root.notifications-enabled);
+                }
+            }
+            MenuItem {
+                title: @tr("Rappels au démarrage de l'ordinateur");
+                checkable: true;
+                checked: root.autostart-enabled;
+                activated => {
+                    root.autostart-changed(!root.autostart-enabled);
                 }
             }
             MenuSeparator { }

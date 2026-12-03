@@ -15,10 +15,17 @@ static ENGLISH: AtomicBool = AtomicBool::new(false);
 /// Choisit la langue de l'interface (textes Slint et Rust, nombres et montants) : `"en"` pour
 /// l'anglais, sinon le français. À appeler après la création de la fenêtre (exigence de Slint).
 pub fn set_language(lang: &str) {
+    set_rust_language(lang);
+    let en = lang.starts_with("en");
+    let _ = slint::select_bundled_translation(if en { "en" } else { "" });
+}
+
+/// Langue des seuls textes Rust (nombres, montants, notifications), sans toucher à Slint :
+/// pour le lancement sans fenêtre.
+pub fn set_rust_language(lang: &str) {
     let en = lang.starts_with("en");
     ENGLISH.store(en, Ordering::Relaxed);
     rouage_core::input::set_english(en);
-    let _ = slint::select_bundled_translation(if en { "en" } else { "" });
 }
 
 /// L'interface est-elle en anglais ?
