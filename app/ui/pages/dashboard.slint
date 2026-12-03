@@ -14,6 +14,8 @@ export component DashboardPage inherits VerticalLayout {
     // Ouvre l'élément concerné : véhicule, puis onglet Alertes ou Contrôles techniques.
     callback open-alert(int /* vehicle */, int /* rule, 0 : CT */);
     callback new-vehicle();
+    callback snooze(int, int);
+    callback unsnooze(int, int);
 
     // En-tête
     Rectangle {
@@ -107,7 +109,7 @@ export component DashboardPage inherits VerticalLayout {
                             root.open-alert(a.vehicle-id, a.rule-id);
                         }
                     }
-                    if a.status == 2 || a.status == 1: Rectangle {
+                    if a.snoozed-until == "" && (a.status == 2 || a.status == 1): Rectangle {
                         x: 0;
                         width: 3px;
                         background: a.status == 2 ? Theme.danger : Theme.warning;
@@ -135,15 +137,34 @@ export component DashboardPage inherits VerticalLayout {
                                 overflow: elide;
                             }
                             Text {
-                                text: AlertText.detail(a);
+                                text: a.snoozed-until == "" ? AlertText.detail(a) : @tr("Rappel le {} · ", a.snoozed-until) + AlertText.detail(a);
                                 color: Theme.ink-muted;
                                 font-size: Theme.text-sm;
                                 overflow: elide;
                             }
                         }
+                        if (a.status == 1 || a.status == 2) && a.snoozed-until == "": Button {
+                            y: (parent.height - self.height) / 2;
+                            small: true;
+                            kind: ButtonKind.ghost;
+                            text: @tr("Plus tard");
+                            clicked => {
+                                root.snooze(a.vehicle-id, a.rule-id);
+                            }
+                        }
+                        if a.snoozed-until != "": Button {
+                            y: (parent.height - self.height) / 2;
+                            small: true;
+                            kind: ButtonKind.ghost;
+                            text: @tr("Réactiver");
+                            clicked => {
+                                root.unsnooze(a.vehicle-id, a.rule-id);
+                            }
+                        }
                         StatusBadge {
                             y: (parent.height - self.height) / 2;
                             status: a.status;
+                            opacity: a.snoozed-until == "" ? 1 : 0.5;
                         }
                         Icon {
                             y: (parent.height - self.height) / 2;

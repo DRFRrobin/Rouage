@@ -78,3 +78,45 @@ fn placeholders_match() {
         );
     }
 }
+
+/// Contenu des fichiers Rust de `app/src`.
+fn rust_sources(dir: &Path, out: &mut Vec<String>) {
+    for entry in std::fs::read_dir(dir).expect("lecture de app/src") {
+        let path = entry.expect("entrée de app/src").path();
+        if path.is_dir() {
+            rust_sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") && !path.ends_with("i18n.rs") {
+            out.push(std::fs::read_to_string(&path).expect("lecture d'un fichier .rs"));
+        }
+    }
+}
+
+#[test]
+fn every_rust_text_is_translated() {
+    let mut sources = Vec::new();
+    rust_sources(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut sources,
+    );
+    let entries = po_entries();
+    let translated: HashSet<&str> = entries
+        .iter()
+        .filter(|(_, s)| !s.is_empty())
+        .map(|(id, _)| *id)
+        .collect();
+    let missing: Vec<String> = sources
+        .iter()
+        .flat_map(|src| {
+            src.split("tr(\"")
+                .skip(1)
+                .chain(src.split("trf(\"").skip(1))
+                .filter_map(|rest| rest.split_once('"').map(|(s, _)| s.to_string()))
+                .collect::<Vec<_>>()
+        })
+        .filter(|s| !translated.contains(s.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "textes Rust sans traduction anglaise dans rouage.po : {missing:#?}"
+    );
+}

@@ -14,6 +14,8 @@ path = "src/main.rs"
 cargo-packager-updater = "0.2.3"
 image.workspace = true
 jiff.workspace = true
+# Notifications du système au lancement (échéances dépassées ou proches).
+notify-rust = "4.19"
 open.workspace = true
 rfd.workspace = true
 rouage-core.workspace = true
