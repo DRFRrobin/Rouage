@@ -98,6 +98,8 @@ export global Labels {
         @tr("Batterie"),
         @tr("Autre"),
     ];
+    // Même ordre que ProviderKind::ALL.
+    out property <[string]> provider-kinds: [@tr("Garage"), @tr("Centre de contrôle technique"), @tr("Assureur"), @tr("Autre")];
     out property <[string]> sources: [@tr("Entretien"), @tr("Plein"), @tr("Contrôle technique"), @tr("Saisie")];
 }
 
@@ -115,4 +117,24 @@ export struct RecentFile {
     path: string,
     name: string,
     folder: string,
+}
+
+// Contact du carnet d'adresses (garage, centre de contrôle technique, assureur…).
+export struct ProviderRow {
+    id: int,
+    kind: int, // index dans provider-kinds (ordre de ProviderKind::ALL)
+    name: string,
+    detail: string, // téléphone ou adresse, pour la liste
+    uses: int,
+}
+
+export struct ProviderForm {
+    id: int, // -1 : aucun contact affiché, 0 : nouveau contact
+    kind: int,
+    name: string,
+    address: string,
+    phone: string,
+    email: string,
+    notes: string,
+    uses: int, // nombre de fiches qui citent ce contact
 }

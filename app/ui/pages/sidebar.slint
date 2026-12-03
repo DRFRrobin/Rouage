@@ -5,13 +5,57 @@ import { Theme } from "../theme.slint";
 import { Labels, VehicleRow } from "../data.slint";
 import { Button, ButtonKind, Icon, Icons, Switch, TextField } from "../widgets.slint";
 
+// Lien de navigation de la barre latérale (carnet d'adresses, tableau de bord…).
+component SidebarLink inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> on;
+    callback clicked();
+    height: 36px;
+    border-radius: Theme.radius-sm;
+    background: root.on ? Theme.accent : touch.has-hover ? Theme.sidebar-hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            source: root.icon;
+            size: 16px;
+            color: root.on ? #FFFFFF : Theme.sidebar-muted;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            color: root.on ? #FFFFFF : Theme.sidebar-ink;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
 export component Sidebar inherits Rectangle {
     in property <[VehicleRow]> vehicles;
     in property <int> selected-id;
     in property <string> file-name;
     in-out property <bool> show-archived;
     in-out property <string> filter;
+    // Zone principale affichée (voir AppWindow.section).
+    in property <int> section;
     callback select-vehicle(int);
+    callback show-address-book();
     callback new-vehicle();
     callback show-archived-changed(bool);
     callback filter-changed(string);
@@ -70,6 +114,20 @@ export component Sidebar inherits Rectangle {
             }
         }
 
+        VerticalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-bottom: 6px;
+            SidebarLink {
+                text: @tr("Carnet d'adresses");
+                icon: Icons.id-card;
+                on: root.section == 1;
+                clicked => {
+                    root.show-address-book();
+                }
+            }
+        }
+
         HorizontalLayout {
             padding-left: 18px;
             padding-right: 18px;
@@ -106,7 +164,7 @@ export component Sidebar inherits Rectangle {
         if root.vehicles.length > 0: ListView {
             vertical-stretch: 1;
             for v in root.vehicles: Rectangle {
-                property <bool> on: v.id == root.selected-id;
+                property <bool> on: root.section == 0 && v.id == root.selected-id;
                 height: 60px;
                 accessible-role: list-item;
                 accessible-label: v.name;

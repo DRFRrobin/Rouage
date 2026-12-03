@@ -6,12 +6,14 @@ pub mod alert;
 pub mod input;
 pub mod maintenance;
 pub mod odometer;
+pub mod provider;
 pub mod validate;
 pub mod vehicle;
 
 pub use alert::{AlertStatus, Due, LastEvent, ReminderRule};
 pub use maintenance::{ItemCategory, Maintenance, MaintenanceItem, MaintenanceKind};
 pub use odometer::{OdometerConflict, OdometerReading, OdometerSource};
+pub use provider::{Provider, ProviderKind};
 pub use vehicle::{DistanceUnit, Energy, Vehicle, VehicleIssue, VehicleKind};
 
 /// Montant en centimes, pour éviter les erreurs d'arrondi.

@@ -3,7 +3,7 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
 
 export component MaintenanceTable inherits VerticalLayout {
@@ -253,6 +253,7 @@ export component MaintenanceEditor inherits VerticalLayout {
     in-out property <MaintenanceForm> form;
     in property <[ItemRow]> items;
     in property <string> unit: "km";
+    in property <[string]> garage-names;
     callback save();
     callback cancel();
     callback request-delete();
@@ -358,9 +359,11 @@ export component MaintenanceEditor inherits VerticalLayout {
                             FormField {
                                 horizontal-stretch: 2;
                                 label: @tr("Garage");
-                                TextField {
+                                ComboField {
                                     text <=> root.form.garage;
                                     placeholder: @tr("Ex. : Garage du Centre");
+                                    suggestions: root.garage-names;
+                                    list-label: @tr("Choisir dans le carnet d'adresses");
                                 }
                             }
                             FormField {
