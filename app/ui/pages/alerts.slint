@@ -15,6 +15,9 @@ export component StatusBadge inherits Badge {
 export global AlertText {
     // Libellé d'une alerte : contrôle technique, libellé libre ou catégorie.
     public pure function title(a: AlertRow) -> string {
+        if a.category == -3 {
+            return a.label == "" ? @tr("Amende à payer") : @tr("Amende · {}", a.label);
+        }
         if a.category == -2 {
             return a.label == "" ? @tr("Fin de l'assurance") : @tr("Fin de l'assurance · {}", a.label);
         }
@@ -43,6 +46,9 @@ export global AlertText {
 
     // Périodicité d'une règle.
     public pure function interval(a: AlertRow) -> string {
+        if a.category == -3 {
+            return @tr("Avant majoration");
+        }
         if a.category == -2 {
             return @tr("Échéance du contrat");
         }
@@ -66,6 +72,7 @@ export component AlertsPage inherits VerticalLayout {
     callback edit-rule(int);
     callback show-inspections();
     callback show-insurance();
+    callback show-fines();
 
     padding: 24px;
     spacing: 14px;
@@ -120,6 +127,8 @@ export component AlertsPage inherits VerticalLayout {
                             root.show-inspections();
                         } else if a.rule-id == -1 {
                             root.show-insurance();
+                        } else if a.rule-id <= -100000 {
+                            root.show-fines();
                         } else {
                             root.edit-rule(a.rule-id);
                         }
@@ -136,7 +145,7 @@ export component AlertsPage inherits VerticalLayout {
                         border-radius: 18px;
                         background: a.status == 2 ? Theme.danger-soft : a.status == 1 ? Theme.warning-soft : a.status == 0 ? Theme.success-soft : Theme.chrome;
                         Icon {
-                            source: a.category == -2 ? Icons.id-card : a.category < 0 ? Icons.check-circle : Icons.wrench;
+                            source: a.category == -3 ? Icons.euro : a.category == -2 ? Icons.id-card : a.category < 0 ? Icons.check-circle : Icons.wrench;
                             size: 18px;
                             color: a.status == 2 ? Theme.danger : a.status == 1 ? Theme.warning : a.status == 0 ? Theme.success : Theme.ink-faint;
                         }
