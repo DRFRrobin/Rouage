@@ -18,6 +18,7 @@ use rouage_core::{
 use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
+mod drop;
 mod providers;
 
 use crate::files;
@@ -58,6 +59,9 @@ enum Msg {
     AlreadyOpen = 26,
     ProviderSaved = 27,
     ProviderDeleted = 28,
+    InvoiceAttached = 29,
+    DropNeedsVehicle = 30,
+    DropUnsupported = 31,
 }
 
 /// Un message à afficher (succès ou erreur) et ses deux arguments.
@@ -193,6 +197,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_maintenance(ui, &ctx);
     install_odometer(ui, &ctx);
     providers::install(ui, &ctx);
+    drop::install(ui, &ctx);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -649,27 +654,7 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
             if paths.is_empty() {
                 return Ok(None);
             }
-            let mut added = 0;
-            for path in &paths {
-                let name = files::file_name(path);
-                let bytes = std::fs::read(path).map_err(|_| Notice::new(Msg::Unreadable, &name))?;
-                let Some(thumb) = files::make_thumbnail(&bytes) else {
-                    return Err(Notice::new(Msg::NotAnImage, name));
-                };
-                let att = st.store.add_attachment(&NewAttachment {
-                    file_name: &name,
-                    mime_type: files::mime_for(path),
-                    data: &bytes,
-                    thumbnail: Some(&thumb),
-                })?;
-                st.store.add_vehicle_photo(st.selected, att, None)?;
-                added += 1;
-                // Affiche au fur et à mesure en cas d'erreur sur un fichier suivant.
-                refresh_photos(st)?;
-            }
-            refresh_vehicles(st);
-            refresh_main_photo(st, ui);
-            Ok(Some(Notice::new(Msg::PhotosAdded, added.to_string())))
+            add_photo_files(st, ui, &paths)
         })
     });
 
@@ -739,6 +724,58 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Ajoute des images à la galerie du véhicule affiché.
+fn add_photo_files(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
+    let mut added = 0;
+    for path in paths {
+        let name = files::file_name(path);
+        let bytes = std::fs::read(path).map_err(|_| Notice::new(Msg::Unreadable, &name))?;
+        let Some(thumb) = files::make_thumbnail(&bytes) else {
+            return Err(Notice::new(Msg::NotAnImage, name));
+        };
+        let att = st.store.add_attachment(&NewAttachment {
+            file_name: &name,
+            mime_type: files::mime_for(path),
+            data: &bytes,
+            thumbnail: Some(&thumb),
+        })?;
+        st.store.add_vehicle_photo(st.selected, att, None)?;
+        added += 1;
+        // Affiche au fur et à mesure en cas d'erreur sur un fichier suivant.
+        refresh_photos(st)?;
+    }
+    refresh_vehicles(st);
+    refresh_main_photo(st, ui);
+    Ok(Some(Notice::new(Msg::PhotosAdded, added.to_string())))
+}
+
+/// Enregistre un document (PDF ou image) dans le fichier et renvoie son id et son nom.
+fn import_document(st: &State, path: &Path) -> Result<(i64, String), Notice> {
+    let name = files::file_name(path);
+    let bytes = std::fs::read(path).map_err(|_| Notice::new(Msg::Unreadable, &name))?;
+    let mime = files::mime_for(path);
+    let thumb = files::is_image_mime(mime)
+        .then(|| files::make_thumbnail(&bytes))
+        .flatten();
+    let id = st.store.add_attachment(&NewAttachment {
+        file_name: &name,
+        mime_type: mime,
+        data: &bytes,
+        thumbnail: thumb.as_deref(),
+    })?;
+    Ok((id, name))
+}
+
+/// Joint un document comme facture de l'entretien en cours de saisie.
+fn attach_invoice_file(st: &State, ui: &AppWindow, path: &Path) -> Outcome {
+    let (id, name) = import_document(st, path)?;
+    let mut form = ui.get_maintenance_form();
+    form.invoice_id = id as i32;
+    form.invoice_name = name.into();
+    ui.set_maintenance_form(form);
+    Ok(None)
+}
+
 fn refresh_photos(st: &State) -> Result<(), Notice> {
     let main = st.store.get_vehicle(st.selected)?.main_photo_id;
     let rows: Vec<PhotoRow> = st
@@ -779,12 +816,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_new_maintenance(move || {
         c.run(|st, ui| {
-            ui.set_maintenance_form(MaintenanceForm {
-                date: format_date(today()).into(),
-                ..Default::default()
-            });
-            st.items.set_vec(vec![blank_item()]);
-            ui.set_maintenance_editing(true);
+            start_new_maintenance(st, ui);
             Ok(None)
         })
     });
@@ -856,23 +888,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
             let Some(path) = files::pick_document() else {
                 return Ok(None);
             };
-            let name = files::file_name(&path);
-            let bytes = std::fs::read(&path).map_err(|_| Notice::new(Msg::Unreadable, &name))?;
-            let mime = files::mime_for(&path);
-            let thumb = files::is_image_mime(mime)
-                .then(|| files::make_thumbnail(&bytes))
-                .flatten();
-            let id = st.store.add_attachment(&NewAttachment {
-                file_name: &name,
-                mime_type: mime,
-                data: &bytes,
-                thumbnail: thumb.as_deref(),
-            })?;
-            let mut form = ui.get_maintenance_form();
-            form.invoice_id = id as i32;
-            form.invoice_name = name.into();
-            ui.set_maintenance_form(form);
-            Ok(None)
+            attach_invoice_file(st, ui, &path)
         })
     });
 
@@ -945,6 +961,16 @@ fn summary(st: &State, all: &[Maintenance]) -> VehicleSummary {
         spent: format_amount(spent).into(),
         count: all.len() as i32,
     }
+}
+
+/// Ouvre le formulaire d'un nouvel entretien, daté du jour.
+fn start_new_maintenance(st: &State, ui: &AppWindow) {
+    ui.set_maintenance_form(MaintenanceForm {
+        date: format_date(today()).into(),
+        ..Default::default()
+    });
+    st.items.set_vec(vec![blank_item()]);
+    ui.set_maintenance_editing(true);
 }
 
 /// Nouvelle ligne de détail : catégorie « Autre », ignorée si laissée vide.

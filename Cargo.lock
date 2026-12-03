@@ -4281,7 +4281,7 @@ dependencies = [
 
 [[package]]
 name = "rouage"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "cargo-packager-updater",
  "image",
@@ -4297,14 +4297,14 @@ dependencies = [
 
 [[package]]
 name = "rouage-core"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "rouage-ocr"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "jiff",
  "rouage-core",
@@ -4313,7 +4313,7 @@ dependencies = [
 
 [[package]]
 name = "rouage-storage"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "jiff",
  "rouage-core",
@@ -4757,6 +4757,7 @@ dependencies = [
  "const-field-offset",
  "i-slint-backend-linuxkms",
  "i-slint-backend-selector",
+ "i-slint-backend-winit",
  "i-slint-common",
  "i-slint-core",
  "i-slint-core-macros",
