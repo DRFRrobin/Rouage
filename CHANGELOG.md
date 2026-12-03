@@ -7,6 +7,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+### Ajouté
+
+- Fiche véhicule complète : type, nom, marque, modèle, immatriculation, VIN, énergie, unité km/miles, achat (date, prix, compteur), avec contrôle en direct de l'immatriculation et du VIN ; archivage et suppression avec confirmation.
+- Photos : galerie par véhicule (légendes, ordre, photo principale affichée dans la liste), miniatures enregistrées dans le fichier, ouverture de l'original avec l'application par défaut et export.
+- Entretiens : historique chronologique (date, km, garage, type, prix, notes), lignes de détail par catégorie (vidange, filtres, freins…), facture PDF ou photo jointe, recherche.
+- Kilométrage : relevés automatiques depuis les entretiens, saisie rapide du km actuel ; un relevé qui ferait reculer le compteur est refusé.
+- Copie de sécurité automatique (`<nom>.avant-schema-N.rouage`) avant toute migration d'un fichier existant.
+
+### Corrigé
+
+- L'interface anglaise (`ROUAGE_LANG=en`) s'affiche réellement en anglais ; un test vérifie que chaque libellé a sa traduction.
+
 ## [0.1.0] - 2026-12-03
 
 Première version : squelette de Rouage et chaîne de release Windows.

@@ -12,6 +12,10 @@ path = "src/main.rs"
 
 [dependencies]
 cargo-packager-updater = "0.2.3"
+image.workspace = true
+jiff.workspace = true
+open.workspace = true
+rfd.workspace = true
 rouage-core.workspace = true
 rouage-storage.workspace = true
 slint.workspace = true

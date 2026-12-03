@@ -57,3 +57,341 @@ msgstr "Trailer"
 
 msgid "Autre"
 msgstr "Other"
+
+# Véhicules, photos, entretiens et kilométrage.
+
+msgid "Non précisée"
+msgstr "Not specified"
+
+msgid "Essence"
+msgstr "Petrol"
+
+msgid "Diesel"
+msgstr "Diesel"
+
+msgid "Électrique"
+msgstr "Electric"
+
+msgid "Hybride"
+msgstr "Hybrid"
+
+msgid "Hybride rechargeable"
+msgstr "Plug-in hybrid"
+
+msgid "GPL"
+msgstr "LPG"
+
+msgid "Kilomètres"
+msgstr "Kilometres"
+
+msgid "Miles"
+msgstr "Miles"
+
+msgid "Révision"
+msgstr "Service"
+
+msgid "Réparation"
+msgstr "Repair"
+
+msgid "Pneus"
+msgstr "Tyres"
+
+msgid "Carrosserie"
+msgstr "Bodywork"
+
+msgid "Vidange"
+msgstr "Oil change"
+
+msgid "Filtre à huile"
+msgstr "Oil filter"
+
+msgid "Filtre à air"
+msgstr "Air filter"
+
+msgid "Filtre d'habitacle"
+msgstr "Cabin filter"
+
+msgid "Filtre à carburant"
+msgstr "Fuel filter"
+
+msgid "Bougies"
+msgstr "Spark plugs"
+
+msgid "Freins"
+msgstr "Brakes"
+
+msgid "Liquide de frein"
+msgstr "Brake fluid"
+
+msgid "Liquide de refroidissement"
+msgstr "Coolant"
+
+msgid "Courroie de distribution"
+msgstr "Timing belt"
+
+msgid "Batterie"
+msgstr "Battery"
+
+msgid "Entretien"
+msgstr "Servicing"
+
+msgid "Plein"
+msgstr "Refuel"
+
+msgid "Contrôle technique"
+msgstr "Roadworthiness test"
+
+msgid "Saisie"
+msgstr "Manual entry"
+
+msgid "Nom *"
+msgstr "Name *"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Marque"
+msgstr "Make"
+
+msgid "Modèle"
+msgstr "Model"
+
+msgid "Immatriculation"
+msgstr "Registration"
+
+msgid "Format SIV attendu (AB-123-CD) ; une ancienne plaque ou une plaque étrangère reste acceptée."
+msgstr "French SIV format expected (AB-123-CD); older or foreign plates are still accepted."
+
+msgid "VIN (numéro de série, rubrique E)"
+msgstr "VIN (serial number, field E)"
+
+msgid "17 caractères, chiffres et lettres sauf I, O et Q."
+msgstr "17 characters, digits and letters except I, O and Q."
+
+msgid "Énergie"
+msgstr "Fuel"
+
+msgid "Compteur"
+msgstr "Odometer"
+
+msgid "Date d'achat"
+msgstr "Purchase date"
+
+msgid "JJ/MM/AAAA"
+msgstr "DD/MM/YYYY"
+
+msgid "Prix d'achat (€)"
+msgstr "Purchase price (€)"
+
+msgid "Compteur à l'achat"
+msgstr "Odometer at purchase"
+
+msgid "Créer le véhicule"
+msgstr "Create vehicle"
+
+msgid "Enregistrer"
+msgstr "Save"
+
+msgid "Désarchiver"
+msgstr "Unarchive"
+
+msgid "Archiver"
+msgstr "Archive"
+
+msgid "Supprimer…"
+msgstr "Delete…"
+
+msgid "Supprimer « {} » et tout son historique (entretiens, photos, factures, relevés) ? Cette action est définitive. Pour simplement le masquer, archivez-le."
+msgstr "Delete “{}” and its whole history (servicing, photos, invoices, readings)? This cannot be undone. To simply hide it, archive it."
+
+msgid "Supprimer définitivement"
+msgstr "Delete permanently"
+
+msgid "Annuler"
+msgstr "Cancel"
+
+msgid "Ajouter des photos…"
+msgstr "Add photos…"
+
+msgid "Aucune photo pour l'instant."
+msgstr "No photos yet."
+
+msgid "Légende"
+msgstr "Caption"
+
+msgid "Photo principale"
+msgstr "Main photo"
+
+msgid "Choisir comme principale"
+msgstr "Set as main photo"
+
+msgid "Ouvrir"
+msgstr "Open"
+
+msgid "Exporter…"
+msgstr "Export…"
+
+msgid "Retirer"
+msgstr "Remove"
+
+msgid "Nouvel entretien"
+msgstr "New servicing"
+
+msgid "Modifier l'entretien"
+msgstr "Edit servicing"
+
+msgid "Date *"
+msgstr "Date *"
+
+msgid "Garage"
+msgstr "Garage"
+
+msgid "Prix total (€)"
+msgstr "Total price (€)"
+
+msgid "vide : somme des lignes"
+msgstr "empty: sum of lines"
+
+msgid "Détail"
+msgstr "Details"
+
+msgid "Pièce ou description"
+msgstr "Part or description"
+
+msgid "Prix (€)"
+msgstr "Price (€)"
+
+msgid "Ajouter une ligne"
+msgstr "Add a line"
+
+msgid "Notes"
+msgstr "Notes"
+
+msgid "Pas de facture jointe."
+msgstr "No invoice attached."
+
+msgid "Facture : {}"
+msgstr "Invoice: {}"
+
+msgid "Joindre une facture…"
+msgstr "Attach an invoice…"
+
+msgid "Remplacer…"
+msgstr "Replace…"
+
+msgid "Confirmer la suppression"
+msgstr "Confirm deletion"
+
+msgid "Ajouter un entretien"
+msgstr "Add servicing"
+
+msgid "Rechercher (garage, pièce, notes)…"
+msgstr "Search (garage, part, notes)…"
+
+msgid "Entretiens affichés : {} · total : {}"
+msgstr "Servicing shown: {} · total: {}"
+
+msgid "Aucun entretien."
+msgstr "No servicing yet."
+
+msgid "Facture"
+msgstr "Invoice"
+
+msgid "Kilométrage actuel inconnu."
+msgstr "Current mileage unknown."
+
+msgid "Kilométrage actuel : {}"
+msgstr "Current mileage: {}"
+
+msgid "Noter le kilométrage"
+msgstr "Record mileage"
+
+msgid "Les entretiens ajoutent leur relevé automatiquement. Le compteur ne peut pas reculer."
+msgstr "Servicing entries add their reading automatically. The odometer cannot go backwards."
+
+msgid "Supprimer"
+msgstr "Delete"
+
+msgid "Véhicule enregistré."
+msgstr "Vehicle saved."
+
+msgid "Véhicule archivé."
+msgstr "Vehicle archived."
+
+msgid "Véhicule désarchivé."
+msgstr "Vehicle unarchived."
+
+msgid "Véhicule supprimé."
+msgstr "Vehicle deleted."
+
+msgid "Entretien enregistré."
+msgstr "Servicing saved."
+
+msgid "Entretien supprimé."
+msgstr "Servicing deleted."
+
+msgid "Kilométrage noté."
+msgstr "Mileage recorded."
+
+msgid "Erreur : {}"
+msgstr "Error: {}"
+
+msgid "Date invalide : « {} ». Format attendu : JJ/MM/AAAA."
+msgstr "Invalid date: “{}”. Expected format: DD/MM/YYYY."
+
+msgid "Montant invalide : « {} »."
+msgstr "Invalid amount: “{}”."
+
+msgid "Kilométrage invalide : « {} »."
+msgstr "Invalid mileage: “{}”."
+
+msgid "Le compteur ne peut pas reculer : {} déjà relevé le {}."
+msgstr "The odometer cannot go backwards: {} already recorded on {}."
+
+msgid "Le compteur ne peut pas dépasser {}, relevé plus tard, le {}."
+msgstr "The odometer cannot exceed {}, recorded later, on {}."
+
+msgid "Photos ajoutées : {}."
+msgstr "Photos added: {}."
+
+msgid "Impossible de lire « {} »."
+msgstr "Cannot read “{}”."
+
+msgid "Copié vers {}."
+msgstr "Copied to {}."
+
+msgid "Photo retirée."
+msgstr "Photo removed."
+
+msgid "Impossible d'ouvrir le fichier : {}"
+msgstr "Cannot open the file: {}"
+
+msgid "« {} » n'est pas une image reconnue (JPEG, PNG ou WebP)."
+msgstr "“{}” is not a supported image (JPEG, PNG or WebP)."
+
+msgid "archivé"
+msgstr "archived"
+
+msgid "Afficher les véhicules archivés"
+msgstr "Show archived vehicles"
+
+msgid "Commencez par ajouter un véhicule."
+msgstr "Start by adding a vehicle."
+
+msgid "Choisissez un véhicule dans la liste."
+msgstr "Pick a vehicle from the list."
+
+msgid "Nouveau véhicule"
+msgstr "New vehicle"
+
+msgid "Entretiens"
+msgstr "Servicing"
+
+msgid "Fiche"
+msgstr "Details"
+
+msgid "Photos"
+msgstr "Photos"
+
+msgid "Kilométrage"
+msgstr "Mileage"

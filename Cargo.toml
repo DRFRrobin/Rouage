@@ -18,3 +18,9 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 sha2 = "0.10"
 slint = "1.19"
 slint-build = "1.19"
+# Fenêtres natives d'ouverture et d'enregistrement de fichiers.
+rfd = "0.18"
+# Miniatures des photos (JPEG, PNG, WebP seulement, pour limiter la taille du binaire).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+# Ouvre une pièce jointe avec l'application par défaut du système.
+open = "5.3"
