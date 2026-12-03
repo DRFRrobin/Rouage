@@ -112,6 +112,9 @@ enum Msg {
     PasswordSet = 66,
     PasswordChanged = 67,
     PasswordRemoved = 68,
+    AutostartOn = 69,
+    AutostartOff = 70,
+    AutostartFailed = 71,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -198,6 +201,55 @@ struct State {
     placeholder: bool,
 }
 
+impl State {
+    fn new(store: Store, path: PathBuf, settings: Settings, placeholder: bool) -> Self {
+        State {
+            store,
+            path,
+            settings,
+            vehicle_filter: String::new(),
+            selected: -1,
+            show_archived: false,
+            search: String::new(),
+            vehicles: Rc::new(VecModel::default()),
+            photos: Rc::new(VecModel::default()),
+            maintenance: Rc::new(VecModel::default()),
+            items: Rc::new(VecModel::default()),
+            readings: Rc::new(VecModel::default()),
+            providers: Rc::new(VecModel::default()),
+            inspections: Rc::new(VecModel::default()),
+            alerts: Rc::new(VecModel::default()),
+            upcoming: Rc::new(VecModel::default()),
+            provider_search: String::new(),
+            provider_kind: None,
+            registration: rouage_core::RegistrationCard::default(),
+            registration_dirty: false,
+            registration_sections: Rc::new(VecModel::default()),
+            fuel: Rc::new(VecModel::default()),
+            insurance: Rc::new(VecModel::default()),
+            fines: Rc::new(VecModel::default()),
+            expenses: Rc::new(VecModel::default()),
+            tires: Rc::new(VecModel::default()),
+            stats_vehicle: None,
+            stats_year: None,
+            stats_vehicle_ids: Vec::new(),
+            fine_deadline_proposed: String::new(),
+            unlock_path: None,
+            placeholder,
+        }
+    }
+}
+
+/// Lancement au démarrage de l'ordinateur : notification des échéances du fichier `path`, sans
+/// fenêtre. Un fichier protégé par mot de passe est ignoré (le mot de passe n'est pas connu).
+pub fn notify_only(path: PathBuf, settings: Settings) {
+    let Ok(store) = Store::open(&path) else {
+        return;
+    };
+    let st = State::new(store, path, settings, false);
+    dashboard::notify_due_blocking(&st);
+}
+
 #[derive(Clone)]
 struct Ctx {
     state: Rc<RefCell<State>>,
@@ -238,40 +290,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     settings.save();
     ui.set_theme_mode(settings.theme);
 
-    let mut state = State {
-        store,
-        path,
-        settings,
-        vehicle_filter: String::new(),
-        selected: -1,
-        show_archived: false,
-        search: String::new(),
-        vehicles: Rc::new(VecModel::default()),
-        photos: Rc::new(VecModel::default()),
-        maintenance: Rc::new(VecModel::default()),
-        items: Rc::new(VecModel::default()),
-        readings: Rc::new(VecModel::default()),
-        providers: Rc::new(VecModel::default()),
-        inspections: Rc::new(VecModel::default()),
-        alerts: Rc::new(VecModel::default()),
-        upcoming: Rc::new(VecModel::default()),
-        provider_search: String::new(),
-        provider_kind: None,
-        registration: rouage_core::RegistrationCard::default(),
-        registration_dirty: false,
-        registration_sections: Rc::new(VecModel::default()),
-        fuel: Rc::new(VecModel::default()),
-        insurance: Rc::new(VecModel::default()),
-        fines: Rc::new(VecModel::default()),
-        expenses: Rc::new(VecModel::default()),
-        tires: Rc::new(VecModel::default()),
-        stats_vehicle: None,
-        stats_year: None,
-        stats_vehicle_ids: Vec::new(),
-        fine_deadline_proposed: String::new(),
-        unlock_path: None,
-        placeholder: locked,
-    };
+    let mut state = State::new(store, path, settings, locked);
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
     ui.set_maintenance(ModelRc::from(state.maintenance.clone()));
@@ -333,6 +352,21 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
             on_file_ready(&st, ui);
         }
     }
+    ui.set_autostart_enabled(crate::autostart::is_enabled());
+    let c = ctx.clone();
+    ui.on_autostart_changed(move |on| {
+        c.run(|st, ui| {
+            crate::autostart::set_enabled(on)
+                .map_err(|e| Notice::new(Msg::AutostartFailed, e.to_string()))?;
+            ui.set_autostart_enabled(on);
+            Ok(Some(if on {
+                Notice::new(Msg::AutostartOn, file_label(&st.path))
+            } else {
+                Notice::new(Msg::AutostartOff, "")
+            }))
+        })
+    });
+
     let c = ctx.clone();
     ui.on_notifications_changed(move |on| {
         c.run(|st, _| {

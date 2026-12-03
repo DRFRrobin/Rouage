@@ -3,6 +3,7 @@
 
 //! Exécutable Rouage : fenêtre Slint branchée sur le fichier Rouage (`.rge`).
 
+mod autostart;
 mod backups;
 mod controller;
 mod files;
@@ -59,6 +60,15 @@ fn open_start_file(
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let settings = Settings::load();
+    if std::env::args_os().any(|a| a == autostart::FLAG) {
+        // Lancement au démarrage de l'ordinateur : notification des échéances, sans fenêtre.
+        let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
+        i18n::set_rust_language(&lang);
+        if let Some(path) = settings.recent.iter().find(|p| p.is_file()).cloned() {
+            controller::notify_only(path, settings);
+        }
+        return Ok(());
+    }
     let (store, path, locked) = open_start_file(&settings)?;
 
     let ui = AppWindow::new()?;
