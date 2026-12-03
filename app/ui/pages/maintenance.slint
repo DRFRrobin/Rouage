@@ -457,6 +457,7 @@ export component MaintenanceEditor inherits VerticalLayout {
 
                     Section {
                         title: @tr("Facture");
+                        subtitle: @tr("PDF ou photo ; vous pouvez aussi glisser le fichier sur la fenêtre.");
                         if root.form.invoice-id == 0: Rectangle {
                             height: 72px;
                             border-radius: Theme.radius;

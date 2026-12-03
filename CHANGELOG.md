@@ -7,6 +7,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.6] - 2026-12-03
+
+Glisser-déposer.
+
+### Ajouté
+
+- Glisser-déposer de fichiers depuis l'explorateur sur la fenêtre : les images vont dans les photos du véhicule affiché, un PDF ouvre un nouvel entretien avec ce PDF pour facture, et pendant la saisie d'un entretien le fichier devient sa facture. Déposer un fichier `.rge` l'ouvre. Un voile indique ce que le dépôt va faire.
+
 ## [0.1.5] - 2026-12-03
 
 Nouvelle interface et carnet d'adresses.

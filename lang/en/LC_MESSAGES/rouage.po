@@ -553,9 +553,6 @@ msgstr "Photos: {}"
 msgid "Aucune photo"
 msgstr "No photos"
 
-msgid "Ajoutez des photos du véhicule (JPEG, PNG ou WebP). La photo principale s'affiche dans la liste des véhicules."
-msgstr "Add photos of the vehicle (JPEG, PNG or WebP). The main photo is shown in the vehicle list."
-
 msgid "Photo principale"
 msgstr "Main photo"
 
@@ -798,3 +795,30 @@ msgstr "Press Esc to cancel."
 
 msgid "Choisir dans le carnet d'adresses"
 msgstr "Choose from the address book"
+
+msgid "Document joint : {}"
+msgstr "Document attached: {}"
+
+msgid "Ouvrez d'abord un véhicule pour y déposer des photos ou des factures."
+msgstr "Open a vehicle first to drop photos or invoices on it."
+
+msgid "« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage."
+msgstr "“{}” is not supported: drop an image, a PDF or a Rouage file."
+
+msgid "Déposez la facture de l'entretien"
+msgstr "Drop the servicing invoice"
+
+msgid "Déposez des photos ou une facture PDF"
+msgstr "Drop photos or a PDF invoice"
+
+msgid "Déposez un fichier Rouage pour l'ouvrir"
+msgstr "Drop a Rouage file to open it"
+
+msgid "Images JPEG, PNG ou WebP, documents PDF, fichiers .rge"
+msgstr "JPEG, PNG or WebP images, PDF documents, .rge files"
+
+msgid "PDF ou photo ; vous pouvez aussi glisser le fichier sur la fenêtre."
+msgstr "PDF or photo; you can also drag the file onto the window."
+
+msgid "Ajoutez des photos du véhicule (JPEG, PNG ou WebP), ou glissez-les sur la fenêtre. La photo principale s'affiche dans la liste des véhicules."
+msgstr "Add photos of the vehicle (JPEG, PNG or WebP), or drag them onto the window. The main photo is shown in the vehicle list."

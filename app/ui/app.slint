@@ -152,6 +152,15 @@ export component AppWindow inherits Window {
     in property <bool> update-manual;
     callback install-update();
 
+    // --- Glisser-déposer : vrai pendant qu'un fichier est survolé au-dessus de la fenêtre.
+    in property <bool> drop-hover;
+    // Affiche un onglet du véhicule (photos après un dépôt d'images…).
+    callback show-page(int);
+    show-page(p) => {
+        root.section = 0;
+        root.page = p;
+    }
+
     // --- Barre d'état (le Rust ne fournit qu'un code et ses arguments, traduits ici).
     in-out property <int> status-code;
     // Texte libre (erreur de mise à jour), affiché quand aucun code n'est actif.
@@ -191,10 +200,13 @@ export component AppWindow inherits Window {
         if status-code == 26 { return @tr("Ce fichier est déjà ouvert."); }
         if status-code == 27 { return @tr("Contact enregistré."); }
         if status-code == 28 { return @tr("Contact supprimé."); }
+        if status-code == 29 { return @tr("Document joint : {}", status-a); }
+        if status-code == 30 { return @tr("Ouvrez d'abord un véhicule pour y déposer des photos ou des factures."); }
+        if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -980,6 +992,46 @@ export component AppWindow inherits Window {
         file-path: root.file-path;
         close => {
             root.show-about = false;
+        }
+    }
+
+    // Voile affiché pendant le survol d'un fichier.
+    if root.drop-hover: Rectangle {
+        background: Theme.scrim;
+        Rectangle {
+            x: 24px;
+            y: 24px;
+            width: parent.width - 48px;
+            height: parent.height - 48px;
+            border-radius: 12px;
+            border-width: 2px;
+            border-color: Theme.accent;
+            background: Theme.surface.with-alpha(0.92);
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        source: Icons.download;
+                        size: 40px;
+                        color: Theme.accent;
+                    }
+                }
+                Text {
+                    text: root.maintenance-editing ? @tr("Déposez la facture de l'entretien") : root.has-vehicle && root.section == 0 ? @tr("Déposez des photos ou une facture PDF") : @tr("Déposez un fichier Rouage pour l'ouvrir");
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-bold;
+                    font-size: Theme.title-md;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("Images JPEG, PNG ou WebP, documents PDF, fichiers .rge");
+                    color: Theme.ink-muted;
+                    horizontal-alignment: center;
+                }
+            }
         }
     }
 
