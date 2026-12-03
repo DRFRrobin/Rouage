@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.7] - 2026-12-03
+
+Sécurité du fichier (fin du jalon 1).
+
+### Ajouté
+
+- Copie de sécurité automatique : chaque jour, à l'ouverture, Rouage copie le fichier dans son dossier de réglages (`sauvegardes/`) et garde les 10 dernières copies. Menu Fichier → Sécurité du fichier → Copies de sécurité… ouvre ce dossier.
+- Vérification d'intégrité à chaque ouverture (structure SQLite et liens entre tables). Si le fichier semble endommagé, une fenêtre le signale et propose de restaurer la dernière copie, recopiée à côté du fichier sous un nouveau nom (le fichier abîmé n'est pas modifié). Vérification possible à tout moment depuis le menu.
+- Compactage du fichier (menu Fichier → Sécurité du fichier) : récupère la place laissée par les photos et pièces jointes supprimées.
+
 ## [0.1.6] - 2026-12-03
 
 Glisser-déposer.

@@ -140,10 +140,52 @@ impl Store {
     }
 
     pub fn integrity_ok(&self) -> Result<bool> {
-        let res: String = self
+        Ok(self.integrity_problems()?.is_empty())
+    }
+
+    /// Vérification complète du fichier : structure SQLite (`integrity_check`) et liens entre
+    /// tables (`foreign_key_check`). Renvoie la liste des problèmes, vide si tout va bien.
+    pub fn integrity_problems(&self) -> Result<Vec<String>> {
+        let mut problems = Vec::new();
+        let mut stmt = self.conn.prepare("PRAGMA integrity_check(20)")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        for row in rows {
+            let row = row?;
+            if row != "ok" {
+                problems.push(row);
+            }
+        }
+        let mut stmt = self.conn.prepare("PRAGMA foreign_key_check")?;
+        let rows = stmt.query_map([], |r| {
+            Ok(format!(
+                "lien rompu : {} n° {} → {}",
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<i64>>(1)?.unwrap_or_default(),
+                r.get::<_, String>(2)?
+            ))
+        })?;
+        for row in rows.take(20) {
+            problems.push(row?);
+        }
+        Ok(problems)
+    }
+
+    /// Compacte le fichier (récupère la place laissée par les photos et pièces jointes supprimées).
+    pub fn compact(&self) -> Result<()> {
+        self.purge_orphan_attachments()?;
+        self.conn.execute_batch("VACUUM")?;
+        Ok(())
+    }
+
+    /// Taille du fichier en octets (pages utilisées et libres).
+    pub fn file_size(&self) -> Result<i64> {
+        let count: i64 = self
             .conn
-            .query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
-        Ok(res == "ok")
+            .pragma_query_value(None, "page_count", |r| r.get(0))?;
+        let size: i64 = self
+            .conn
+            .pragma_query_value(None, "page_size", |r| r.get(0))?;
+        Ok(count * size)
     }
 }
 
@@ -234,6 +276,76 @@ mod tests {
         assert_eq!(v, 1);
         drop(conn);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn broken_link_is_reported() {
+        let store = Store::open_in_memory().unwrap();
+        assert!(store.integrity_problems().unwrap().is_empty());
+        store
+            .conn
+            .pragma_update(None, "foreign_keys", false)
+            .unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO maintenance (vehicle_id, date, kind) VALUES (99, '2026-01-01', 'service')",
+                [],
+            )
+            .unwrap();
+        let problems = store.integrity_problems().unwrap();
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("maintenance"), "{problems:?}");
+    }
+
+    #[test]
+    fn corrupted_file_is_detected() {
+        let dir = std::env::temp_dir().join(format!("rouage-corrupt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("abime.rge");
+        let _ = std::fs::remove_file(&path);
+        {
+            let store = Store::open(&path).unwrap();
+            for i in 0..200 {
+                store
+                    .insert_vehicle(&rouage_core::Vehicle::new(
+                        rouage_core::VehicleKind::Car,
+                        format!("Véhicule {i} {}", "x".repeat(200)),
+                    ))
+                    .unwrap();
+            }
+            store
+                .conn
+                .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;")
+                .unwrap();
+        }
+        // Abîme le milieu du fichier (pages de la table des véhicules).
+        let mut bytes = std::fs::read(&path).unwrap();
+        let len = bytes.len();
+        for b in &mut bytes[len / 2..len / 2 + 4096] {
+            *b = 0xA5;
+        }
+        std::fs::write(&path, &bytes).unwrap();
+        let healthy = match Store::open(&path) {
+            Ok(store) => store.integrity_ok().unwrap_or(false),
+            Err(_) => false,
+        };
+        assert!(!healthy);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn compact_keeps_data() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .insert_vehicle(&rouage_core::Vehicle::new(
+                rouage_core::VehicleKind::Car,
+                "Clio",
+            ))
+            .unwrap();
+        store.compact().unwrap();
+        assert_eq!(store.list_vehicles().unwrap().len(), 1);
+        assert!(store.file_size().unwrap() > 0);
     }
 
     #[test]

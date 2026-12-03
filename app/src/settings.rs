@@ -107,7 +107,7 @@ pub fn with_rouage_extension(path: PathBuf) -> PathBuf {
     }
 }
 
-fn config_dir() -> Option<PathBuf> {
+pub fn config_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("ROUAGE_CONFIG_DIR") {
         return Some(PathBuf::from(dir));
     }

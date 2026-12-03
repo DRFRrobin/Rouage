@@ -7,7 +7,7 @@
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
 import { VehicleFormPage } from "pages/vehicle-form.slint";
@@ -45,6 +45,13 @@ export component AppWindow inherits Window {
     callback clear-recent();
     callback save-as();
     callback show-in-folder();
+    // Sécurité du fichier : problèmes trouvés par la vérification (vide : fichier sain).
+    in-out property <string> integrity-problems;
+    in property <bool> has-backup;
+    callback check-file();
+    callback open-backups();
+    callback restore-backup();
+    callback compact-file();
     callback open-url(string);
     callback quit();
 
@@ -202,6 +209,9 @@ export component AppWindow inherits Window {
         if status-code == 28 { return @tr("Contact supprimé."); }
         if status-code == 29 { return @tr("Document joint : {}", status-a); }
         if status-code == 30 { return @tr("Ouvrez d'abord un véhicule pour y déposer des photos ou des factures."); }
+        if status-code == 32 { return @tr("Fichier vérifié : aucun problème."); }
+        if status-code == 33 { return @tr("Fichier compacté : {} → {}.", status-a, status-b); }
+        if status-code == 34 { return @tr("Dernière copie de sécurité restaurée et ouverte : {}", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -314,6 +324,27 @@ export component AppWindow inherits Window {
                 title: @tr("Afficher dans le dossier");
                 activated => {
                     root.show-in-folder();
+                }
+            }
+            Menu {
+                title: @tr("Sécurité du fichier");
+                MenuItem {
+                    title: @tr("Vérifier le fichier");
+                    activated => {
+                        root.check-file();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Copies de sécurité…");
+                    activated => {
+                        root.open-backups();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Compacter le fichier");
+                    activated => {
+                        root.compact-file();
+                    }
                 }
             }
             MenuSeparator { }
@@ -980,6 +1011,59 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-provider();
+        }
+    }
+    if root.integrity-problems != "": Modal {
+        title: @tr("Le fichier « {} » semble endommagé", root.file-name);
+        card-width: 560px;
+        close => {
+            root.integrity-problems = "";
+        }
+        Text {
+            text: root.has-backup ? @tr("La vérification a trouvé des incohérences. Vous pouvez restaurer la dernière copie de sécurité automatique : elle sera recopiée à côté de ce fichier, sous un nouveau nom, et ouverte. Le fichier actuel n'est pas modifié.") : @tr("La vérification a trouvé des incohérences et aucune copie de sécurité automatique n'existe pour ce fichier. Faites une copie du fichier avant de continuer à l'utiliser.");
+            color: Theme.ink-muted;
+            wrap: word-wrap;
+        }
+        Rectangle {
+            background: Theme.chrome;
+            border-radius: Theme.radius-sm;
+            height: min(self.preferred-height, 140px);
+            clip: true;
+            VerticalLayout {
+                padding: 10px;
+                Text {
+                    text: root.integrity-problems;
+                    color: Theme.ink-faint;
+                    font-size: Theme.text-sm;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            Button {
+                text: @tr("Copies de sécurité…");
+                kind: ButtonKind.ghost;
+                clicked => {
+                    root.open-backups();
+                }
+            }
+            Button {
+                text: @tr("Continuer quand même");
+                kind: root.has-backup ? ButtonKind.secondary : ButtonKind.primary;
+                clicked => {
+                    root.integrity-problems = "";
+                }
+            }
+            if root.has-backup: Button {
+                text: @tr("Restaurer la dernière copie");
+                icon: Icons.refresh;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.restore-backup();
+                }
+            }
         }
     }
     if root.show-shortcuts: ShortcutsDialog {

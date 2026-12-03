@@ -119,6 +119,16 @@ pub fn to_slint_image(bytes: &[u8]) -> Option<Image> {
     Some(Image::from_rgba8(buffer))
 }
 
+/// Taille lisible : « 12,4 Mo », « 830 Ko ».
+pub fn human_size(bytes: i64) -> String {
+    let b = bytes.max(0) as f64;
+    if b >= 1024.0 * 1024.0 {
+        format!("{:.1} Mo", b / 1024.0 / 1024.0).replace('.', ",")
+    } else {
+        format!("{} Ko", (b / 1024.0).ceil() as i64)
+    }
+}
+
 /// Dossier temporaire de ce lancement.
 fn temp_dir() -> PathBuf {
     std::env::temp_dir().join(format!("rouage-{}", std::process::id()))
@@ -174,6 +184,12 @@ mod tests {
         let decoded = image::load_from_memory(&thumb).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (320, 213));
         assert!(make_thumbnail(b"%PDF-1.7").is_none());
+    }
+
+    #[test]
+    fn sizes() {
+        assert_eq!(human_size(2048), "2 Ko");
+        assert_eq!(human_size(13_002_342), "12,4 Mo");
     }
 
     #[test]

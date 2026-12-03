@@ -3,6 +3,7 @@
 
 //! Exécutable Rouage : fenêtre Slint branchée sur le fichier Rouage (`.rge`).
 
+mod backups;
 mod controller;
 mod files;
 mod settings;
