@@ -22,6 +22,7 @@ mod alerts;
 mod costs;
 mod dashboard;
 mod drop;
+mod export;
 mod fuel;
 mod inspections;
 mod insurance;
@@ -300,6 +301,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     costs::install(ui, &ctx);
     tires::install(ui, &ctx);
     stats::install(ui, &ctx);
+    export::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);

@@ -117,6 +117,8 @@ export component AppWindow inherits Window {
     callback delete-photo(int);
     callback open-attachment(int);
     callback export-attachment(int);
+    callback export-csv();
+    callback export-pdf();
 
     // --- Entretiens
     in property <[MaintenanceRow]> maintenance;
@@ -474,6 +476,21 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + Shift + S);
                 activated => {
                     root.save-as();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Exporter le journal (CSV)…");
+                enabled: root.file-name != "";
+                activated => {
+                    root.export-csv();
+                }
+            }
+            MenuItem {
+                title: @tr("Exporter le carnet du véhicule (PDF)…");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.export-pdf();
                 }
             }
             MenuSeparator { }

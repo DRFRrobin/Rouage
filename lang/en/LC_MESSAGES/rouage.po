@@ -2028,3 +2028,84 @@ msgstr "{} per 100 km"
 
 msgid "{} par mois en moyenne"
 msgstr "{} per month on average"
+
+msgid "Amende"
+msgstr "Fine"
+
+msgid "Aucun contrôle enregistré"
+msgstr "No inspection recorded"
+
+msgid "Carnet"
+msgstr "Logbook"
+
+msgid "Dépenses par année"
+msgstr "Spending per year"
+
+msgid "Exporter le carnet du véhicule (PDF)…"
+msgstr "Export the vehicle logbook (PDF)…"
+
+msgid "Exporter le journal (CSV)…"
+msgstr "Export the journal (CSV)…"
+
+msgid "Jusqu'au {}"
+msgstr "Until {}"
+
+msgid "Libellé"
+msgstr "Label"
+
+msgid "Montant (€)"
+msgstr "Amount (€)"
+
+msgid "Page {} sur {}"
+msgstr "Page {} of {}"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "{} · Rouage"
+msgstr "{} · Rouage"
+
+msgid "{} à {}"
+msgstr "{} at {}"
+
+msgid "Centre"
+msgstr "Centre"
+
+msgid "Prochain"
+msgstr "Next"
+
+msgid "Montés le"
+msgstr "Fitted on"
+
+msgid "Démontés le"
+msgstr "Removed on"
+
+msgid "Parcourus"
+msgstr "Driven"
+
+msgid "Année"
+msgstr "Year"
+
+msgid "Entretien et CT"
+msgstr "Maintenance and inspections"
+
+msgid "Amendes et frais"
+msgstr "Fines and costs"
+
+msgid "Au km"
+msgstr "Per km"
+
+msgid "Marque et modèle"
+msgstr "Make and model"
+
+msgid "Numéro VIN"
+msgstr "VIN"
+
+msgid "1re mise en circulation"
+msgstr "First registration"
+
+msgid "Acheté le"
+msgstr "Bought on"
+
+msgid "Carnet du véhicule, édité le {} avec Rouage"
+msgstr "Vehicle logbook, printed on {} with Rouage"

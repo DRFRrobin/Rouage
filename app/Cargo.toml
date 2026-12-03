@@ -21,6 +21,9 @@ rfd.workspace = true
 rouage-core.workspace = true
 rouage-ocr.workspace = true
 rouage-storage.workspace = true
+# Export PDF du carnet du véhicule (polices Inter embarquées, sous-ensemble).
+krilla = { version = "0.8", default-features = false, features = ["simple-text"] }
+rustybuzz = "0.20"
 serde_json = "1"
 slint.workspace = true
 

@@ -115,7 +115,7 @@ pub(super) fn notify_due(st: &State) {
 }
 
 /// Nom d'une catégorie d'entretien (même ordre que `Labels.categories` d'app.slint).
-fn category_name(index: i32) -> String {
+pub(super) fn category_name(index: i32) -> String {
     let names = [
         tr("Vidange"),
         tr("Filtre à huile"),

@@ -57,6 +57,11 @@ pub fn pick_new_rouage_file(dir: Option<&Path>, file_name: &str) -> Option<PathB
 
 /// Demande où copier une pièce jointe ; renvoie le chemin choisi.
 pub fn pick_export_path(file_name: &str) -> Option<PathBuf> {
+    // Essais automatiques (versions de développement seulement) : pas de fenêtre de choix.
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("ROUAGE_EXPORT_DIR") {
+        return Some(PathBuf::from(dir).join(file_name));
+    }
     rfd::FileDialog::new()
         .set_title("Rouage")
         .set_file_name(file_name)
