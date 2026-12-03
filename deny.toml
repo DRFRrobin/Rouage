@@ -33,6 +33,12 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# SQLCipher (chiffrement du fichier) : SQLite est dans le domaine public (« blessing ») et
+# LibTomCrypt sous WTFPL, deux licences sans condition.
+[[licenses.exceptions]]
+crate = "sqlcipher-src"
+allow = ["blessing", "WTFPL"]
+
 [licenses.private]
 # Les crates du workspace ne sont pas publiés.
 ignore = true
