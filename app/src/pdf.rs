@@ -8,7 +8,9 @@ use krilla::num::NormalizedF32;
 use krilla::page::PageSettings;
 use krilla::paint::Fill;
 use krilla::surface::Surface;
-use krilla::text::{Font, TextDirection};
+use krilla::text::{Font, GlyphId, KrillaGlyph};
+use skrifa::MetadataProvider;
+use skrifa::instance::{LocationRef, Size};
 
 const REGULAR: &[u8] = include_bytes!("../ui/fonts/Inter-400.ttf");
 const BOLD: &[u8] = include_bytes!("../ui/fonts/Inter-600.ttf");
@@ -63,8 +65,39 @@ pub struct Report {
 struct Fonts {
     regular: Font,
     bold: Font,
-    regular_face: rustybuzz::Face<'static>,
-    bold_face: rustybuzz::Face<'static>,
+}
+
+/// Glyphes d'un texte, avec leur avance (en em). Pas de crénage : suffisant pour des tableaux
+/// en alphabet latin, et sans moteur de mise en forme à embarquer.
+fn glyphs(data: &[u8], text: &str) -> Vec<KrillaGlyph> {
+    let Ok(font) = skrifa::FontRef::new(data) else {
+        return Vec::new();
+    };
+    let charmap = font.charmap();
+    let metrics = font.glyph_metrics(Size::unscaled(), LocationRef::default());
+    let upem = f32::from(
+        font.metrics(Size::unscaled(), LocationRef::default())
+            .units_per_em,
+    )
+    .max(1.0);
+    text.char_indices()
+        .map(|(i, c)| {
+            let gid = charmap.map(c).unwrap_or_default();
+            KrillaGlyph {
+                glyph_id: GlyphId::new(gid.to_u32()),
+                text_range: i..i + c.len_utf8(),
+                x_advance: metrics.advance_width(gid).unwrap_or(0.0) / upem,
+                x_offset: 0.0,
+                y_offset: 0.0,
+                y_advance: 0.0,
+                location: None,
+            }
+        })
+        .collect()
+}
+
+fn data(bold: bool) -> &'static [u8] {
+    if bold { BOLD } else { REGULAR }
 }
 
 impl Fonts {
@@ -72,22 +105,15 @@ impl Fonts {
         Some(Self {
             regular: Font::new(REGULAR.to_vec().into(), 0)?,
             bold: Font::new(BOLD.to_vec().into(), 0)?,
-            regular_face: rustybuzz::Face::from_slice(REGULAR, 0)?,
-            bold_face: rustybuzz::Face::from_slice(BOLD, 0)?,
         })
     }
 
     fn width(&self, text: &str, size: f32, bold: bool) -> f32 {
-        let face = if bold {
-            &self.bold_face
-        } else {
-            &self.regular_face
-        };
-        let mut buf = rustybuzz::UnicodeBuffer::new();
-        buf.push_str(text);
-        let out = rustybuzz::shape(face, &[], buf);
-        let advance: i32 = out.glyph_positions().iter().map(|p| p.x_advance).sum();
-        advance as f32 * size / f32::from(face.units_per_em() as u16)
+        glyphs(data(bold), text)
+            .iter()
+            .map(|g| g.x_advance)
+            .sum::<f32>()
+            * size
     }
 
     /// Coupe le texte pour qu'il tienne dans `max` (points), avec « … ».
@@ -144,13 +170,14 @@ fn text(s: &mut Surface<'_>, f: &Fonts, t: Text<'_>) {
     }
     s.set_fill(fill(t.color));
     let font = if t.bold { &f.bold } else { &f.regular };
-    s.draw_text(
+    let g = glyphs(data(t.bold), t.text);
+    s.draw_glyphs(
         Point::from_xy(t.x, t.y),
+        &g,
         font.clone(),
-        t.size,
         t.text,
+        t.size,
         false,
-        TextDirection::Auto,
     );
 }
 
