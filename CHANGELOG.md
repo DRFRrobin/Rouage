@@ -7,6 +7,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.2] - 2026-12-03
+
+### Corrigé
+
+- La release ne trouvait pas le Setup.exe et le MSI : cargo-packager les écrivait dans `app/dist/` au lieu de `dist/`. Le chemin de sortie est maintenant absolu (release et compilation).
+
 ## [0.1.1] - 2026-12-03
 
 Première release publiée.
