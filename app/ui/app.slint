@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -23,6 +23,7 @@ import { FuelDialog, FuelPage } from "pages/fuel.slint";
 import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
 import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
+import { StatsPage } from "pages/stats.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -161,6 +162,15 @@ export component AppWindow inherits Window {
     callback edit-fuel(int);
     callback save-fuel();
     callback delete-fuel();
+
+    // --- Statistiques (section 3)
+    in property <StatsView> stats;
+    in property <[string]> stats-vehicles;
+    in property <[string]> stats-years;
+    in-out property <int> stats-vehicle: 0;
+    in-out property <int> stats-year: 0;
+    callback show-stats();
+    callback stats-changed();
 
     // --- Pneus (vue de l'onglet Entretiens)
     in-out property <int> maintenance-view: 0;
@@ -662,6 +672,13 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Statistiques");
+                shortcut: @keys(Control + T);
+                activated => {
+                    root.show-stats();
+                }
+            }
+            MenuItem {
                 title: @tr("Rechercher un véhicule");
                 shortcut: @keys(Control + F);
                 activated => {
@@ -790,6 +807,9 @@ export component AppWindow inherits Window {
                 show-address-book => {
                     root.show-address-book();
                 }
+                show-stats => {
+                    root.show-stats();
+                }
                 show-dashboard => {
                     root.editor = 0;
                     root.section = 2;
@@ -893,6 +913,17 @@ export component AppWindow inherits Window {
                     }
                     new-vehicle => {
                         root.new-vehicle();
+                    }
+                }
+
+                if root.section == 3: StatsPage {
+                    view: root.stats;
+                    vehicle-names: root.stats-vehicles;
+                    years: root.stats-years;
+                    vehicle-index <=> root.stats-vehicle;
+                    year-index <=> root.stats-year;
+                    changed => {
+                        root.stats-changed();
                     }
                 }
 

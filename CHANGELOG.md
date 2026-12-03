@@ -7,6 +7,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.18] - 2026-12-03
+
+Statistiques.
+
+### Ajouté
+
+- Section **Statistiques** dans la barre latérale (et menu Affichage, Ctrl+T), pour un véhicule ou pour tous, année par année :
+  - total de l'année et moyenne mensuelle, distance parcourue d'après les relevés du compteur, coût au kilomètre et aux 100 km ;
+  - histogramme des dépenses par mois, montant au survol ; la prime d'assurance est répartie au prorata des jours couverts ;
+  - répartition par poste (entretien, contrôle technique, carburant, assurance, amendes, autres frais) avec la part de chacun ;
+  - comparaison des véhicules quand tous sont affichés.
+
 ## [0.1.17] - 2026-12-03
 
 Pneus.

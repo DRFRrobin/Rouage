@@ -1944,3 +1944,87 @@ msgstr "Tread {}: legal minimum reached (1.6 mm)."
 
 msgid "Usure {} : moins de 3 mm, à remplacer bientôt."
 msgstr "Tread {}: under 3 mm, replace soon."
+
+msgid "Ce que coûtent les véhicules : entretiens, contrôles, carburant, assurance, amendes et autres frais."
+msgstr "What the vehicles cost: maintenance, inspections, fuel, insurance, fines and other costs."
+
+msgid "Coût au kilomètre"
+msgstr "Cost per kilometre"
+
+msgid "Distance parcourue"
+msgstr "Distance driven"
+
+msgid "Dépenses par mois"
+msgstr "Spending per month"
+
+msgid "Les statistiques se remplissent avec les montants des entretiens, contrôles, pleins, contrats d'assurance, amendes et autres frais."
+msgstr "Statistics fill in with the amounts of maintenance, inspections, fuel, insurance policies, fines and other costs."
+
+msgid "Par véhicule"
+msgstr "By vehicle"
+
+msgid "Pas encore de dépenses"
+msgstr "No spending yet"
+
+msgid "Prime d'assurance répartie sur les mois couverts."
+msgstr "Insurance premium spread over the months it covers."
+
+msgid "Relevés du compteur insuffisants"
+msgstr "Not enough odometer readings"
+
+msgid "Répartition par poste"
+msgstr "Breakdown by item"
+
+msgid "Statistiques"
+msgstr "Statistics"
+
+msgid "Total de l'année"
+msgstr "Total for the year"
+
+msgid "Tous les véhicules"
+msgstr "All vehicles"
+
+msgid "janv."
+msgstr "Jan"
+
+msgid "févr."
+msgstr "Feb"
+
+msgid "mars"
+msgstr "Mar"
+
+msgid "avr."
+msgstr "Apr"
+
+msgid "mai"
+msgstr "May"
+
+msgid "juin"
+msgstr "Jun"
+
+msgid "juil."
+msgstr "Jul"
+
+msgid "août"
+msgstr "Aug"
+
+msgid "sept."
+msgstr "Sep"
+
+msgid "oct."
+msgstr "Oct"
+
+msgid "nov."
+msgstr "Nov"
+
+msgid "déc."
+msgstr "Dec"
+
+msgid "{} / km"
+msgstr "{} / km"
+
+msgid "{} aux 100 km"
+msgstr "{} per 100 km"
+
+msgid "{} par mois en moyenne"
+msgstr "{} per month on average"

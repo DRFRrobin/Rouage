@@ -15,6 +15,7 @@ mod photos;
 mod providers;
 mod registration;
 mod reminders;
+mod stats;
 mod tires;
 mod vehicles;
 
