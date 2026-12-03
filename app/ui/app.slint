@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { InspectionDue, InspectionForm, InspectionRow, ItemRow, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -16,10 +16,11 @@ import { OdometerPage } from "pages/odometer.slint";
 import { PhotosPage } from "pages/photos.slint";
 import { AddressBookPage } from "pages/address-book.slint";
 import { InspectionEditor, InspectionsPage } from "pages/inspections.slint";
+import { AlertsPage, RuleDialog } from "pages/alerts.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
-export { InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
+export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
 
 // Onglets de la page d'un véhicule.
 enum Page { maintenance, odometer, photos, details }
@@ -145,6 +146,16 @@ export component AppWindow inherits Window {
     callback attach-report();
     callback detach-report();
 
+    // --- Alertes
+    in property <[AlertRow]> alerts;
+    in-out property <RuleForm> rule-form: { id: -1 };
+    callback new-rule();
+    callback edit-rule(int);
+    callback save-rule();
+    callback delete-rule();
+    callback rule-category-changed(int);
+    callback add-template-rules();
+
     // --- Carnet d'adresses
     in property <[ProviderRow]> providers;
     in-out property <ProviderForm> provider-form: { id: -1 };
@@ -232,6 +243,9 @@ export component AppWindow inherits Window {
         if status-code == 34 { return @tr("Dernière copie de sécurité restaurée et ouverte : {}", status-a); }
         if status-code == 35 { return @tr("Contrôle technique enregistré."); }
         if status-code == 36 { return @tr("Contrôle technique supprimé."); }
+        if status-code == 37 { return @tr("Règle d'alerte enregistrée."); }
+        if status-code == 38 { return @tr("Règle d'alerte supprimée."); }
+        if status-code == 39 { return @tr("Règles conseillées ajoutées : {}.", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -432,8 +446,16 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Kilométrage");
+                title: @tr("Alertes");
                 shortcut: @keys(Control + "3");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.alerts);
+                }
+            }
+            MenuItem {
+                title: @tr("Kilométrage");
+                shortcut: @keys(Control + "4");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.odometer);
@@ -441,7 +463,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Photos");
-                shortcut: @keys(Control + "4");
+                shortcut: @keys(Control + "5");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.photos);
@@ -449,7 +471,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Fiche");
-                shortcut: @keys(Control + "5");
+                shortcut: @keys(Control + "6");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.details);
@@ -888,6 +910,7 @@ export component AppWindow inherits Window {
                                 tabs: [
                                     { label: @tr("Entretiens"), icon: Icons.wrench },
                                     { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
+                                    { label: @tr("Alertes"), icon: Icons.alert },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
                                     { label: @tr("Fiche"), icon: Icons.id-card },
@@ -929,6 +952,22 @@ export component AppWindow inherits Window {
                         }
                         edit-vehicle => {
                             root.page = Tab.details;
+                        }
+                    }
+                    if root.page == Tab.alerts: AlertsPage {
+                        vertical-stretch: 1;
+                        rows: root.alerts;
+                        new-rule => {
+                            root.new-rule();
+                        }
+                        add-templates => {
+                            root.add-template-rules();
+                        }
+                        edit-rule(id) => {
+                            root.edit-rule(id);
+                        }
+                        show-inspections => {
+                            root.page = Tab.inspections;
                         }
                     }
                     if root.page == Tab.odometer: OdometerPage {
@@ -1076,6 +1115,21 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-maintenance();
+        }
+    }
+    if root.rule-form.id >= 0: RuleDialog {
+        form <=> root.rule-form;
+        close => {
+            root.rule-form.id = -1;
+        }
+        save => {
+            root.save-rule();
+        }
+        request-delete => {
+            root.delete-rule();
+        }
+        category-changed(i) => {
+            root.rule-category-changed(i);
         }
     }
     if root.confirm == 4: ConfirmDialog {

@@ -10,6 +10,7 @@ mod maintenance;
 mod odometer;
 mod photos;
 mod providers;
+mod reminders;
 mod vehicles;
 
 use std::path::Path;

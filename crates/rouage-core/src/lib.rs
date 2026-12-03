@@ -8,6 +8,7 @@ pub mod inspection;
 pub mod maintenance;
 pub mod odometer;
 pub mod provider;
+pub mod reminders;
 pub mod validate;
 pub mod vehicle;
 

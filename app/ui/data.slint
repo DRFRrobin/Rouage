@@ -80,9 +80,10 @@ export struct ReadingRow {
 export global Tab {
     out property <int> maintenance: 0;
     out property <int> inspections: 1;
-    out property <int> odometer: 2;
-    out property <int> photos: 3;
-    out property <int> details: 4;
+    out property <int> alerts: 2;
+    out property <int> odometer: 3;
+    out property <int> photos: 4;
+    out property <int> details: 5;
 }
 
 export global Labels {
@@ -185,4 +186,35 @@ export struct InspectionDue {
     status: int, // 0 à jour, 1 bientôt, 2 dépassé
     days: int, // jours restants (négatif si dépassé)
     source: int, // 0 procès-verbal, 1 dernier contrôle, 2 contre-visite, 3 mise en circulation
+}
+
+// Ligne de l'onglet Alertes (et du tableau de bord) : une règle et son état.
+export struct AlertRow {
+    rule-id: int, // 0 : contrôle technique, calculé
+    vehicle-id: int,
+    vehicle-name: string,
+    category: int, // index dans categories ; -1 : contrôle technique
+    label: string, // libellé libre (vide : celui de la catégorie)
+    months: int, // 0 : pas de limite en temps
+    km: string, // vide : pas de limite en distance
+    status: int, // 0 à jour, 1 bientôt, 2 dépassé, 3 inconnu
+    due-date: string, // échéance retenue (date prévue ou projetée)
+    projected: bool, // vrai si l'échéance vient de la projection du kilométrage
+    due-km: string,
+    days: int, // jours restants jusqu'à due-date (négatif : dépassé)
+    km-left: string, // km restants, vide si inconnus ou dépassés
+    over-km: string, // dépassement en km, vide si le seuil en km n'est pas atteint
+    last: string, // date du dernier entretien de la catégorie, vide si inconnue
+    active: bool,
+}
+
+export struct RuleForm {
+    id: int, // -1 : fenêtre fermée, 0 : nouvelle règle
+    category: int,
+    label: string,
+    months: string,
+    km: string,
+    warn-days: string,
+    warn-km: string,
+    active: bool,
 }

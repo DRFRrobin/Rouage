@@ -1,0 +1,318 @@
+// Alertes d'un véhicule : contrôle technique et règles d'entretien (temps et/ou kilométrage).
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AlertRow, Labels, RuleForm } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, EmptyState, FormField, Icon, IconButton, Icons, Modal, Select, Switch, TextField } from "../widgets.slint";
+
+// Pastille d'état d'une alerte.
+export component StatusBadge inherits Badge {
+    in property <int> status;
+    text: root.status == 2 ? @tr("Dépassé") : root.status == 1 ? @tr("Bientôt") : root.status == 0 ? @tr("À jour") : @tr("À renseigner");
+    kind: root.status == 2 ? BadgeKind.danger : root.status == 1 ? BadgeKind.warning : root.status == 0 ? BadgeKind.success : BadgeKind.neutral;
+}
+
+export global AlertText {
+    // Libellé d'une alerte : contrôle technique, libellé libre ou catégorie.
+    public pure function title(a: AlertRow) -> string {
+        return a.category < 0 ? @tr("Contrôle technique") : a.label != "" ? a.label : Labels.categories[a.category];
+    }
+
+    // Explication de l'échéance d'une alerte.
+    public pure function detail(a: AlertRow) -> string {
+        if a.status == 3 {
+            return a.category < 0 ? @tr("Saisissez le dernier contrôle ou la date de 1re mise en circulation.") : @tr("Aucun entretien de cette catégorie, ni date d'achat : saisissez le dernier entretien.");
+        }
+        if a.over-km != "" {
+            return @tr("Seuil dépassé de {}.", a.over-km);
+        }
+        if a.due-date == "" {
+            return a.km-left == "" ? @tr("Échéance à {}.", a.due-km) : @tr("Échéance à {} · reste {}.", a.due-km, a.km-left);
+        }
+        if a.days < 0 {
+            return @tr("Échéance dépassée depuis le {}.", a.due-date);
+        }
+        if a.projected {
+            return @tr("Vers le {} au rythme actuel ({} jour(s)) · {} à parcourir.", a.due-date, a.days, a.km-left);
+        }
+        return a.km-left == "" ? @tr("Avant le {} ({} jour(s)).", a.due-date, a.days) : @tr("Avant le {} ({} jour(s)) ou dans {}.", a.due-date, a.days, a.km-left);
+    }
+
+    // Périodicité d'une règle.
+    public pure function interval(a: AlertRow) -> string {
+        if a.category < 0 {
+            return @tr("Selon le type de véhicule");
+        }
+        if a.months > 0 && a.km != "" {
+            return @tr("Tous les {} mois ou {}", a.months, a.km);
+        }
+        if a.months > 0 {
+            return @tr("Tous les {} mois", a.months);
+        }
+        return @tr("Tous les {}", a.km);
+    }
+}
+
+export component AlertsPage inherits VerticalLayout {
+    in property <[AlertRow]> rows;
+    callback new-rule();
+    callback add-templates();
+    callback edit-rule(int);
+    callback show-inspections();
+
+    padding: 24px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: @tr("Rouage prévient avant chaque échéance, en temps et/ou en kilométrage : la première atteinte compte. Le rythme des 90 derniers jours sert à prévoir la date.");
+                color: Theme.ink-muted;
+                wrap: word-wrap;
+            }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Règles conseillées");
+            icon: Icons.star;
+            clicked => {
+                root.add-templates();
+            }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Nouvelle règle");
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            clicked => {
+                root.new-rule();
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        ListView {
+            for a in root.rows: Rectangle {
+                height: 64px;
+                background: area.has-hover ? Theme.hover : transparent;
+                opacity: a.active ? 1 : 0.55;
+                area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if a.rule-id == 0 {
+                            root.show-inspections();
+                        } else {
+                            root.edit-rule(a.rule-id);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 18px;
+                        background: a.status == 2 ? Theme.danger-soft : a.status == 1 ? Theme.warning-soft : a.status == 0 ? Theme.success-soft : Theme.chrome;
+                        Icon {
+                            source: a.category < 0 ? Icons.check-circle : Icons.wrench;
+                            size: 18px;
+                            color: a.status == 2 ? Theme.danger : a.status == 1 ? Theme.warning : a.status == 0 ? Theme.success : Theme.ink-faint;
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Text {
+                                text: AlertText.title(a);
+                                color: Theme.ink;
+                                font-weight: Theme.weight-semibold;
+                            }
+                            Text {
+                                text: a.active ? AlertText.interval(a) : AlertText.interval(a) + " · " + @tr("désactivée");
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-sm;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Text {
+                            text: AlertText.detail(a);
+                            color: Theme.ink-muted;
+                            font-size: Theme.text-sm;
+                            overflow: elide;
+                        }
+                    }
+                    if a.last != "": VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: @tr("Dernier : {}", a.last);
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    StatusBadge {
+                        y: (parent.height - self.height) / 2;
+                        status: a.active ? a.status : 3;
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+        }
+        if root.rows.length <= 1: VerticalLayout {
+            y: 64px;
+            height: parent.height - 64px;
+            EmptyState {
+                icon: Icons.alert;
+                title: @tr("Aucune règle d'entretien");
+                text: @tr("Ajoutez les règles conseillées (vidange, courroie, liquide de frein, pneus…) puis ajustez-les selon le carnet du constructeur.");
+                Button {
+                    text: @tr("Ajouter les règles conseillées");
+                    icon: Icons.star;
+                    kind: ButtonKind.primary;
+                    clicked => {
+                        root.add-templates();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Fenêtre de création et de modification d'une règle.
+export component RuleDialog inherits Modal {
+    in-out property <RuleForm> form;
+    callback save();
+    callback request-delete();
+    callback category-changed(int);
+
+    title: root.form.id == 0 ? @tr("Nouvelle règle d'alerte") : @tr("Modifier la règle");
+    card-width: 560px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Suit les entretiens de la catégorie");
+            Select {
+                model: Labels.categories;
+                current-index <=> root.form.category;
+                selected(i) => {
+                    root.category-changed(i);
+                }
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Libellé (facultatif)");
+            TextField {
+                text <=> root.form.label;
+                placeholder: Labels.categories[root.form.category];
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Tous les (mois)");
+            TextField {
+                text <=> root.form.months;
+                placeholder: "12";
+                alignment: right;
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Ou tous les (km)");
+            TextField {
+                text <=> root.form.km;
+                placeholder: "15 000";
+                alignment: right;
+                icon: Icons.gauge;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Prévenir (jours avant)");
+            TextField {
+                text <=> root.form.warn-days;
+                placeholder: "30";
+                alignment: right;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Prévenir (km avant)");
+            TextField {
+                text <=> root.form.warn-km;
+                placeholder: "1 000";
+                alignment: right;
+            }
+        }
+    }
+    Text {
+        text: @tr("Laissez vide la limite qui ne s'applique pas ; au moins une des deux est nécessaire.");
+        color: Theme.ink-faint;
+        font-size: Theme.text-sm;
+        wrap: word-wrap;
+    }
+    Switch {
+        text: @tr("Règle active");
+        checked <=> root.form.active;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.form.id > 0: Button {
+            text: @tr("Supprimer");
+            icon: Icons.trash;
+            kind: ButtonKind.danger-ghost;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.close();
+            }
+        }
+        Button {
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.form.months != "" || root.form.km != "";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+}

@@ -18,6 +18,7 @@ use rouage_core::{
 use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
+mod alerts;
 mod drop;
 mod inspections;
 mod providers;
@@ -26,8 +27,8 @@ mod safety;
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
-    AppWindow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow,
-    ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary,
+    AlertRow, AppWindow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow,
+    ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -69,6 +70,9 @@ enum Msg {
     BackupRestored = 34,
     InspectionSaved = 35,
     InspectionDeleted = 36,
+    RuleSaved = 37,
+    RuleDeleted = 38,
+    RulesAdded = 39,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -128,6 +132,7 @@ struct State {
     readings: Rc<VecModel<ReadingRow>>,
     providers: Rc<VecModel<ProviderRow>>,
     inspections: Rc<VecModel<InspectionRow>>,
+    alerts: Rc<VecModel<AlertRow>>,
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
@@ -186,6 +191,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         readings: Rc::new(VecModel::default()),
         providers: Rc::new(VecModel::default()),
         inspections: Rc::new(VecModel::default()),
+        alerts: Rc::new(VecModel::default()),
         provider_search: String::new(),
         provider_kind: None,
     };
@@ -196,6 +202,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_readings(ModelRc::from(state.readings.clone()));
     ui.set_providers(ModelRc::from(state.providers.clone()));
     ui.set_inspections(ModelRc::from(state.inspections.clone()));
+    ui.set_alerts(ModelRc::from(state.alerts.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -217,6 +224,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_odometer(ui, &ctx);
     providers::install(ui, &ctx);
     inspections::install(ui, &ctx);
+    alerts::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     safety::check(&ctx.state.borrow(), ui);
@@ -571,6 +579,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_maintenance(st, ui)?;
     refresh_readings(st, ui)?;
     inspections::refresh(st, ui)?;
+    alerts::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
     Ok(())
 }
@@ -1144,5 +1153,7 @@ fn refresh_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
             .into(),
     );
     ui.set_today(format_date(today()).into());
+    // Les alertes dépendent du kilométrage, des entretiens et des contrôles.
+    alerts::refresh(st, ui)?;
     Ok(())
 }
