@@ -822,3 +822,39 @@ msgstr "PDF or photo; you can also drag the file onto the window."
 
 msgid "Ajoutez des photos du véhicule (JPEG, PNG ou WebP), ou glissez-les sur la fenêtre. La photo principale s'affiche dans la liste des véhicules."
 msgstr "Add photos of the vehicle (JPEG, PNG or WebP), or drag them onto the window. The main photo is shown in the vehicle list."
+
+msgid "Fichier vérifié : aucun problème."
+msgstr "File checked: no problems found."
+
+msgid "Fichier compacté : {} → {}."
+msgstr "File compacted: {} → {}."
+
+msgid "Dernière copie de sécurité restaurée et ouverte : {}"
+msgstr "Latest backup restored and opened: {}"
+
+msgid "Sécurité du fichier"
+msgstr "File safety"
+
+msgid "Vérifier le fichier"
+msgstr "Check the file"
+
+msgid "Copies de sécurité…"
+msgstr "Backups…"
+
+msgid "Compacter le fichier"
+msgstr "Compact the file"
+
+msgid "Le fichier « {} » semble endommagé"
+msgstr "The file “{}” seems damaged"
+
+msgid "La vérification a trouvé des incohérences. Vous pouvez restaurer la dernière copie de sécurité automatique : elle sera recopiée à côté de ce fichier, sous un nouveau nom, et ouverte. Le fichier actuel n'est pas modifié."
+msgstr "The check found inconsistencies. You can restore the latest automatic backup: it will be copied next to this file under a new name and opened. The current file is not changed."
+
+msgid "La vérification a trouvé des incohérences et aucune copie de sécurité automatique n'existe pour ce fichier. Faites une copie du fichier avant de continuer à l'utiliser."
+msgstr "The check found inconsistencies and there is no automatic backup of this file. Make a copy of the file before using it further."
+
+msgid "Continuer quand même"
+msgstr "Continue anyway"
+
+msgid "Restaurer la dernière copie"
+msgstr "Restore the latest backup"

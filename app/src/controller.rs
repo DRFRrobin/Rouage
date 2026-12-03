@@ -20,6 +20,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod drop;
 mod providers;
+mod safety;
 
 use crate::files;
 use crate::settings::{self, Settings};
@@ -62,6 +63,9 @@ enum Msg {
     InvoiceAttached = 29,
     DropNeedsVehicle = 30,
     DropUnsupported = 31,
+    IntegrityOk = 32,
+    Compacted = 33,
+    BackupRestored = 34,
 }
 
 /// Un message à afficher (succès ou erreur) et ses deux arguments.
@@ -198,6 +202,8 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_odometer(ui, &ctx);
     providers::install(ui, &ctx);
     drop::install(ui, &ctx);
+    safety::install(ui, &ctx);
+    safety::check(&ctx.state.borrow(), ui);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -342,6 +348,7 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
     providers::reset(st, ui);
     show_file(st, ui);
     refresh_vehicles(st);
+    safety::check(st, ui);
     select_first(st, ui)
 }
 
