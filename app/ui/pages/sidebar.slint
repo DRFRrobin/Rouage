@@ -1,0 +1,199 @@
+// Barre latérale graphite : marque, recherche et liste des véhicules.
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, VehicleRow } from "../data.slint";
+import { Button, ButtonKind, Icon, Icons, Switch, TextField } from "../widgets.slint";
+
+export component Sidebar inherits Rectangle {
+    in property <[VehicleRow]> vehicles;
+    in property <int> selected-id;
+    in property <string> file-name;
+    in-out property <bool> show-archived;
+    in-out property <string> filter;
+    callback select-vehicle(int);
+    callback new-vehicle();
+    callback show-archived-changed(bool);
+    callback filter-changed(string);
+
+    public function focus-search() {
+        search.focus();
+        search.select-all();
+    }
+
+    width: Theme.sidebar-width;
+    background: Theme.sidebar;
+
+    VerticalLayout {
+        // Marque
+        HorizontalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 18px;
+            padding-bottom: 14px;
+            spacing: 10px;
+            Image {
+                width: 30px;
+                height: 30px;
+                source: Theme.logo-on-dark;
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: "Rouage";
+                    color: Theme.sidebar-ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: 19px;
+                }
+                Text {
+                    text: root.file-name;
+                    color: Theme.sidebar-muted;
+                    font-size: Theme.text-xs;
+                    overflow: elide;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-bottom: 10px;
+            search := TextField {
+                on-dark: true;
+                icon: Icons.search;
+                placeholder: @tr("Rechercher un véhicule");
+                text <=> root.filter;
+                edited(t) => {
+                    root.filter-changed(t);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("VÉHICULES");
+                color: Theme.sidebar-muted;
+                font-size: Theme.text-xs;
+                font-weight: Theme.weight-semibold;
+                letter-spacing: 0.6px;
+            }
+            Text {
+                text: root.vehicles.length;
+                color: Theme.sidebar-muted;
+                font-size: Theme.text-xs;
+                font-weight: Theme.weight-semibold;
+            }
+        }
+
+        if root.vehicles.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            padding: 18px;
+            alignment: start;
+            Text {
+                text: root.filter == "" ? @tr("Aucun véhicule pour l'instant.") : @tr("Aucun véhicule ne correspond à la recherche.");
+                color: Theme.sidebar-muted;
+                font-size: Theme.text-sm;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.vehicles.length > 0: ListView {
+            vertical-stretch: 1;
+            for v in root.vehicles: Rectangle {
+                property <bool> on: v.id == root.selected-id;
+                height: 60px;
+                accessible-role: list-item;
+                accessible-label: v.name;
+                accessible-item-selected: self.on;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 2px;
+                    padding-bottom: 2px;
+                    Rectangle {
+                        border-radius: Theme.radius-sm;
+                        background: on ? Theme.accent : touch.has-hover ? Theme.sidebar-hover : transparent;
+                        touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.select-vehicle(v.id);
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            opacity: v.archived ? 0.6 : 1;
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 40px;
+                                height: 40px;
+                                border-radius: Theme.radius-sm;
+                                background: on ? #FFFFFF26 : Theme.sidebar-field;
+                                clip: true;
+                                if v.has-photo: Image {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    source: v.photo;
+                                    image-fit: cover;
+                                }
+                                if !v.has-photo: Icon {
+                                    source: Icons.car;
+                                    size: 20px;
+                                    color: on ? #FFFFFF : Theme.sidebar-muted;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                Text {
+                                    text: v.name;
+                                    color: on ? #FFFFFF : Theme.sidebar-ink;
+                                    font-weight: Theme.weight-semibold;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: v.archived ? Labels.kinds[v.kind] + " · " + @tr("archivé") : (v.plate == "" ? Labels.kinds[v.kind] : Labels.kinds[v.kind] + " · " + v.plate);
+                                    color: on ? #FFFFFFCC : Theme.sidebar-muted;
+                                    font-size: Theme.text-sm;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.sidebar-line;
+        }
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            Switch {
+                text: @tr("Afficher les véhicules archivés");
+                on-dark: true;
+                checked <=> root.show-archived;
+                toggled(c) => {
+                    root.show-archived-changed(c);
+                }
+            }
+            Button {
+                text: @tr("Ajouter un véhicule");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-vehicle();
+                }
+            }
+        }
+    }
+}

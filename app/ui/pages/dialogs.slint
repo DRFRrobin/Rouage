@@ -1,0 +1,220 @@
+// Boîtes de dialogue : confirmation, raccourcis clavier, à propos.
+
+import { Theme } from "../theme.slint";
+import { Button, ButtonKind, Icons, Modal } from "../widgets.slint";
+
+export component ConfirmDialog inherits Modal {
+    in property <string> message;
+    in property <string> confirm-text;
+    callback confirmed();
+    Text {
+        text: root.message;
+        color: Theme.ink-muted;
+        font-size: Theme.text-md;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+        padding-top: 8px;
+        Button {
+            text: @tr("Annuler");
+            clicked => {
+                root.close();
+            }
+        }
+        Button {
+            text: root.confirm-text;
+            icon: Icons.trash;
+            kind: ButtonKind.danger;
+            clicked => {
+                root.confirmed();
+            }
+        }
+    }
+}
+
+component ShortcutRow inherits HorizontalLayout {
+    in property <string> keys;
+    in property <string> action;
+    spacing: 12px;
+    height: 28px;
+    Text {
+        horizontal-stretch: 1;
+        text: root.action;
+        color: Theme.ink;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 22px;
+        border-radius: Theme.radius-xs;
+        border-width: 1px;
+        border-color: Theme.line-strong;
+        background: Theme.chrome;
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            Text {
+                text: root.keys;
+                color: Theme.ink-muted;
+                font-size: Theme.text-sm;
+                font-weight: Theme.weight-medium;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component ShortcutGroup inherits VerticalLayout {
+    in property <string> title;
+    spacing: 2px;
+    Text {
+        text: root.title;
+        color: Theme.ink-faint;
+        font-size: Theme.text-xs;
+        font-weight: Theme.weight-semibold;
+        letter-spacing: 0.5px;
+    }
+    @children
+}
+
+export component ShortcutsDialog inherits Modal {
+    title: @tr("Raccourcis clavier");
+    card-width: 640px;
+    HorizontalLayout {
+        spacing: 32px;
+        VerticalLayout {
+            spacing: 16px;
+            alignment: start;
+            ShortcutGroup {
+                title: @tr("FICHIER");
+                ShortcutRow {
+                    keys: "Ctrl+N";
+                    action: @tr("Nouveau fichier");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+O";
+                    action: @tr("Ouvrir un fichier");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+S";
+                    action: @tr("Enregistrer le formulaire");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+Maj+S";
+                    action: @tr("Enregistrer sous");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+Q";
+                    action: @tr("Quitter");
+                }
+            }
+            ShortcutGroup {
+                title: @tr("AFFICHAGE");
+                ShortcutRow {
+                    keys: "Ctrl+F";
+                    action: @tr("Rechercher un véhicule");
+                }
+                ShortcutRow {
+                    keys: "F1";
+                    action: @tr("Raccourcis clavier");
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 16px;
+            alignment: start;
+            ShortcutGroup {
+                title: @tr("VÉHICULE");
+                ShortcutRow {
+                    keys: "Ctrl+Maj+N";
+                    action: @tr("Nouveau véhicule");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+E";
+                    action: @tr("Nouvel entretien");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+K";
+                    action: @tr("Noter le kilométrage");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+1 … 4";
+                    action: @tr("Changer d'onglet");
+                }
+            }
+            ShortcutGroup {
+                title: @tr("FORMULAIRES");
+                ShortcutRow {
+                    keys: "Tab";
+                    action: @tr("Champ suivant");
+                }
+                ShortcutRow {
+                    keys: "Entrée";
+                    action: @tr("Valider le relevé");
+                }
+                ShortcutRow {
+                    keys: "Échap";
+                    action: @tr("Annuler ou fermer");
+                }
+            }
+        }
+    }
+}
+
+export component AboutDialog inherits Modal {
+    in property <string> version;
+    in property <string> file-path;
+    title: @tr("À propos de Rouage");
+    HorizontalLayout {
+        spacing: 16px;
+        Image {
+            width: 64px;
+            height: 64px;
+            source: Theme.dark ? Theme.logo-on-dark : Theme.logo;
+        }
+        VerticalLayout {
+            spacing: 4px;
+            alignment: center;
+            Text {
+                text: "Rouage";
+                color: Theme.ink;
+                font-family: Theme.font-display;
+                font-weight: Theme.weight-display;
+                font-size: Theme.title-md;
+            }
+            Text {
+                text: @tr("Version {}", root.version);
+                color: Theme.ink-muted;
+            }
+        }
+    }
+    Text {
+        text: @tr("Carnet d'entretien de tous vos véhicules, dans un seul fichier. Fonctionne hors ligne : aucune donnée ne quitte votre ordinateur.");
+        color: Theme.ink-muted;
+        wrap: word-wrap;
+    }
+    Text {
+        text: @tr("Fichier ouvert : {}", root.file-path);
+        color: Theme.ink-faint;
+        font-size: Theme.text-sm;
+        wrap: word-wrap;
+    }
+    Text {
+        text: @tr("Fait avec Slint. Polices Archivo et Inter (SIL Open Font License).");
+        color: Theme.ink-faint;
+        font-size: Theme.text-sm;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        Button {
+            text: @tr("Fermer");
+            kind: ButtonKind.primary;
+            clicked => {
+                root.close();
+            }
+        }
+    }
+}

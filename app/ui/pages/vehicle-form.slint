@@ -1,0 +1,269 @@
+// Fiche du véhicule : création et modification.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, VehicleForm } from "../data.slint";
+import { Button, ButtonKind, FormField, Icons, Section, Select, TextField } from "../widgets.slint";
+
+// Barre d'actions collée en bas d'une page de formulaire.
+export component ActionBar inherits Rectangle {
+    in property <string> note;
+    background: Theme.surface;
+    height: 60px;
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.line;
+    }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 8px;
+        alignment: stretch;
+        Text {
+            horizontal-stretch: 1;
+            text: root.note;
+            color: Theme.ink-faint;
+            font-size: Theme.text-sm;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-top: 13px;
+            padding-bottom: 13px;
+            @children
+        }
+    }
+}
+
+export component VehicleFormPage inherits VerticalLayout {
+    in-out property <VehicleForm> form;
+    in property <bool> plate-ok;
+    in property <bool> vin-ok;
+    callback save();
+    callback cancel();
+    callback archive(bool);
+    callback request-delete();
+
+    property <bool> is-new: root.form.id == 0;
+
+    sv := ScrollView {
+        vertical-stretch: 1;
+        HorizontalLayout {
+            padding: 24px;
+            alignment: start;
+            VerticalLayout {
+                spacing: 16px;
+                width: min(860px, sv.visible-width - 48px);
+                horizontal-stretch: 1;
+
+                Section {
+                    title: @tr("Identification");
+                    subtitle: @tr("Le nom sert à retrouver le véhicule dans la liste.");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            horizontal-stretch: 2;
+                            label: @tr("Nom");
+                            required: true;
+                            name-field := TextField {
+                                text <=> root.form.name;
+                                placeholder: @tr("Ex. : la Clio de Julie");
+                            }
+                        }
+                        FormField {
+                            horizontal-stretch: 1;
+                            label: @tr("Type");
+                            Select {
+                                model: Labels.kinds;
+                                current-index <=> root.form.kind;
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Marque");
+                            TextField {
+                                text <=> root.form.make;
+                                placeholder: @tr("Ex. : Renault");
+                            }
+                        }
+                        FormField {
+                            label: @tr("Modèle");
+                            TextField {
+                                text <=> root.form.model;
+                                placeholder: @tr("Ex. : Clio V");
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    title: @tr("Immatriculation");
+                    subtitle: @tr("Les informations de la carte grise.");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Immatriculation");
+                            warning: root.plate-ok ? "" : @tr("Format SIV attendu (AB-123-CD) ; une ancienne plaque ou une plaque étrangère reste acceptée.");
+                            TextField {
+                                text <=> root.form.plate;
+                                placeholder: "AB-123-CD";
+                            }
+                        }
+                        FormField {
+                            label: @tr("VIN (numéro de série, rubrique E)");
+                            error: root.vin-ok ? "" : @tr("17 caractères, chiffres et lettres sauf I, O et Q.");
+                            TextField {
+                                text <=> root.form.vin;
+                                error: !root.vin-ok;
+                                placeholder: @tr("17 caractères");
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    title: @tr("Motorisation et compteur");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Énergie");
+                            Select {
+                                model: Labels.energies;
+                                current-index <=> root.form.energy;
+                            }
+                        }
+                        FormField {
+                            label: @tr("Unité du compteur");
+                            Select {
+                                model: Labels.units;
+                                current-index <=> root.form.unit;
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    title: @tr("Achat");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Date d'achat");
+                            TextField {
+                                text <=> root.form.purchase-date;
+                                placeholder: @tr("JJ/MM/AAAA");
+                            }
+                        }
+                        FormField {
+                            label: @tr("Prix d'achat (€)");
+                            TextField {
+                                text <=> root.form.purchase-price;
+                                placeholder: "0,00";
+                                alignment: right;
+                            }
+                        }
+                        FormField {
+                            label: @tr("Compteur à l'achat");
+                            TextField {
+                                text <=> root.form.purchase-km;
+                                placeholder: "0";
+                                alignment: right;
+                            }
+                        }
+                    }
+                }
+
+                if !root.is-new: Section {
+                    title: @tr("Gestion du véhicule");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            alignment: center;
+                            Text {
+                                text: root.form.archived ? @tr("Véhicule archivé") : @tr("Archiver le véhicule");
+                                color: Theme.ink;
+                                font-weight: Theme.weight-medium;
+                            }
+                            Text {
+                                text: @tr("Un véhicule vendu ou hors service est masqué de la liste, sans perdre son historique.");
+                                color: Theme.ink-muted;
+                                font-size: Theme.text-sm;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Button {
+                            y: (parent.height - self.height) / 2;
+                            text: root.form.archived ? @tr("Désarchiver") : @tr("Archiver");
+                            icon: Icons.archive;
+                            clicked => {
+                                root.archive(!root.form.archived);
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            alignment: center;
+                            Text {
+                                text: @tr("Supprimer le véhicule");
+                                color: Theme.danger;
+                                font-weight: Theme.weight-medium;
+                            }
+                            Text {
+                                text: @tr("Efface aussi ses entretiens, photos, factures et relevés. Action définitive.");
+                                color: Theme.ink-muted;
+                                font-size: Theme.text-sm;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Button {
+                            y: (parent.height - self.height) / 2;
+                            text: @tr("Supprimer…");
+                            icon: Icons.trash;
+                            kind: ButtonKind.danger-ghost;
+                            clicked => {
+                                root.request-delete();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ActionBar {
+        note: @tr("* champ obligatoire · Ctrl+S pour enregistrer");
+        if root.is-new: Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.cancel();
+            }
+        }
+        Button {
+            text: root.is-new ? @tr("Créer le véhicule") : @tr("Enregistrer les modifications");
+            kind: ButtonKind.primary;
+            icon: Icons.check;
+            enabled: root.form.name != "" && root.vin-ok;
+            clicked => {
+                root.save();
+            }
+        }
+    }
+
+    init => {
+        if root.is-new {
+            name-field.focus();
+        }
+    }
+}

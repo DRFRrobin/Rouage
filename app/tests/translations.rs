@@ -2,18 +2,34 @@
 //! `lang/en/LC_MESSAGES/rouage.po` ; sinon l'interface anglaise mélangerait les langues.
 
 use std::collections::HashSet;
+use std::path::Path;
 
-const UI: &[&str] = &[
-    include_str!("../ui/app.slint"),
-    include_str!("../ui/splash.slint"),
-];
 const PO_EN: &str = include_str!("../../lang/en/LC_MESSAGES/rouage.po");
 
+/// Contenu de tous les fichiers `.slint` de `dir` et de ses sous-dossiers.
+fn slint_sources(dir: &Path, out: &mut Vec<String>) {
+    for entry in std::fs::read_dir(dir).expect("lecture de app/ui") {
+        let path = entry.expect("entrée de app/ui").path();
+        if path.is_dir() {
+            slint_sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "slint") {
+            out.push(std::fs::read_to_string(&path).expect("lecture d'un fichier .slint"));
+        }
+    }
+}
+
 /// Chaînes `@tr("…")` des fichiers Slint (les guillemets échappés ne sont pas utilisés).
-fn ui_strings() -> Vec<&'static str> {
-    UI.iter()
+fn ui_strings() -> Vec<String> {
+    let mut sources = Vec::new();
+    slint_sources(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"),
+        &mut sources,
+    );
+    assert!(sources.len() > 2, "fichiers .slint introuvables");
+    sources
+        .iter()
         .flat_map(|ui| ui.split("@tr(\"").skip(1))
-        .filter_map(|rest| rest.split_once('"').map(|(s, _)| s))
+        .filter_map(|rest| rest.split_once('"').map(|(s, _)| s.to_string()))
         .collect()
 }
 
@@ -42,9 +58,9 @@ fn every_label_is_translated() {
         .filter(|(_, s)| !s.is_empty())
         .map(|(id, _)| *id)
         .collect();
-    let missing: Vec<&str> = ui_strings()
+    let missing: Vec<String> = ui_strings()
         .into_iter()
-        .filter(|s| !translated.contains(s))
+        .filter(|s| !translated.contains(s.as_str()))
         .collect();
     assert!(
         missing.is_empty(),

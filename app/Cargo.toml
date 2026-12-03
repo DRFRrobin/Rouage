@@ -37,8 +37,9 @@ category = "Utility"
 copyright = "Damien"
 beforePackagingCommand = "cargo build --release -p rouage"
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"]
+# .rge : extension des fichiers Rouage ; .rouage (versions 0.1.x) reste associé pour les anciens fichiers.
 fileAssociations = [
-  { extensions = ["rouage"], name = "Rouage.Fichier", description = "Fichier de véhicules Rouage", role = "editor", mimeType = "application/x-rouage" },
+  { extensions = ["rge", "rouage"], name = "Rouage.Fichier", description = "Carnet de véhicules Rouage", role = "editor", mimeType = "application/x-rouage" },
 ]
 
 [package.metadata.packager.nsis]

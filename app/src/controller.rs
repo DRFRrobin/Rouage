@@ -1,6 +1,8 @@
-//! Branche les écrans Slint sur le fichier `.rouage` : véhicules, photos, entretiens, kilométrage.
+//! Branche les écrans Slint sur le fichier Rouage (`.rge`) : fichier, véhicules, photos,
+//! entretiens, kilométrage.
 
 use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use jiff::civil::Date;
@@ -17,9 +19,10 @@ use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 use crate::files;
+use crate::settings::{self, Settings};
 use crate::{
-    AppWindow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ReadingRow, VehicleForm,
-    VehicleRow,
+    AppWindow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ReadingRow, RecentFile,
+    VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -45,6 +48,12 @@ enum Msg {
     PhotoRemoved = 17,
     OpenFailed = 18,
     NotAnImage = 19,
+    FileOpened = 21,
+    FileCreated = 22,
+    SavedAs = 23,
+    FileMissing = 24,
+    FileOpenFailed = 25,
+    AlreadyOpen = 26,
 }
 
 /// Un message à afficher (succès ou erreur) et ses deux arguments.
@@ -79,6 +88,11 @@ fn done(msg: Msg) -> Outcome {
 
 struct State {
     store: Store,
+    /// Fichier ouvert.
+    path: PathBuf,
+    settings: Settings,
+    /// Recherche dans la liste des véhicules.
+    vehicle_filter: String,
     /// -1 : aucun véhicule, 0 : nouveau véhicule, sinon l'id affiché.
     selected: i64,
     show_archived: bool,
@@ -121,12 +135,18 @@ fn today() -> Date {
     jiff::ZonedDateTime::now().date()
 }
 
-pub fn install(ui: &AppWindow, store: Store) {
+pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settings) {
     // Pièces jointes laissées par une saisie abandonnée lors d'un lancement précédent.
     let _ = store.purge_orphan_attachments();
+    settings.push_recent(&path);
+    settings.save();
+    ui.set_theme_mode(settings.theme);
 
-    let state = State {
+    let mut state = State {
         store,
+        path,
+        settings,
+        vehicle_filter: String::new(),
         selected: -1,
         show_archived: false,
         search: String::new(),
@@ -142,7 +162,9 @@ pub fn install(ui: &AppWindow, store: Store) {
     ui.set_maintenance_items(ModelRc::from(state.items.clone()));
     ui.set_readings(ModelRc::from(state.readings.clone()));
     ui.set_today(format_date(today()).into());
+    show_file(&state, ui);
     refresh_vehicles(&state);
+    let _ = select_first(&mut state, ui);
 
     let ctx = Ctx {
         state: Rc::new(RefCell::new(state)),
@@ -152,10 +174,205 @@ pub fn install(ui: &AppWindow, store: Store) {
     ui.on_plate_ok(|p| p.trim().is_empty() || is_siv_plate(&normalize_plate(&p)));
     ui.on_vin_ok(|v| v.trim().is_empty() || is_valid_vin(&v.trim().to_ascii_uppercase()));
 
+    install_file(ui, &ctx);
     install_vehicles(ui, &ctx);
     install_photos(ui, &ctx);
     install_maintenance(ui, &ctx);
     install_odometer(ui, &ctx);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fichier : nouveau, ouvrir, récents, enregistrer sous
+
+fn install_file(ui: &AppWindow, ctx: &Ctx) {
+    let c = ctx.clone();
+    ui.on_new_file(move || {
+        c.run(|st, ui| {
+            let Some(path) = files::pick_new_rouage_file(st.path.parent(), "mes-vehicules.rge")
+            else {
+                return Ok(None);
+            };
+            if same_file(&path, &st.path) {
+                return Err(Notice::new(Msg::AlreadyOpen, ""));
+            }
+            // La boîte de dialogue a déjà fait confirmer le remplacement d'un fichier existant.
+            remove_database(&path).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
+            switch_to(st, ui, &path)?;
+            Ok(Some(Notice::new(Msg::FileCreated, file_label(&path))))
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_open_file(move || {
+        c.run(|st, ui| {
+            let Some(path) = files::pick_rouage_file(st.path.parent()) else {
+                return Ok(None);
+            };
+            open_path(st, ui, &path)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_open_recent(move |path| {
+        c.run(|st, ui| {
+            let path = PathBuf::from(path.as_str());
+            if !path.is_file() {
+                st.settings.remove_recent(&path);
+                st.settings.save();
+                show_file(st, ui);
+                return Err(Notice::new(Msg::FileMissing, file_label(&path)));
+            }
+            open_path(st, ui, &path)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_clear_recent(move || {
+        c.run(|st, ui| {
+            st.settings.recent.clear();
+            // Le fichier ouvert reste dans la liste.
+            let current = st.path.clone();
+            st.settings.push_recent(&current);
+            st.settings.save();
+            show_file(st, ui);
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_save_as(move || {
+        c.run(|st, ui| {
+            let name = st
+                .path
+                .file_stem()
+                .map(|s| format!("{} (copie).rge", s.to_string_lossy()))
+                .unwrap_or_else(|| "mes-vehicules.rge".into());
+            let Some(path) = files::pick_new_rouage_file(st.path.parent(), &name) else {
+                return Ok(None);
+            };
+            if same_file(&path, &st.path) {
+                return Err(Notice::new(Msg::AlreadyOpen, ""));
+            }
+            if ui.get_maintenance_editing() {
+                ui.set_maintenance_editing(false);
+            }
+            remove_database(&path).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
+            // Copie cohérente de tout le fichier, puis on continue de travailler sur la copie.
+            st.store.backup_to(&path)?;
+            switch_to(st, ui, &path)?;
+            Ok(Some(Notice::new(Msg::SavedAs, file_label(&path))))
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_show_in_folder(move || {
+        c.run(|st, _| {
+            files::show_in_folder(&st.path)
+                .map_err(|e| Notice::new(Msg::OpenFailed, e.to_string()))?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_open_url(move |url| {
+        c.run(|_, _| {
+            open::that_detached(url.as_str())
+                .map_err(|e| Notice::new(Msg::OpenFailed, e.to_string()))?;
+            Ok(None)
+        })
+    });
+
+    ui.on_quit(|| {
+        let _ = slint::quit_event_loop();
+    });
+
+    let c = ctx.clone();
+    ui.on_theme_changed(move |mode| {
+        c.run(|st, _| {
+            st.settings.theme = mode;
+            st.settings.save();
+            Ok(None)
+        })
+    });
+}
+
+/// Ouvre un fichier existant à la place du fichier courant.
+fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
+    if same_file(path, &st.path) {
+        return Err(Notice::new(Msg::AlreadyOpen, ""));
+    }
+    switch_to(st, ui, path)?;
+    Ok(Some(Notice::new(Msg::FileOpened, file_label(path))))
+}
+
+/// Remplace le fichier ouvert ; en cas d'échec, le fichier courant reste ouvert.
+fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> {
+    let store = Store::open(path)
+        .map_err(|e| Notice(Msg::FileOpenFailed, file_label(path), e.to_string()))?;
+    // Facture jointe à une saisie abandonnée dans l'ancien fichier.
+    let _ = st.store.purge_orphan_attachments();
+    let _ = store.purge_orphan_attachments();
+    st.store = store;
+    st.path = settings::absolute(path);
+    st.settings.push_recent(path);
+    st.settings.save();
+    st.vehicle_filter.clear();
+    ui.set_vehicle_filter(SharedString::default());
+    ui.set_maintenance_editing(false);
+    show_file(st, ui);
+    refresh_vehicles(st);
+    select_first(st, ui)
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => settings::absolute(a) == settings::absolute(b),
+    }
+}
+
+/// Efface un fichier SQLite et ses fichiers annexes (`-wal`, `-shm`) avant de le recréer.
+fn remove_database(path: &Path) -> std::io::Result<()> {
+    for suffix in ["", "-wal", "-shm"] {
+        let mut p = path.as_os_str().to_owned();
+        p.push(suffix);
+        match std::fs::remove_file(PathBuf::from(p)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn file_label(path: &Path) -> String {
+    files::file_name(path)
+}
+
+/// Titre de la fenêtre, chemin du fichier et fichiers récents.
+fn show_file(st: &State, ui: &AppWindow) {
+    ui.set_file_path(st.path.display().to_string().into());
+    ui.set_file_name(file_label(&st.path).into());
+    let recent: Vec<RecentFile> = st
+        .settings
+        .recent
+        .iter()
+        .map(|p| RecentFile {
+            path: p.display().to_string().into(),
+            name: file_label(p).into(),
+            folder: p
+                .parent()
+                .map(|d| d.display().to_string())
+                .unwrap_or_default()
+                .into(),
+        })
+        .collect();
+    ui.set_recent_files(ModelRc::new(VecModel::from(recent)));
+}
+
+/// Affiche le premier véhicule de la liste, ou l'accueil si elle est vide.
+fn select_first(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
+    let first = st.vehicles.iter().next().map_or(-1, |v| i64::from(v.id));
+    select(st, ui, first)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -176,6 +393,15 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
             st.selected = 0;
             ui.set_selected_id(0);
             ui.set_vehicle_form(form_from_vehicle(&Vehicle::new(VehicleKind::Car, "")));
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_filter_vehicles(move |text| {
+        c.run(|st, _| {
+            st.vehicle_filter = text.to_string();
+            refresh_vehicles(st);
             Ok(None)
         })
     });
@@ -248,8 +474,21 @@ fn refresh_vehicles(st: &State) {
         st.store.list_vehicles()
     }
     .unwrap_or_default();
+    let filter = st.vehicle_filter.trim().to_lowercase();
     let rows: Vec<VehicleRow> = list
         .into_iter()
+        .filter(|v| {
+            filter.is_empty()
+                || [
+                    Some(&v.name),
+                    v.plate.as_ref(),
+                    v.make.as_ref(),
+                    v.model.as_ref(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|s| s.to_lowercase().contains(&filter))
+        })
         .map(|v| {
             let photo = v
                 .main_photo_id
@@ -273,20 +512,18 @@ fn refresh_vehicles(st: &State) {
 fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     st.selected = id;
     st.search.clear();
+    ui.set_maintenance_search(SharedString::default());
     ui.set_maintenance_editing(false);
     if id <= 0 {
+        st.selected = -1;
         ui.set_selected_id(-1);
         return Ok(());
     }
     let v = st.store.get_vehicle(id)?;
     ui.set_vehicle_form(form_from_vehicle(&v));
-    let subtitle: String = [v.make.as_deref(), v.model.as_deref(), v.plate.as_deref()]
-        .into_iter()
-        .flatten()
-        .map(|s| format!(" · {s}"))
-        .collect();
-    ui.set_header_subtitle(subtitle.into());
+    ui.set_distance_unit(unit_label(st).into());
     refresh_photos(st)?;
+    refresh_main_photo(st, ui);
     refresh_maintenance(st, ui)?;
     refresh_readings(st, ui)?;
     ui.set_selected_id(id as i32);
@@ -363,6 +600,19 @@ fn km_field(s: &str) -> Result<Option<Km>, Notice> {
     parse_km(s).map_err(|InvalidInput| Notice::new(Msg::BadKm, s))
 }
 
+/// Photo principale affichée en tête de la page du véhicule.
+fn refresh_main_photo(st: &State, ui: &AppWindow) {
+    let photo = st
+        .store
+        .get_vehicle(st.selected)
+        .ok()
+        .and_then(|v| v.main_photo_id)
+        .and_then(|id| st.store.attachment_thumbnail(id).ok().flatten())
+        .and_then(|t| files::to_slint_image(&t));
+    ui.set_selected_has_photo(photo.is_some());
+    ui.set_selected_photo(photo.unwrap_or_default());
+}
+
 fn unit_label(st: &State) -> &'static str {
     match st.store.get_vehicle(st.selected).map(|v| v.distance_unit) {
         Ok(DistanceUnit::Miles) => "mi",
@@ -376,7 +626,7 @@ fn unit_label(st: &State) -> &'static str {
 fn install_photos(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_add_photos(move || {
-        c.run(|st, _| {
+        c.run(|st, ui| {
             let paths = files::pick_images();
             if paths.is_empty() {
                 return Ok(None);
@@ -400,6 +650,7 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
                 refresh_photos(st)?;
             }
             refresh_vehicles(st);
+            refresh_main_photo(st, ui);
             Ok(Some(Notice::new(Msg::PhotosAdded, added.to_string())))
         })
     });
@@ -415,10 +666,11 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
 
     let c = ctx.clone();
     ui.on_set_main_photo(move |att| {
-        c.run(|st, _| {
+        c.run(|st, ui| {
             st.store.set_main_photo(st.selected, Some(i64::from(att)))?;
             refresh_photos(st)?;
             refresh_vehicles(st);
+            refresh_main_photo(st, ui);
             Ok(None)
         })
     });
@@ -435,10 +687,11 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
 
     let c = ctx.clone();
     ui.on_delete_photo(move |id| {
-        c.run(|st, _| {
+        c.run(|st, ui| {
             st.store.delete_vehicle_photo(i64::from(id))?;
             refresh_photos(st)?;
             refresh_vehicles(st);
+            refresh_main_photo(st, ui);
             done(Msg::PhotoRemoved)
         })
     });
@@ -658,6 +911,23 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Résumé en tête de page : dernier entretien et dépenses, sans tenir compte de la recherche.
+fn summary(st: &State, all: &[Maintenance]) -> VehicleSummary {
+    let spent: i64 = all.iter().filter_map(|m| m.effective_total()).sum();
+    let last = all.iter().max_by_key(|m| (m.date, m.id));
+    VehicleSummary {
+        last_date: last.map(|m| format_date(m.date)).unwrap_or_default().into(),
+        last_kind: last.map_or(0, |m| m.kind.index() as i32),
+        last_garage: last
+            .and_then(|m| m.provider_id)
+            .and_then(|p| st.store.provider_name(p).ok())
+            .unwrap_or_default()
+            .into(),
+        spent: format_amount(spent).into(),
+        count: all.len() as i32,
+    }
+}
+
 /// Nouvelle ligne de détail : catégorie « Autre », ignorée si laissée vide.
 fn blank_item() -> ItemRow {
     ItemRow {
@@ -702,10 +972,10 @@ fn maintenance_from_form(st: &State, f: &MaintenanceForm) -> Result<Maintenance,
 
 fn refresh_maintenance(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
+    let all = st.store.list_maintenance(st.selected)?;
+    ui.set_summary(summary(st, &all));
     let mut total = 0;
-    let rows: Vec<MaintenanceRow> = st
-        .store
-        .list_maintenance(st.selected)?
+    let rows: Vec<MaintenanceRow> = all
         .into_iter()
         .filter_map(|m| {
             let garage = m.provider_id.and_then(|p| st.store.provider_name(p).ok());

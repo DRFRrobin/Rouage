@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use image::ImageReader;
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
+use crate::settings::{EXTENSION, OLD_EXTENSION, with_rouage_extension};
+
 /// Côté le plus long des miniatures enregistrées dans le fichier.
 const THUMBNAIL_SIZE: u32 = 320;
 
@@ -28,6 +30,29 @@ pub fn pick_document() -> Option<PathBuf> {
         .add_filter("PDF, images", &["pdf", "jpg", "jpeg", "png", "webp"])
         .add_filter("*", &["*"])
         .pick_file()
+}
+
+/// Choisit un fichier Rouage existant à ouvrir.
+pub fn pick_rouage_file(dir: Option<&Path>) -> Option<PathBuf> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("Rouage")
+        .add_filter("Rouage (.rge)", &[EXTENSION, OLD_EXTENSION]);
+    if let Some(dir) = dir {
+        dialog = dialog.set_directory(dir);
+    }
+    dialog.pick_file()
+}
+
+/// Demande où créer un fichier Rouage ; l'extension `.rge` est ajoutée si besoin.
+pub fn pick_new_rouage_file(dir: Option<&Path>, file_name: &str) -> Option<PathBuf> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("Rouage")
+        .add_filter("Rouage (.rge)", &[EXTENSION])
+        .set_file_name(file_name);
+    if let Some(dir) = dir {
+        dialog = dialog.set_directory(dir);
+    }
+    dialog.save_file().map(with_rouage_extension)
 }
 
 /// Demande où copier une pièce jointe ; renvoie le chemin choisi.
@@ -111,6 +136,22 @@ pub fn open_with_default_app(file_name: &str, bytes: &[u8]) -> std::io::Result<(
     let path = dir.join(safe);
     std::fs::write(&path, bytes)?;
     open::that_detached(&path)
+}
+
+/// Montre le fichier dans l'explorateur de fichiers du système.
+pub fn show_in_folder(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer")
+            .arg("/select,")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(not(windows))]
+    {
+        open::that_detached(path.parent().unwrap_or(Path::new(".")))
+    }
 }
 
 /// Efface les copies temporaires (appelé à la fermeture).

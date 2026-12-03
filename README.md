@@ -1,7 +1,7 @@
 # Rouage
 
 Carnet d'entretien de tous vos véhicules (voiture, moto, utilitaire, camion, bus, remorque…),
-dans **un seul fichier** `.rouage` qui contient tout : historique d'entretiens, factures PDF,
+dans **un seul fichier** `.rge` qui contient tout : historique d'entretiens, factures PDF,
 photos, carte grise scannée, contrôles techniques, pleins, assurances, amendes.
 
 Application de bureau en Rust avec une interface [Slint](https://slint.dev), en français
@@ -22,17 +22,26 @@ Application de bureau en Rust avec une interface [Slint](https://slint.dev), en 
 | Dossier | Rôle |
 |---|---|
 | `app/` | Exécutable `rouage` : interface Slint (`app/ui/`), traductions |
+| `app/ui/theme.slint` | Charte graphique : couleurs (clair et sombre), polices, rayons, logo |
+| `app/ui/widgets.slint` | Composants de base (boutons, champs, listes déroulantes, onglets…) |
+| `app/ui/pages/` | Écrans : accueil, véhicule, entretiens, kilométrage, photos, dialogues |
 | `crates/rouage-core` | Types métier, calcul des alertes, validation (VIN, immatriculation) |
 | `crates/rouage-storage` | Le fichier `.rouage` : SQLite, migrations, pièces jointes |
 | `crates/rouage-ocr` | Lecture de la carte grise (moteur OCR interchangeable) |
 | `lang/` | Traductions gettext (`lang/en/LC_MESSAGES/rouage.po`) |
 | `packaging/` | Fichiers de l'installateur Windows |
 
+## Changer de charte graphique
+
+Toutes les couleurs, polices et images du logo sont dans `app/ui/theme.slint` (une variante claire
+et une sombre). Les écrans n'utilisent aucune couleur en dur : modifier ce fichier suffit. Les
+polices sont embarquées depuis `app/ui/fonts/` (sous-ensembles latins, licence SIL OFL).
+
 ## Compiler et lancer
 
 ```sh
-cargo run -p rouage                     # ouvre ~/mes-vehicules.rouage
-cargo run -p rouage -- chemin/vers/fichier.rouage
+cargo run -p rouage                     # rouvre le dernier fichier, sinon ~/mes-vehicules.rge
+cargo run -p rouage -- chemin/vers/fichier.rge
 ROUAGE_LANG=en cargo run -p rouage      # interface en anglais
 cargo test --workspace
 ```

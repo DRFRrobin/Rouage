@@ -1,0 +1,588 @@
+// Entretiens : tableau de l'historique et formulaire de saisie.
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { ActionBar } from "vehicle-form.slint";
+
+export component MaintenanceTable inherits VerticalLayout {
+    in property <[MaintenanceRow]> rows;
+    in property <string> total-text;
+    in-out property <string> search-text;
+    callback new-maintenance();
+    callback edit(int);
+    callback search(string);
+    callback open-attachment(int);
+
+    // Largeurs des colonnes fixes.
+    property <length> col-date: 104px;
+    property <length> col-km: 110px;
+    property <length> col-amount: 110px;
+    property <length> col-invoice: 64px;
+
+    padding: 24px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 10px;
+        TextField {
+            width: 320px;
+            icon: Icons.search;
+            placeholder: @tr("Rechercher (garage, pièce, notes)…");
+            text <=> root.search-text;
+            edited(t) => {
+                root.search(t);
+            }
+        }
+        if root.search-text != "": Button {
+            text: @tr("Effacer");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.search-text = "";
+                root.search("");
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Nouvel entretien");
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            clicked => {
+                root.new-maintenance();
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if root.rows.length == 0 && root.search-text == "": EmptyState {
+            icon: Icons.wrench;
+            title: @tr("Aucun entretien enregistré");
+            text: @tr("Notez chaque révision, réparation ou changement de pneus : date, kilométrage, garage, prix et facture.");
+            Button {
+                text: @tr("Ajouter le premier entretien");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-maintenance();
+                }
+            }
+        }
+        if root.rows.length == 0 && root.search-text != "": EmptyState {
+            icon: Icons.search;
+            title: @tr("Aucun résultat");
+            text: @tr("Aucun entretien ne correspond à « {} ».", root.search-text);
+        }
+
+        if root.rows.length > 0: VerticalLayout {
+            // En-tête du tableau
+            Rectangle {
+                height: 36px;
+                background: Theme.chrome;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    ColumnHeader {
+                        width: root.col-date;
+                        text: @tr("DATE");
+                    }
+                    ColumnHeader {
+                        width: root.col-km;
+                        text: @tr("COMPTEUR");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        horizontal-stretch: 1;
+                        text: @tr("INTERVENTION");
+                    }
+                    ColumnHeader {
+                        width: root.col-amount;
+                        text: @tr("MONTANT");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-invoice;
+                        text: @tr("FACTURE");
+                        horizontal-alignment: center;
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            ListView {
+                vertical-stretch: 1;
+                for m in root.rows: Rectangle {
+                    height: max(56px, line.preferred-height);
+                    background: area.has-hover ? Theme.hover : transparent;
+                    area := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.edit(m.id);
+                        }
+                    }
+                    line := HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        spacing: 12px;
+                        Text {
+                            width: root.col-date;
+                            text: m.date;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-medium;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-km;
+                            text: m.km == "" ? "—" : m.km;
+                            color: Theme.ink-muted;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 4px;
+                            alignment: center;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Text {
+                                    text: Labels.maintenance-kinds[m.kind];
+                                    color: Theme.ink;
+                                    font-weight: Theme.weight-semibold;
+                                }
+                                if m.garage != "": Text {
+                                    text: "· " + m.garage;
+                                    color: Theme.ink-muted;
+                                    overflow: elide;
+                                }
+                            }
+                            if m.categories.length > 0: HorizontalLayout {
+                                spacing: 4px;
+                                alignment: start;
+                                for c in m.categories: Badge {
+                                    text: Labels.categories[c];
+                                    kind: BadgeKind.steel;
+                                }
+                            }
+                            if m.notes != "": Text {
+                                text: m.notes;
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-sm;
+                                overflow: elide;
+                            }
+                        }
+                        Text {
+                            width: root.col-amount;
+                            text: m.total == "" ? "—" : m.total;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            width: root.col-invoice;
+                            alignment: center;
+                            if m.invoice-id != 0: IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: Icons.paperclip;
+                                label: @tr("Ouvrir la facture");
+                                active: true;
+                                clicked => {
+                                    root.open-attachment(m.invoice-id);
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+            }
+
+            // Pied du tableau : nombre et total.
+            Rectangle {
+                height: 40px;
+                background: Theme.surface-alt;
+                Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px + root.col-invoice + 12px;
+                    spacing: 12px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.search-text == "" ? @tr("Entretiens : {}", root.rows.length) : @tr("Entretiens trouvés : {}", root.rows.length);
+                        color: Theme.ink-muted;
+                        font-size: Theme.text-sm;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: @tr("Total : {}", root.total-text);
+                        color: Theme.ink;
+                        font-weight: Theme.weight-semibold;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component MaintenanceEditor inherits VerticalLayout {
+    in-out property <MaintenanceForm> form;
+    in property <[ItemRow]> items;
+    in property <string> unit: "km";
+    callback save();
+    callback cancel();
+    callback request-delete();
+    callback add-item();
+    callback remove-item(int);
+    callback attach-invoice();
+    callback detach-invoice();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    property <bool> is-new: root.form.id == 0;
+
+    // En-tête : retour et titre
+    Rectangle {
+        background: Theme.surface;
+        height: 64px;
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 24px;
+            spacing: 8px;
+            IconButton {
+                y: (parent.height - self.height) / 2;
+                icon: Icons.arrow-left;
+                label: @tr("Retour aux entretiens");
+                size: 32px;
+                clicked => {
+                    root.cancel();
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: @tr("Entretiens");
+                    color: Theme.ink-faint;
+                    font-size: Theme.text-sm;
+                }
+                Text {
+                    text: root.is-new ? @tr("Nouvel entretien") : @tr("Modifier l'entretien du {}", root.form.date);
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-bold;
+                    font-size: Theme.title-sm;
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    keys := FocusScope {
+        vertical-stretch: 1;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+        sv := ScrollView {
+            HorizontalLayout {
+                padding: 24px;
+                alignment: start;
+                VerticalLayout {
+                    spacing: 16px;
+                    width: min(900px, sv.visible-width - 48px);
+                    horizontal-stretch: 1;
+
+                    Section {
+                        title: @tr("Intervention");
+                        HorizontalLayout {
+                            spacing: 16px;
+                            FormField {
+                                label: @tr("Date");
+                                required: true;
+                                date-field := TextField {
+                                    text <=> root.form.date;
+                                    placeholder: @tr("JJ/MM/AAAA");
+                                    icon: Icons.calendar;
+                                }
+                            }
+                            FormField {
+                                label: @tr("Compteur ({})", root.unit);
+                                TextField {
+                                    text <=> root.form.km;
+                                    placeholder: "0";
+                                    alignment: right;
+                                    icon: Icons.gauge;
+                                }
+                            }
+                            FormField {
+                                label: @tr("Type");
+                                Select {
+                                    model: Labels.maintenance-kinds;
+                                    current-index <=> root.form.kind;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 16px;
+                            FormField {
+                                horizontal-stretch: 2;
+                                label: @tr("Garage");
+                                TextField {
+                                    text <=> root.form.garage;
+                                    placeholder: @tr("Ex. : Garage du Centre");
+                                }
+                            }
+                            FormField {
+                                horizontal-stretch: 1;
+                                label: @tr("Prix total (€)");
+                                hint: @tr("Vide : somme des lignes.");
+                                TextField {
+                                    text <=> root.form.total;
+                                    placeholder: "0,00";
+                                    alignment: right;
+                                    icon: Icons.euro;
+                                }
+                            }
+                        }
+                    }
+
+                    Section {
+                        title: @tr("Détail des travaux");
+                        subtitle: @tr("Une ligne par pièce ou opération ; les lignes vides sont ignorées.");
+                        VerticalLayout {
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                ColumnHeader {
+                                    width: 220px;
+                                    text: @tr("CATÉGORIE");
+                                }
+                                ColumnHeader {
+                                    horizontal-stretch: 1;
+                                    text: @tr("PIÈCE OU DESCRIPTION");
+                                }
+                                ColumnHeader {
+                                    width: 120px;
+                                    text: @tr("PRIX (€)");
+                                    horizontal-alignment: right;
+                                }
+                                Rectangle {
+                                    width: 30px;
+                                }
+                            }
+                            for item[i] in root.items: HorizontalLayout {
+                                spacing: 8px;
+                                Select {
+                                    width: 220px;
+                                    model: Labels.categories;
+                                    current-index <=> item.category;
+                                }
+                                TextField {
+                                    text <=> item.part;
+                                    placeholder: @tr("Pièce ou description");
+                                }
+                                TextField {
+                                    width: 120px;
+                                    text <=> item.price;
+                                    placeholder: "0,00";
+                                    alignment: right;
+                                }
+                                IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon: Icons.trash;
+                                    label: @tr("Retirer la ligne");
+                                    danger: true;
+                                    clicked => {
+                                        root.remove-item(i);
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Button {
+                                    text: @tr("Ajouter une ligne");
+                                    icon: Icons.plus;
+                                    kind: ButtonKind.ghost;
+                                    small: true;
+                                    clicked => {
+                                        root.add-item();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Section {
+                        title: @tr("Notes");
+                        TextArea {
+                            height: 96px;
+                            text <=> root.form.notes;
+                            placeholder: @tr("Remarques, prochaines interventions conseillées…");
+                        }
+                    }
+
+                    Section {
+                        title: @tr("Facture");
+                        if root.form.invoice-id == 0: Rectangle {
+                            height: 72px;
+                            border-radius: Theme.radius;
+                            border-width: 1px;
+                            border-color: Theme.line-strong;
+                            background: drop.has-hover ? Theme.hover : Theme.surface-alt;
+                            drop := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.attach-invoice();
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 10px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    source: Icons.paperclip;
+                                    size: 18px;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: @tr("Joindre une facture…");
+                                        color: Theme.ink;
+                                        font-weight: Theme.weight-medium;
+                                    }
+                                    Text {
+                                        text: @tr("PDF ou photo ; l'original est conservé dans le fichier.");
+                                        color: Theme.ink-faint;
+                                        font-size: Theme.text-sm;
+                                    }
+                                }
+                            }
+                        }
+                        if root.form.invoice-id != 0: HorizontalLayout {
+                            spacing: 10px;
+                            Rectangle {
+                                width: 36px;
+                                height: 36px;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.accent-soft;
+                                Icon {
+                                    source: Icons.file-text;
+                                    size: 18px;
+                                    color: Theme.accent;
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.form.invoice-name;
+                                color: Theme.ink;
+                                font-weight: Theme.weight-medium;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Button {
+                                y: (parent.height - self.height) / 2;
+                                text: @tr("Ouvrir");
+                                icon: Icons.external;
+                                small: true;
+                                clicked => {
+                                    root.open-attachment(root.form.invoice-id);
+                                }
+                            }
+                            Button {
+                                y: (parent.height - self.height) / 2;
+                                text: @tr("Exporter…");
+                                icon: Icons.download;
+                                small: true;
+                                clicked => {
+                                    root.export-attachment(root.form.invoice-id);
+                                }
+                            }
+                            Button {
+                                y: (parent.height - self.height) / 2;
+                                text: @tr("Remplacer…");
+                                small: true;
+                                kind: ButtonKind.ghost;
+                                clicked => {
+                                    root.attach-invoice();
+                                }
+                            }
+                            IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: Icons.trash;
+                                label: @tr("Retirer la facture");
+                                danger: true;
+                                clicked => {
+                                    root.detach-invoice();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ActionBar {
+        note: @tr("* champ obligatoire · Ctrl+S pour enregistrer · Échap pour annuler");
+        if !root.is-new: Button {
+            text: @tr("Supprimer…");
+            icon: Icons.trash;
+            kind: ButtonKind.danger-ghost;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.cancel();
+            }
+        }
+        Button {
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.form.date != "";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+
+    init => {
+        date-field.focus();
+        date-field.select-all();
+    }
+}

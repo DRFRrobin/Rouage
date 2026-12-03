@@ -1,0 +1,204 @@
+// Kilométrage : relevé actuel, saisie rapide et historique.
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, ReadingRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, IconButton, Icons, Section, TextField } from "../widgets.slint";
+
+export component OdometerPage inherits HorizontalLayout {
+    in property <[ReadingRow]> readings;
+    in property <string> current;
+    in property <string> today;
+    // Incrémenté pour placer le curseur dans le champ du compteur (menu, raccourci).
+    in property <int> focus-request;
+    callback add-reading(string /* date */, string /* km */);
+    callback delete-reading(int);
+
+    changed focus-request => {
+        km-input.focus();
+    }
+
+    padding: 24px;
+    spacing: 16px;
+
+    VerticalLayout {
+        width: 320px;
+        spacing: 16px;
+        alignment: start;
+
+        Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 4px;
+                Text {
+                    text: @tr("Kilométrage actuel");
+                    color: Theme.ink-muted;
+                    font-size: Theme.text-sm;
+                }
+                Text {
+                    text: root.current == "" ? "—" : root.current;
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: 32px;
+                }
+                Text {
+                    text: root.current == "" ? @tr("Aucun relevé pour l'instant.") : @tr("Dernier relevé connu, toutes sources confondues.");
+                    color: Theme.ink-faint;
+                    font-size: Theme.text-sm;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Section {
+            title: @tr("Nouveau relevé");
+            FormField {
+                label: @tr("Date");
+                date-input := TextField {
+                    text: root.today;
+                    placeholder: @tr("JJ/MM/AAAA");
+                    icon: Icons.calendar;
+                }
+            }
+            FormField {
+                label: @tr("Compteur");
+                hint: @tr("Le compteur ne peut pas reculer.");
+                km-input := TextField {
+                    placeholder: "0";
+                    icon: Icons.gauge;
+                    alignment: right;
+                    accepted => {
+                        if self.text != "" {
+                            root.add-reading(date-input.text, self.text);
+                        }
+                    }
+                }
+            }
+            Button {
+                text: @tr("Noter le kilométrage");
+                icon: Icons.check;
+                kind: ButtonKind.primary;
+                enabled: km-input.text != "";
+                clicked => {
+                    root.add-reading(date-input.text, km-input.text);
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if root.readings.length == 0: EmptyState {
+            icon: Icons.gauge;
+            title: @tr("Pas encore d'historique");
+            text: @tr("Les entretiens ajoutent leur relevé automatiquement. Vous pouvez aussi noter le compteur à tout moment.");
+        }
+
+        if root.readings.length > 0: VerticalLayout {
+            Rectangle {
+                height: 44px;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    Text {
+                        text: @tr("Historique des relevés");
+                        color: Theme.ink;
+                        font-size: Theme.text-lg;
+                        font-weight: Theme.weight-semibold;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle {
+                height: 34px;
+                background: Theme.chrome;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    ColumnHeader {
+                        width: 110px;
+                        text: @tr("DATE");
+                    }
+                    ColumnHeader {
+                        width: 130px;
+                        text: @tr("COMPTEUR");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        horizontal-stretch: 1;
+                        text: @tr("ORIGINE");
+                    }
+                    Rectangle {
+                        width: 30px;
+                    }
+                }
+            }
+            ListView {
+                vertical-stretch: 1;
+                for r in root.readings: Rectangle {
+                    height: 44px;
+                    background: hover.has-hover ? Theme.hover : transparent;
+                    hover := TouchArea { }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        Text {
+                            width: 110px;
+                            text: r.date;
+                            color: Theme.ink;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: 130px;
+                            text: r.km;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            horizontal-stretch: 1;
+                            alignment: start;
+                            padding-left: 12px;
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: Labels.sources[r.source];
+                                kind: r.source == 3 ? BadgeKind.neutral : r.source == 0 ? BadgeKind.steel : BadgeKind.success;
+                            }
+                        }
+                        HorizontalLayout {
+                            width: 30px;
+                            if r.source == 3: IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: Icons.trash;
+                                label: @tr("Supprimer le relevé");
+                                danger: true;
+                                clicked => {
+                                    root.delete-reading(r.id);
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+            }
+        }
+    }
+}

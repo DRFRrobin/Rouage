@@ -7,6 +7,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+### Ajouté
+
+- Nouvelle interface aux couleurs de la charte « Atelier » (graphite, rouille, polices Archivo et Inter embarquées) : barre latérale des véhicules avec recherche, page véhicule avec chiffres clés (kilométrage, dernier entretien, dépenses, photos) et onglets, tableaux d'entretiens et de relevés, galerie de photos en grille, formulaires en sections, états vides explicites et confirmations dans des fenêtres dédiées.
+- Barre de menus : **Fichier** (nouveau, ouvrir, fichiers récents, enregistrer, enregistrer sous, afficher dans le dossier, quitter), **Véhicule**, **Affichage** et **Aide** (raccourcis clavier, à propos).
+- Raccourcis clavier : Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S, Ctrl+Q, Ctrl+Maj+N (véhicule), Ctrl+E (entretien), Ctrl+K (kilométrage), Ctrl+1 à 4 (onglets), Ctrl+F (recherche), F1 (aide), Échap (annuler).
+- Thème sombre, au choix ou selon le système (menu Affichage → Thème), mémorisé avec les fichiers récents.
+- Page d'accueil avec les actions principales et les fichiers récents ; Rouage rouvre le dernier fichier utilisé.
+
+### Modifié
+
+- Les fichiers Rouage portent l'extension `.rge`, associée à Rouage par l'installateur Windows. Les fichiers `.rouage` existants s'ouvrent toujours, et `mes-vehicules.rouage` reste le fichier par défaut s'il existe.
+
 ## [0.1.4] - 2026-12-03
 
 Écran de chargement.
