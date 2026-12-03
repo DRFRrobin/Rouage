@@ -262,8 +262,13 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
 }
 
 /// Recharge l'onglet Alertes du véhicule affiché.
-pub(super) fn refresh(st: &State, _ui: &AppWindow) -> Result<(), Notice> {
-    let rows = vehicle_alerts(st, st.selected)?;
-    st.alerts.set_vec(rows);
+/// Recharge l'onglet Alertes du véhicule affiché, le tableau de bord et les pastilles des véhicules.
+pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
+    if st.selected > 0 {
+        let rows = vehicle_alerts(st, st.selected)?;
+        st.alerts.set_vec(rows);
+    }
+    super::dashboard::refresh(st, ui);
+    super::refresh_vehicles(st);
     Ok(())
 }

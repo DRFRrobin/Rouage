@@ -10,6 +10,8 @@ component SidebarLink inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <bool> on;
+    in property <int> count;
+    in property <bool> count-danger;
     callback clicked();
     height: 36px;
     border-radius: Theme.radius-sm;
@@ -43,6 +45,19 @@ component SidebarLink inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
         }
+        if root.count > 0: Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 20px;
+            width: max(20px, label.preferred-width + 12px);
+            border-radius: 10px;
+            background: root.on ? #FFFFFF33 : root.count-danger ? Theme.danger : Theme.warning;
+            label := Text {
+                text: root.count;
+                color: #FFFFFF;
+                font-size: Theme.text-xs;
+                font-weight: Theme.weight-bold;
+            }
+        }
     }
 }
 
@@ -56,6 +71,10 @@ export component Sidebar inherits Rectangle {
     in property <int> section;
     callback select-vehicle(int);
     callback show-address-book();
+    callback show-dashboard();
+    // Échéances proches ou dépassées, affichées à côté de « À venir ».
+    in property <int> upcoming-count;
+    in property <bool> upcoming-overdue;
     callback new-vehicle();
     callback show-archived-changed(bool);
     callback filter-changed(string);
@@ -118,6 +137,16 @@ export component Sidebar inherits Rectangle {
             padding-left: 8px;
             padding-right: 8px;
             padding-bottom: 6px;
+            SidebarLink {
+                text: @tr("À venir");
+                icon: Icons.calendar;
+                on: root.section == 2;
+                count: root.upcoming-count;
+                count-danger: root.upcoming-overdue;
+                clicked => {
+                    root.show-dashboard();
+                }
+            }
             SidebarLink {
                 text: @tr("Carnet d'adresses");
                 icon: Icons.id-card;
@@ -208,6 +237,7 @@ export component Sidebar inherits Rectangle {
                                 }
                             }
                             VerticalLayout {
+                                horizontal-stretch: 1;
                                 alignment: center;
                                 spacing: 1px;
                                 Text {
@@ -222,6 +252,18 @@ export component Sidebar inherits Rectangle {
                                     font-size: Theme.text-sm;
                                     overflow: elide;
                                 }
+                            }
+                            // Pastille : échéance proche (ambre) ou dépassée (rouge).
+                            if v.alert > 0: Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 10px;
+                                height: 10px;
+                                border-radius: 5px;
+                                border-width: on ? 2px : 0;
+                                border-color: #FFFFFF;
+                                background: v.alert == 2 ? Theme.danger : Theme.warning;
+                                accessible-role: text;
+                                accessible-label: v.alert == 2 ? @tr("Échéance dépassée") : @tr("Échéance proche");
                             }
                         }
                     }

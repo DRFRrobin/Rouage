@@ -19,6 +19,7 @@ use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod alerts;
+mod dashboard;
 mod drop;
 mod inspections;
 mod providers;
@@ -133,6 +134,7 @@ struct State {
     providers: Rc<VecModel<ProviderRow>>,
     inspections: Rc<VecModel<InspectionRow>>,
     alerts: Rc<VecModel<AlertRow>>,
+    upcoming: Rc<VecModel<AlertRow>>,
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
@@ -192,6 +194,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         providers: Rc::new(VecModel::default()),
         inspections: Rc::new(VecModel::default()),
         alerts: Rc::new(VecModel::default()),
+        upcoming: Rc::new(VecModel::default()),
         provider_search: String::new(),
         provider_kind: None,
     };
@@ -203,11 +206,13 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_providers(ModelRc::from(state.providers.clone()));
     ui.set_inspections(ModelRc::from(state.inspections.clone()));
     ui.set_alerts(ModelRc::from(state.alerts.clone()));
+    ui.set_upcoming(ModelRc::from(state.upcoming.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
     refresh_vehicles(&state);
     let _ = select_first(&mut state, ui);
+    show_home(&state, ui);
 
     let ctx = Ctx {
         state: Rc::new(RefCell::new(state)),
@@ -371,7 +376,9 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
     show_file(st, ui);
     refresh_vehicles(st);
     safety::check(st, ui);
-    select_first(st, ui)
+    select_first(st, ui)?;
+    show_home(st, ui);
+    Ok(())
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
@@ -420,6 +427,13 @@ fn show_file(st: &State, ui: &AppWindow) {
 }
 
 /// Affiche le premier véhicule de la liste, ou l'accueil si elle est vide.
+/// Page d'accueil d'un fichier : le tableau de bord s'il contient des véhicules.
+fn show_home(st: &State, ui: &AppWindow) {
+    if st.vehicles.row_count() > 0 {
+        ui.set_section(2);
+    }
+}
+
 fn select_first(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
     let first = st.vehicles.iter().next().map_or(-1, |v| i64::from(v.id));
     select(st, ui, first)
@@ -554,6 +568,7 @@ fn refresh_vehicles(st: &State) {
                 has_photo: photo.is_some(),
                 photo: photo.unwrap_or_default(),
                 archived: v.archived,
+                alert: dashboard::vehicle_level(st, v.id.unwrap_or_default()),
             }
         })
         .collect();
@@ -569,6 +584,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     if id <= 0 {
         st.selected = -1;
         ui.set_selected_id(-1);
+        dashboard::refresh(st, ui);
         return Ok(());
     }
     let v = st.store.get_vehicle(id)?;

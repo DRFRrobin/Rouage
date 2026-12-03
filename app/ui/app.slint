@@ -17,6 +17,7 @@ import { PhotosPage } from "pages/photos.slint";
 import { AddressBookPage } from "pages/address-book.slint";
 import { InspectionEditor, InspectionsPage } from "pages/inspections.slint";
 import { AlertsPage, RuleDialog } from "pages/alerts.slint";
+import { DashboardPage } from "pages/dashboard.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -156,6 +157,12 @@ export component AppWindow inherits Window {
     callback rule-category-changed(int);
     callback add-template-rules();
 
+    // --- Tableau de bord
+    in property <[AlertRow]> upcoming;
+    in property <int> upcoming-overdue;
+    in property <int> upcoming-soon;
+    in property <int> active-vehicle-count;
+
     // --- Carnet d'adresses
     in property <[ProviderRow]> providers;
     in-out property <ProviderForm> provider-form: { id: -1 };
@@ -254,7 +261,7 @@ export component AppWindow inherits Window {
     }
 
     // --- État de l'interface
-    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses.
+    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord.
     in-out property <int> section: 0;
     property <int> page: 0;
     property <int> odometer-focus;
@@ -496,6 +503,14 @@ export component AppWindow inherits Window {
         Menu {
             title: @tr("Affichage");
             MenuItem {
+                title: @tr("À venir");
+                shortcut: @keys(Control + D);
+                activated => {
+                    root.editor = 0;
+                    root.section = 2;
+                }
+            }
+            MenuItem {
                 title: @tr("Carnet d'adresses");
                 shortcut: @keys(Control + G);
                 activated => {
@@ -622,6 +637,12 @@ export component AppWindow inherits Window {
                 show-address-book => {
                     root.show-address-book();
                 }
+                show-dashboard => {
+                    root.editor = 0;
+                    root.section = 2;
+                }
+                upcoming-count: root.upcoming-overdue + root.upcoming-soon;
+                upcoming-overdue: root.upcoming-overdue > 0;
                 new-vehicle => {
                     root.new-vehicle();
                 }
@@ -696,6 +717,20 @@ export component AppWindow inherits Window {
                         cancel => {
                             root.select-vehicle(-1);
                         }
+                    }
+                }
+
+                if root.section == 2: DashboardPage {
+                    rows: root.upcoming;
+                    overdue: root.upcoming-overdue;
+                    soon: root.upcoming-soon;
+                    vehicle-count: root.active-vehicle-count;
+                    open-alert(v, r) => {
+                        root.select-vehicle(v);
+                        root.page = r == 0 ? Tab.inspections : Tab.alerts;
+                    }
+                    new-vehicle => {
+                        root.new-vehicle();
                     }
                 }
 
