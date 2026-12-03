@@ -1,0 +1,16 @@
+//! Cœur métier de Rouage : types, règles d'alerte, validation.
+//!
+//! Ce crate ne dépend ni de l'interface ni du stockage, pour rester testable seul.
+
+pub mod alert;
+pub mod validate;
+pub mod vehicle;
+
+pub use alert::{AlertStatus, Due, LastEvent, ReminderRule};
+pub use vehicle::{Vehicle, VehicleKind};
+
+/// Montant en centimes, pour éviter les erreurs d'arrondi.
+pub type Cents = i64;
+
+/// Kilométrage (ou miles selon les préférences du véhicule).
+pub type Km = u32;

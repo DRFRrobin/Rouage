@@ -1,0 +1,45 @@
+[package]
+name = "rouage"
+description = "Carnet d'entretien de tous vos véhicules, dans un seul fichier."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rouage"
+path = "src/main.rs"
+
+[dependencies]
+cargo-packager-updater = "0.2.3"
+rouage-core.workspace = true
+rouage-storage.workspace = true
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+# cargo-packager refuse les clés inconnues : garder le camelCase. Chemins relatifs à app/.
+[package.metadata.packager]
+productName = "Rouage"
+# Ne JAMAIS changer après la première release : le UpgradeCode du MSI et la clé de registre
+# NSIS en dérivent. Le changer = installations en double.
+identifier = "fr.rouage.app"
+publisher = "Rouage"
+description = "Carnet d'entretien de tous vos véhicules, dans un seul fichier."
+longDescription = "Rouage : logiciel local pour suivre entretiens, contrôles techniques, pleins, assurances, amendes et cartes grises de tous les véhicules du foyer, avec alertes."
+category = "Utility"
+copyright = "Damien"
+beforePackagingCommand = "cargo build --release -p rouage"
+icons = ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"]
+fileAssociations = [
+  { extensions = ["rouage"], name = "Rouage.Fichier", description = "Fichier de véhicules Rouage", role = "editor", mimeType = "application/x-rouage" },
+]
+
+[package.metadata.packager.nsis]
+installMode = "currentUser"
+languages = ["French"]
+customLanguageFiles = { French = "../packaging/windows/French.nsh" }
+
+[package.metadata.packager.wix]
+languages = ["fr-FR"]

@@ -1,0 +1,4 @@
+# Version portable vraiment autonome : le runtime C de Microsoft est lié dans rouage.exe,
+# il n'a donc pas besoin du « Visual C++ Redistributable » sur le PC de l'utilisateur.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

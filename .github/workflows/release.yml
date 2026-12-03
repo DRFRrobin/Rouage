@@ -1,0 +1,206 @@
+# Release : construit l'installateur Windows (NSIS Setup.exe et MSI, sans signature de code Windows) et la
+# version portable (rouage.exe seul), puis les joint à la release `v<version>` avec `latest.json`, le
+# manifeste de mise à jour automatique lu par l'application (app/src/update.rs).
+#
+# Mise à jour automatique : le Setup.exe est signé avec la clé de cargo-packager (secrets
+# CARGO_PACKAGER_SIGN_PRIVATE_KEY et CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD) ; l'application vérifie
+# cette signature avec app/updater.pub avant d'installer. Sans ces secrets, le workflow s'arrête.
+# Modèle : DRFRrobin/pointo, .github/workflows/release.yml. Rouage utilise Slint et non Tauri :
+# la construction passe par cargo-packager au lieu de tauri-action, le reste est identique.
+#
+# Se lance automatiquement quand le numéro de version de `Cargo.toml` change dans `main` (le tag est
+# déduit de `[workspace.package] version`, et rien n'est fait si une release portant ce tag existe déjà,
+# brouillon compris), sur un tag `v*`, ou à la main depuis l'onglet Actions.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: ["Cargo.toml"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release (ex. v0.1.0). Il sera créé sur la branche choisie s'il n'existe pas."
+        required: true
+      publier:
+        description: "Publier la release une fois tous les fichiers joints (sinon elle reste en brouillon)."
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  preparer:
+    name: Déterminer le tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      construire: ${{ steps.tag.outputs.construire }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Déterminer le tag et vérifier qu'il n'a pas déjà de release
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
+            tag="v$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          else
+            tag="${{ github.event.inputs.tag || github.ref_name }}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          construire=true
+          # Sur `main`, on ne reconstruit pas une version déjà publiée ou en brouillon
+          # (sinon chaque fusion qui touche Cargo.toml, par ex. une dépendance, la reconstruirait).
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
+            if gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[].tag_name' | grep -qx "$tag"; then
+              construire=false
+            fi
+          fi
+          echo "construire=$construire" >> "$GITHUB_OUTPUT"
+          echo "Tag : $tag (construire : $construire)"
+
+  installateur-windows:
+    name: Installateur Windows (non signé)
+    needs: preparer
+    if: needs.preparer.outputs.construire == 'true'
+    runs-on: windows-latest
+    env:
+      TAG: ${{ needs.preparer.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Vérifier la clé de signature des mises à jour
+        shell: pwsh
+        env:
+          CLE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+        run: |
+          if (-not $env:CLE) {
+            throw "Secret CARGO_PACKAGER_SIGN_PRIVATE_KEY absent : sans lui, les mises à jour automatiques ne pourraient pas être vérifiées. Voir README.md, section Releases."
+          }
+
+      - name: Installer cargo-packager
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@0.11.8
+
+      - name: Préparer la description de la release (section du CHANGELOG)
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $notes = New-Object System.Collections.Generic.List[string]
+          $dedans = $false
+          foreach ($ligne in Get-Content -Encoding utf8 CHANGELOG.md) {
+            if ($ligne -match '^## \[(.+?)\]') {
+              if ($dedans) { break }
+              if ($Matches[1] -eq $version) { $dedans = $true; continue }
+            }
+            elseif ($dedans) { $notes.Add($ligne) }
+          }
+          $texte = ($notes -join "`n").Trim()
+          if (-not $texte) { $texte = "_Pas de notes de version dans CHANGELOG.md pour $version._" }
+          $texte += "`n`n---`n`n**Installateur Windows non signé** (Setup.exe ou MSI) : Windows affichera un avertissement SmartScreen au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Si Rouage est déjà installé, il propose lui-même la mise à jour au lancement. **Version portable** : ``Rouage_${version}_x64_portable.exe`` seul, sans installation. Vos fichiers ``.rouage`` ne sont jamais touchés."
+          "NOTES<<EOF_NOTES`n$texte`nEOF_NOTES" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      # cargo-packager lance `beforePackagingCommand` (cargo build --release -p rouage), puis produit
+      # dist/rouage_<version>_x64-setup.exe (NSIS) et dist/rouage_<version>_x64_fr-FR.msi (WiX).
+      # NSIS et WiX sont téléchargés par cargo-packager lui-même. Avec la clé privée fournie, il écrit
+      # aussi une signature `.sig` à côté de chaque paquet.
+      - name: Construire et signer l'installateur (NSIS et MSI)
+        shell: pwsh
+        env:
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+        run: cargo packager --release -p rouage --formats nsis,wix --out-dir dist
+
+      # Manifeste lu par l'application à chaque lancement :
+      # https://github.com/<dépôt>/releases/latest/download/latest.json
+      - name: Écrire latest.json (mise à jour automatique)
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
+          $sig = "$($setup.FullName).sig"
+          if (-not (Test-Path $sig)) { throw "Signature $sig introuvable : la clé de signature a-t-elle été prise en compte ?" }
+          @{
+            version  = $version
+            notes    = $env:NOTES
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                signature = (Get-Content -Raw $sig).Trim()
+                url       = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/Rouage_${version}_x64-setup.exe"
+                format    = "nsis"
+              }
+            }
+          } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM latest.json
+          Get-Content latest.json
+
+      - name: Créer la release en brouillon
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Lancement manuel sur un tag qui a déjà une release (ex. brouillon resté en panne) : on la réutilise.
+          $existante = gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG) | .id' | Select-Object -First 1
+          if ($existante) {
+            $id = $existante
+            Write-Host "Release existante réutilisée : $id"
+          } else {
+            # Le corps passe par un fichier JSON : les notes contiennent des backticks et des guillemets.
+            @{
+              tag_name         = $env:TAG
+              target_commitish = "${{ github.sha }}"
+              name             = "Rouage $env:TAG"
+              body             = $env:NOTES
+              draft            = $true
+              # Pas de pré-version : /releases/latest (lu par la mise à jour automatique) les ignore.
+              prerelease       = $false
+            } | ConvertTo-Json | Set-Content -Encoding utf8 release.json
+            $id = gh api --method POST "repos/${{ github.repository }}/releases" --input release.json --jq '.id'
+            Write-Host "Release créée en brouillon : $id"
+          }
+          "id=$id" >> $env:GITHUB_OUTPUT
+
+      - name: Joindre Setup.exe, MSI et la version portable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
+          $msi = Get-ChildItem dist -Filter '*.msi' | Select-Object -First 1
+          if (-not $setup -or -not $msi) { throw "Setup.exe ou MSI introuvable dans dist/" }
+          $fichiers = @(
+            @{ source = $setup.FullName; nom = "Rouage_${version}_x64-setup.exe" },
+            @{ source = $msi.FullName;   nom = "Rouage_${version}_x64.msi" },
+            @{ source = "target/release/rouage.exe"; nom = "Rouage_${version}_x64_portable.exe" },
+            @{ source = "latest.json"; nom = "latest.json" }
+          )
+          # Fichiers déjà joints (relance manuelle) : remplacés plutôt que dupliqués.
+          $deja = gh api "repos/${{ github.repository }}/releases/$env:RELEASE_ID/assets?per_page=100" | ConvertFrom-Json
+          foreach ($f in $fichiers) {
+            foreach ($a in $deja | Where-Object { $_.name -eq $f.nom }) {
+              gh api --method DELETE "repos/${{ github.repository }}/releases/assets/$($a.id)"
+            }
+            if ($f.source -ne $f.nom) { Copy-Item $f.source $f.nom }
+            gh api --method POST -H "Content-Type: application/octet-stream" --input $f.nom "https://uploads.github.com/repos/${{ github.repository }}/releases/$env:RELEASE_ID/assets?name=$($f.nom)" --jq '.name'
+          }
+
+      - name: Publier la release
+        if: github.event.inputs.publier != 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          gh api --method PATCH "repos/${{ github.repository }}/releases/$env:RELEASE_ID" -F draft=false --jq '.html_url'
