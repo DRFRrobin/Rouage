@@ -997,9 +997,6 @@ msgstr "RESULT"
 msgid "Résultat"
 msgstr "Result"
 
-msgid "Saisissez le dernier contrôle, ou la date de 1re mise en circulation dans la fiche du véhicule."
-msgstr "Enter the last test, or the first registration date in the vehicle details."
-
 msgid "Sert à calculer le premier contrôle technique."
 msgstr "Used to work out the first roadworthiness test."
 
@@ -1206,3 +1203,198 @@ msgstr "by {}"
 
 msgid "… et {} autre(s)"
 msgstr "… and {} more"
+
+msgid "Titulaire"
+msgstr "Holder"
+
+msgid "Catégorie et carrosserie"
+msgstr "Category and body"
+
+msgid "Moteur et environnement"
+msgstr "Engine and environment"
+
+msgid "Masses et places"
+msgstr "Masses and seats"
+
+msgid "Bruit, taxes et mentions"
+msgstr "Noise, taxes and notes"
+
+msgid "Numéro d'immatriculation"
+msgstr "Registration number"
+
+msgid "Date de 1re immatriculation"
+msgstr "Date of first registration"
+
+msgid "Date du certificat"
+msgstr "Certificate date"
+
+msgid "Durée de validité"
+msgstr "Validity period"
+
+msgid "Prochain contrôle technique"
+msgstr "Next roadworthiness test"
+
+msgid "Propriétaire du véhicule"
+msgstr "Vehicle owner"
+
+msgid "Dénomination commerciale"
+msgstr "Commercial name"
+
+msgid "Type, variante, version"
+msgstr "Type, variant, version"
+
+msgid "Code national (CNIT)"
+msgstr "National type code (CNIT)"
+
+msgid "Numéro d'identification (VIN)"
+msgstr "Identification number (VIN)"
+
+msgid "Numéro de réception"
+msgstr "Type-approval number"
+
+msgid "Catégorie (CE)"
+msgstr "Category (EC)"
+
+msgid "Genre national"
+msgstr "National type"
+
+msgid "Carrosserie (CE)"
+msgstr "Body (EC)"
+
+msgid "Carrosserie (nationale)"
+msgstr "Body (national)"
+
+msgid "Cylindrée (cm³)"
+msgstr "Displacement (cm³)"
+
+msgid "Puissance nette (kW)"
+msgstr "Net power (kW)"
+
+msgid "Puissance administrative (CV)"
+msgstr "Fiscal horsepower (CV)"
+
+msgid "Rapport puissance/masse"
+msgstr "Power-to-weight ratio"
+
+msgid "CO₂ (g/km)"
+msgstr "CO₂ (g/km)"
+
+msgid "Classe environnementale"
+msgstr "Environmental class"
+
+msgid "Masse en charge maximale (kg)"
+msgstr "Maximum laden mass (kg)"
+
+msgid "PTAC national (kg)"
+msgstr "Gross vehicle weight, national (kg)"
+
+msgid "PTRA (kg)"
+msgstr "Gross combination weight (kg)"
+
+msgid "Masse en service (kg)"
+msgstr "Mass in service (kg)"
+
+msgid "Poids à vide national (kg)"
+msgstr "Unladen weight, national (kg)"
+
+msgid "Places assises"
+msgstr "Seats"
+
+msgid "Places debout"
+msgstr "Standing places"
+
+msgid "Niveau sonore à l'arrêt (dB)"
+msgstr "Stationary noise level (dB)"
+
+msgid "Régime moteur (min⁻¹)"
+msgstr "Engine speed (min⁻¹)"
+
+msgid "Taxe totale (€)"
+msgstr "Total tax (€)"
+
+msgid "Mentions spécifiques"
+msgstr "Specific notes"
+
+msgid "Carte grise enregistrée."
+msgstr "Registration certificate saved."
+
+msgid "Fiche du véhicule mise à jour depuis la carte grise : {} champ(s)."
+msgstr "Vehicle details updated from the registration certificate: {} field(s)."
+
+msgid "La fiche du véhicule correspond déjà à la carte grise."
+msgstr "The vehicle details already match the registration certificate."
+
+msgid "Scan de la carte grise joint : {}"
+msgstr "Registration certificate scan attached: {}"
+
+msgid "Carte grise supprimée."
+msgstr "Registration certificate deleted."
+
+msgid "Carte grise enregistrée. Rubriques à vérifier : {}."
+msgstr "Registration certificate saved. Fields to check: {}."
+
+msgid "Carte grise"
+msgstr "Registration"
+
+msgid "Supprimer la carte grise ?"
+msgstr "Delete the registration certificate?"
+
+msgid "Les rubriques saisies et le scan joint seront effacés du fichier. La fiche du véhicule n'est pas modifiée. Cette action est définitive."
+msgstr "The fields entered and the attached scan will be erased from the file. The vehicle details are not changed. This cannot be undone."
+
+msgid "Saisissez le dernier contrôle, la date de 1re mise en circulation dans la fiche du véhicule, ou la rubrique X.1 de la carte grise."
+msgstr "Enter the last test, the date of first registration in the vehicle details, or field X.1 of the registration certificate."
+
+msgid "Dans {} jour(s) · date inscrite sur la carte grise (X.1)."
+msgstr "In {} day(s) · date printed on the registration certificate (X.1)."
+
+msgid "à vérifier"
+msgstr "to check"
+
+msgid "Modifications non enregistrées"
+msgstr "Unsaved changes"
+
+msgid "Vérifiée le {}"
+msgstr "Checked on {}"
+
+msgid "Recopiez les rubriques de la carte grise, ou joignez-en le scan pour les avoir sous les yeux."
+msgstr "Copy the fields of the registration certificate, or attach its scan to keep it in view."
+
+msgid "{} rubrique(s) au format inattendu, en rouge."
+msgstr "{} field(s) in an unexpected format, in red."
+
+msgid "Supprimer la carte grise"
+msgstr "Delete the registration certificate"
+
+msgid "Reporter sur la fiche"
+msgstr "Copy to vehicle details"
+
+msgid "Aucun scan"
+msgstr "No scan"
+
+msgid "Joignez une photo ou un PDF de la carte grise, ou glissez-le sur la fenêtre. L'original est conservé dans le fichier."
+msgstr "Attach a photo or PDF of the registration certificate, or drop it on the window. The original is kept in the file."
+
+msgid "Joindre le scan…"
+msgstr "Attach scan…"
+
+msgid "Agrandir"
+msgstr "Zoom in"
+
+msgid "Réduire"
+msgstr "Zoom out"
+
+msgid "Ouvrir avec l'application par défaut"
+msgstr "Open with the default application"
+
+msgid "Exporter l'original…"
+msgstr "Export original…"
+
+msgid "Remplacer le scan…"
+msgstr "Replace scan…"
+
+msgid "Retirer le scan"
+msgstr "Remove scan"
+
+msgid "Ce document ne peut pas être affiché ici : ouvrez-le avec l'application par défaut pour le consulter."
+msgstr "This document cannot be shown here: open it with the default application to view it."

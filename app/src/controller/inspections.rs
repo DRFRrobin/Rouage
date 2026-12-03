@@ -177,7 +177,28 @@ pub(super) fn due_of(st: &State, vehicle_id: i64) -> Result<InspectionDue, Notic
     let v = st.store.get_vehicle(vehicle_id)?;
     let list = st.store.list_inspections(vehicle_id)?;
     let applicable = rouage_core::inspection::inspection_period(v.kind).is_some();
-    let Some((date, source)) = next_inspection_due(v.kind, v.first_registration, &list) else {
+    // Sans contrôle saisi, la date X.1 de la carte grise prime sur le calcul depuis la mise en
+    // circulation.
+    let from_card = list
+        .is_empty()
+        .then(|| st.store.get_registration(vehicle_id).ok().flatten())
+        .flatten()
+        .and_then(|c| c.next_inspection())
+        .filter(|_| applicable);
+    let computed = || {
+        next_inspection_due(v.kind, v.first_registration, &list).map(|(d, s)| {
+            (
+                d,
+                match s {
+                    DueSource::Report => 0,
+                    DueSource::LastInspection => 1,
+                    DueSource::Recheck => 2,
+                    DueSource::FirstRegistration => 3,
+                },
+            )
+        })
+    };
+    let Some((date, source)) = from_card.map(|d| (d, 4)).or_else(computed) else {
         return Ok(InspectionDue {
             applicable,
             ..Default::default()
@@ -196,12 +217,7 @@ pub(super) fn due_of(st: &State, vehicle_id: i64) -> Result<InspectionDue, Notic
             0
         },
         days: days as i32,
-        source: match source {
-            DueSource::Report => 0,
-            DueSource::LastInspection => 1,
-            DueSource::Recheck => 2,
-            DueSource::FirstRegistration => 3,
-        },
+        source,
     })
 }
 

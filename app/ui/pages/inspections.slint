@@ -50,12 +50,13 @@ export component DueCard inherits Rectangle {
             }
             Text {
                 text: !root.due.applicable ? @tr("Remorques légères et autres véhicules : rien à prévoir.")
-                    : !root.due.known ? @tr("Saisissez le dernier contrôle, ou la date de 1re mise en circulation dans la fiche du véhicule.")
+                    : !root.due.known ? @tr("Saisissez le dernier contrôle, la date de 1re mise en circulation dans la fiche du véhicule, ou la rubrique X.1 de la carte grise.")
                     : root.due.days < 0 ? @tr("Dépassé depuis {} jour(s).", -root.due.days)
                     : root.due.days == 0 ? @tr("C'est aujourd'hui le dernier jour.")
                     : root.due.source == 0 ? @tr("Dans {} jour(s) · date inscrite sur le procès-verbal.", root.due.days)
                     : root.due.source == 1 ? @tr("Dans {} jour(s) · calculée depuis le dernier contrôle favorable.", root.due.days)
                     : root.due.source == 2 ? @tr("Dans {} jour(s) · 2 mois après le contrôle défavorable.", root.due.days)
+                    : root.due.source == 4 ? @tr("Dans {} jour(s) · date inscrite sur la carte grise (X.1).", root.due.days)
                     : @tr("Dans {} jour(s) · premier contrôle, calculé depuis la mise en circulation.", root.due.days);
                 color: Theme.ink-muted;
                 wrap: word-wrap;

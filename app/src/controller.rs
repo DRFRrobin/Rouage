@@ -23,13 +23,14 @@ mod dashboard;
 mod drop;
 mod inspections;
 mod providers;
+mod registration;
 mod safety;
 
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
     AlertRow, AppWindow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow,
-    ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary,
+    ProviderRow, ReadingRow, RecentFile, RegSection, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -74,6 +75,12 @@ enum Msg {
     RuleSaved = 37,
     RuleDeleted = 38,
     RulesAdded = 39,
+    RegistrationSaved = 40,
+    VehicleUpdatedFromCard = 41,
+    VehicleAlreadyMatchesCard = 42,
+    ScanAttached = 43,
+    RegistrationDeleted = 44,
+    RegistrationInvalid = 45,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -138,6 +145,10 @@ struct State {
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
+    /// Carte grise du véhicule affiché, avec les saisies pas encore enregistrées.
+    registration: rouage_core::RegistrationCard,
+    registration_dirty: bool,
+    registration_sections: Rc<VecModel<RegSection>>,
 }
 
 #[derive(Clone)]
@@ -197,6 +208,9 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         upcoming: Rc::new(VecModel::default()),
         provider_search: String::new(),
         provider_kind: None,
+        registration: rouage_core::RegistrationCard::default(),
+        registration_dirty: false,
+        registration_sections: Rc::new(VecModel::default()),
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
@@ -207,6 +221,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_inspections(ModelRc::from(state.inspections.clone()));
     ui.set_alerts(ModelRc::from(state.alerts.clone()));
     ui.set_upcoming(ModelRc::from(state.upcoming.clone()));
+    ui.set_registration_sections(ModelRc::from(state.registration_sections.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -229,6 +244,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_odometer(ui, &ctx);
     providers::install(ui, &ctx);
     inspections::install(ui, &ctx);
+    registration::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);
@@ -612,6 +628,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_main_photo(st, ui);
     refresh_maintenance(st, ui)?;
     refresh_readings(st, ui)?;
+    registration::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
     alerts::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
