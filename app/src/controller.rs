@@ -81,6 +81,11 @@ enum Msg {
     ScanAttached = 43,
     RegistrationDeleted = 44,
     RegistrationInvalid = 45,
+    OcrNeedsImage = 46,
+    OcrDone = 47,
+    OcrFailed = 48,
+    OcrNothing = 49,
+    OcrDownloadFailed = 50,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).

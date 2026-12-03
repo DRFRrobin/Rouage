@@ -7,6 +7,28 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.13] - 2026-12-03
+
+Lecture automatique de la carte grise.
+
+### Ajouté
+
+- Bouton **Lire le scan** dans l'onglet Carte grise : les rubriques sont reconnues sur la photo ou le scan (image) et remplies, sans être enregistrées ; celles qui sont douteuses portent la mention « à vérifier » ou s'affichent en rouge, à contrôler face au scan avant d'enregistrer. Une rubrique déjà saisie à la main n'est jamais remplacée.
+- La lecture se fait sur l'ordinateur, hors ligne, avec le moteur [ocrs](https://github.com/robertknight/ocrs) (Rust, licence MIT/Apache). Ses deux modèles (12 Mo) sont téléchargés une seule fois, après accord, et vérifiés par empreinte SHA-256 ; le scan n'est envoyé nulle part.
+- Préparation de l'image : orientation EXIF des photos de téléphone, taille ramenée entre 1 100 et 2 200 pixels, contraste étiré ; une image couchée ou à l'envers est retournée automatiquement.
+- Analyse du texte : plusieurs rubriques par ligne, code seul suivi de sa valeur à la ligne, codes abîmés (« 0.1 », « X1 », « 3 » pour B…), confusions O/0, I/1, S/5 corrigées selon le format attendu (immatriculation, VIN, dates, nombres), genre J.1 et énergie P.3 contrôlés.
+
+### Mesures
+
+Outil `cargo run --release -p rouage-ocr --example bench`, sur 30 cartes de test générées (spécimens sans valeur, 15 rubriques chacune) :
+
+| Jeu | Rubriques exactes | Erreurs signalées « à vérifier » | Temps par carte |
+| --- | --- | --- | --- |
+| 15 cartes nettes | 188 / 225 (83,6 %) | 22 sur 31 | 0,45 s |
+| 15 cartes abîmées (flou, bruit, rotation, JPEG) | 160 / 225 (71,1 %) | 24 sur 35 | 0,56 s |
+
+Moteur retenu : ocrs, intégrable au programme sans installation séparée. Tesseract demanderait d'installer un programme et ses données de langue à côté de Rouage sous Windows ; la comparaison chiffrée avec lui n'a pas pu être faite (paquet indisponible dans l'environnement de test), l'outil de mesure la prévoit (`--tesseract`). Ces chiffres viennent de cartes synthétiques : ils seront à confirmer sur de vraies photos.
+
 ## [0.1.12] - 2026-12-03
 
 Carte grise.

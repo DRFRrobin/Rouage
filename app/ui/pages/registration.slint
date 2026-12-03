@@ -62,6 +62,9 @@ export component RegistrationPage inherits VerticalLayout {
     callback save();
     callback apply-to-vehicle();
     callback request-delete();
+    callback read-scan();
+    // 0 au repos, 1 téléchargement du moteur, 2 lecture en cours.
+    in property <int> ocr-state;
 
     property <float> zoom: 1;
 
@@ -96,6 +99,15 @@ export component RegistrationPage inherits VerticalLayout {
             danger: true;
             clicked => {
                 root.request-delete();
+            }
+        }
+        if root.view.has-image: Button {
+            y: (parent.height - self.height) / 2;
+            text: root.ocr-state == 1 ? @tr("Téléchargement…") : root.ocr-state == 2 ? @tr("Lecture…") : @tr("Lire le scan");
+            icon: Icons.scan;
+            enabled: root.ocr-state == 0;
+            clicked => {
+                root.read-scan();
             }
         }
         Button {

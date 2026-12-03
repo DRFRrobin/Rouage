@@ -1398,3 +1398,33 @@ msgstr "Remove scan"
 
 msgid "Ce document ne peut pas être affiché ici : ouvrez-le avec l'application par défaut pour le consulter."
 msgstr "This document cannot be shown here: open it with the default application to view it."
+
+msgid "Joignez d'abord une photo ou un scan en image (JPEG, PNG ou WebP) de la carte grise : un PDF ne peut pas être lu automatiquement."
+msgstr "First attach a photo or image scan (JPEG, PNG or WebP) of the registration certificate: a PDF cannot be read automatically."
+
+msgid "Rubriques lues : {}, dont {} à vérifier. Contrôlez-les face au scan, puis enregistrez."
+msgstr "Fields read: {}, {} of them to check. Compare them with the scan, then save."
+
+msgid "Lecture impossible : {}"
+msgstr "Reading failed: {}"
+
+msgid "Aucune rubrique reconnue : essayez une photo plus nette, à plat, bien éclairée et sans reflet."
+msgstr "No field recognised: try a sharper photo, taken flat, well lit and without glare."
+
+msgid "Téléchargement du moteur de lecture impossible : {}"
+msgstr "Could not download the reading engine: {}"
+
+msgid "Lire la carte grise automatiquement ?"
+msgstr "Read the registration certificate automatically?"
+
+msgid "La lecture se fait sur cet ordinateur : le scan n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite chaque rubrique avant d'enregistrer."
+msgstr "Reading happens on this computer: the scan is not sent anywhere. It needs the text recognition engine (12 MB), downloaded only once. You will then check each field before saving."
+
+msgid "Télécharger et lire"
+msgstr "Download and read"
+
+msgid "Lecture…"
+msgstr "Reading…"
+
+msgid "Lire le scan"
+msgstr "Read scan"

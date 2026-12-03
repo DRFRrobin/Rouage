@@ -157,6 +157,11 @@ export component AppWindow inherits Window {
     callback save-registration();
     callback apply-registration();
     callback delete-registration();
+    // Lecture automatique : 0 au repos, 1 téléchargement du moteur, 2 lecture.
+    in-out property <int> ocr-state: 0;
+    in-out property <bool> ocr-offer: false;
+    callback read-registration-scan();
+    callback download-ocr-and-read();
 
     // --- Alertes
     in property <[AlertRow]> alerts;
@@ -274,11 +279,16 @@ export component AppWindow inherits Window {
         if status-code == 43 { return @tr("Scan de la carte grise joint : {}", status-a); }
         if status-code == 44 { return @tr("Carte grise supprimée."); }
         if status-code == 45 { return @tr("Carte grise enregistrée. Rubriques à vérifier : {}.", status-a); }
+        if status-code == 46 { return @tr("Joignez d'abord une photo ou un scan en image (JPEG, PNG ou WebP) de la carte grise : un PDF ne peut pas être lu automatiquement."); }
+        if status-code == 47 { return @tr("Rubriques lues : {}, dont {} à vérifier. Contrôlez-les face au scan, puis enregistrez.", status-a, status-b); }
+        if status-code == 48 { return @tr("Lecture impossible : {}", status-a); }
+        if status-code == 49 { return @tr("Aucune rubrique reconnue : essayez une photo plus nette, à plat, bien éclairée et sans reflet."); }
+        if status-code == 50 { return @tr("Téléchargement du moteur de lecture impossible : {}", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -1092,6 +1102,10 @@ export component AppWindow inherits Window {
                         vertical-stretch: 1;
                         view: root.registration;
                         sections: root.registration-sections;
+                        ocr-state: root.ocr-state;
+                        read-scan => {
+                            root.read-registration-scan();
+                        }
                         attach-scan => {
                             root.attach-registration-scan();
                         }
@@ -1251,6 +1265,19 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-inspection();
+        }
+    }
+    if root.ocr-offer: ConfirmDialog {
+        title: @tr("Lire la carte grise automatiquement ?");
+        message: @tr("La lecture se fait sur cet ordinateur : le scan n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite chaque rubrique avant d'enregistrer.");
+        confirm-text: @tr("Télécharger et lire");
+        confirm-icon: Icons.download;
+        safe: true;
+        close => {
+            root.ocr-offer = false;
+        }
+        confirmed => {
+            root.download-ocr-and-read();
         }
     }
     if root.confirm == 5: ConfirmDialog {

@@ -8,6 +8,7 @@ mod controller;
 mod files;
 mod i18n;
 mod notify;
+mod ocr;
 mod settings;
 mod update;
 
