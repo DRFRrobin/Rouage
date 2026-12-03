@@ -84,10 +84,22 @@ export global Tab {
     out property <int> alerts: 2;
     out property <int> odometer: 3;
     out property <int> photos: 4;
-    out property <int> details: 5;
+    out property <int> registration: 5;
+    out property <int> details: 6;
 }
 
 export global Labels {
+    // Groupes et rubriques de la carte grise, même ordre que rouage_core::registration::FIELDS.
+    out property <[string]> reg-sections: [@tr("Immatriculation"), @tr("Titulaire"), @tr("Véhicule"), @tr("Catégorie et carrosserie"), @tr("Moteur et environnement"), @tr("Masses et places"), @tr("Bruit, taxes et mentions")];
+    out property <[string]> reg-fields: [
+        @tr("Numéro d'immatriculation"), @tr("Date de 1re immatriculation"), @tr("Date du certificat"), @tr("Durée de validité"), @tr("Prochain contrôle technique"),
+        @tr("Titulaire"), @tr("Propriétaire du véhicule"),
+        @tr("Marque"), @tr("Dénomination commerciale"), @tr("Type, variante, version"), @tr("Code national (CNIT)"), @tr("Numéro d'identification (VIN)"), @tr("Numéro de réception"),
+        @tr("Catégorie (CE)"), @tr("Genre national"), @tr("Carrosserie (CE)"), @tr("Carrosserie (nationale)"),
+        @tr("Cylindrée (cm³)"), @tr("Puissance nette (kW)"), @tr("Énergie"), @tr("Puissance administrative (CV)"), @tr("Rapport puissance/masse"), @tr("CO₂ (g/km)"), @tr("Classe environnementale"),
+        @tr("Masse en charge maximale (kg)"), @tr("PTAC national (kg)"), @tr("PTRA (kg)"), @tr("Masse en service (kg)"), @tr("Poids à vide national (kg)"), @tr("Places assises"), @tr("Places debout"),
+        @tr("Niveau sonore à l'arrêt (dB)"), @tr("Régime moteur (min⁻¹)"), @tr("Taxe totale (€)"), @tr("Mentions spécifiques"),
+    ];
     // Même ordre que VehicleKind::ALL.
     out property <[string]> kinds: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
     // Index 0 : non précisée, puis Energy::ALL.
@@ -186,7 +198,7 @@ export struct InspectionDue {
     date: string,
     status: int, // 0 à jour, 1 bientôt, 2 dépassé
     days: int, // jours restants (négatif si dépassé)
-    source: int, // 0 procès-verbal, 1 dernier contrôle, 2 contre-visite, 3 mise en circulation
+    source: int, // 0 procès-verbal, 1 dernier contrôle, 2 contre-visite, 3 mise en circulation, 4 carte grise (X.1)
 }
 
 // Ligne de l'onglet Alertes (et du tableau de bord) : une règle et son état.
@@ -219,4 +231,31 @@ export struct RuleForm {
     warn-days: string,
     warn-km: string,
     active: bool,
+}
+
+// Rubrique de la carte grise ; `index` renvoie à Labels.reg-fields (même ordre que FIELDS en Rust).
+export struct RegField {
+    index: int,
+    code: string,
+    value: string,
+    invalid: bool,
+    // Confiance de la lecture automatique en %, -1 si saisie à la main.
+    confidence: int,
+}
+
+export struct RegSection {
+    index: int,
+    fields: [RegField],
+}
+
+export struct RegistrationView {
+    exists: bool,
+    scan-id: int,
+    scan-name: string,
+    has-image: bool,
+    scan-image: image,
+    // Date de la dernière vérification, vide si jamais enregistrée.
+    validated: string,
+    dirty: bool,
+    invalid-count: int,
 }

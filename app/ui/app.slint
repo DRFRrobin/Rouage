@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -18,6 +18,7 @@ import { AddressBookPage } from "pages/address-book.slint";
 import { InspectionEditor, InspectionsPage } from "pages/inspections.slint";
 import { AlertsPage, RuleDialog } from "pages/alerts.slint";
 import { DashboardPage } from "pages/dashboard.slint";
+import { RegistrationPage } from "pages/registration.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -147,6 +148,16 @@ export component AppWindow inherits Window {
     callback attach-report();
     callback detach-report();
 
+    // --- Carte grise
+    in property <RegistrationView> registration;
+    in property <[RegSection]> registration-sections;
+    callback attach-registration-scan();
+    callback detach-registration-scan();
+    callback registration-field-edited(string, string);
+    callback save-registration();
+    callback apply-registration();
+    callback delete-registration();
+
     // --- Alertes
     in property <[AlertRow]> alerts;
     in-out property <RuleForm> rule-form: { id: -1 };
@@ -257,6 +268,12 @@ export component AppWindow inherits Window {
         if status-code == 37 { return @tr("Règle d'alerte enregistrée."); }
         if status-code == 38 { return @tr("Règle d'alerte supprimée."); }
         if status-code == 39 { return @tr("Règles conseillées ajoutées : {}.", status-a); }
+        if status-code == 40 { return @tr("Carte grise enregistrée."); }
+        if status-code == 41 { return @tr("Fiche du véhicule mise à jour depuis la carte grise : {} champ(s).", status-a); }
+        if status-code == 42 { return @tr("La fiche du véhicule correspond déjà à la carte grise."); }
+        if status-code == 43 { return @tr("Scan de la carte grise joint : {}", status-a); }
+        if status-code == 44 { return @tr("Carte grise supprimée."); }
+        if status-code == 45 { return @tr("Carte grise enregistrée. Rubriques à vérifier : {}.", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -267,7 +284,7 @@ export component AppWindow inherits Window {
     // --- État de l'interface
     // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord.
     in-out property <int> section: 0;
-    property <int> page: 0;
+    in-out property <int> page: 0;
     property <int> odometer-focus;
     // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien,
     // 3 suppression d'un contact.
@@ -481,8 +498,16 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Fiche");
+                title: @tr("Carte grise");
                 shortcut: @keys(Control + "6");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.registration);
+                }
+            }
+            MenuItem {
+                title: @tr("Fiche");
+                shortcut: @keys(Control + "7");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.details);
@@ -967,6 +992,7 @@ export component AppWindow inherits Window {
                                     { label: @tr("Alertes"), icon: Icons.alert },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
+                                    { label: @tr("Carte grise"), icon: Icons.scan },
                                     { label: @tr("Fiche"), icon: Icons.id-card },
                                 ];
                             }
@@ -1060,6 +1086,35 @@ export component AppWindow inherits Window {
                         }
                         export-attachment(id) => {
                             root.export-attachment(id);
+                        }
+                    }
+                    if root.page == Tab.registration: RegistrationPage {
+                        vertical-stretch: 1;
+                        view: root.registration;
+                        sections: root.registration-sections;
+                        attach-scan => {
+                            root.attach-registration-scan();
+                        }
+                        detach-scan => {
+                            root.detach-registration-scan();
+                        }
+                        open-attachment(id) => {
+                            root.open-attachment(id);
+                        }
+                        export-attachment(id) => {
+                            root.export-attachment(id);
+                        }
+                        field-edited(code, value) => {
+                            root.registration-field-edited(code, value);
+                        }
+                        save => {
+                            root.save-registration();
+                        }
+                        apply-to-vehicle => {
+                            root.apply-registration();
+                        }
+                        request-delete => {
+                            root.confirm = 5;
                         }
                     }
                     if root.page == Tab.details: VehicleFormPage {
@@ -1196,6 +1251,18 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-inspection();
+        }
+    }
+    if root.confirm == 5: ConfirmDialog {
+        title: @tr("Supprimer la carte grise ?");
+        message: @tr("Les rubriques saisies et le scan joint seront effacés du fichier. La fiche du véhicule n'est pas modifiée. Cette action est définitive.");
+        confirm-text: @tr("Supprimer");
+        close => {
+            root.confirm = 0;
+        }
+        confirmed => {
+            root.confirm = 0;
+            root.delete-registration();
         }
     }
     if root.confirm == 3: ConfirmDialog {

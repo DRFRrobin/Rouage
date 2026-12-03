@@ -1,0 +1,322 @@
+// Carte grise : le scan d'origine à gauche, les rubriques à droite pour les vérifier côte à côte.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, RegField, RegSection, RegistrationView } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, EmptyState, Icon, IconButton, Icons, TextField } from "../widgets.slint";
+
+// Une rubrique : code officiel, libellé, saisie, et indice de lecture automatique s'il y en a un.
+component RegFieldEditor inherits VerticalLayout {
+    in property <RegField> field;
+    callback edited(string, string);
+    spacing: 5px;
+    HorizontalLayout {
+        spacing: 6px;
+        Rectangle {
+            width: code.preferred-width + 10px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            background: Theme.steel-soft;
+            code := Text {
+                text: root.field.code;
+                color: Theme.steel;
+                font-size: Theme.text-xs;
+                font-weight: Theme.weight-semibold;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: Labels.reg-fields[root.field.index];
+            color: Theme.ink-muted;
+            font-size: Theme.text-sm;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.field.confidence >= 0 && root.field.confidence < 80: Text {
+            text: @tr("à vérifier");
+            color: Theme.warning;
+            font-size: Theme.text-xs;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+    }
+    TextField {
+        text: root.field.value;
+        error: root.field.invalid;
+        edited(t) => {
+            root.edited(root.field.code, t);
+        }
+    }
+}
+
+export component RegistrationPage inherits VerticalLayout {
+    in property <RegistrationView> view;
+    in property <[RegSection]> sections;
+    callback attach-scan();
+    callback detach-scan();
+    callback open-attachment(int);
+    callback export-attachment(int);
+    callback field-edited(string /* code */, string /* valeur */);
+    callback save();
+    callback apply-to-vehicle();
+    callback request-delete();
+
+    property <float> zoom: 1;
+
+    padding: 24px;
+    spacing: 14px;
+
+    // En-tête : état de la saisie et actions.
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.view.dirty ? @tr("Modifications non enregistrées")
+                    : root.view.validated != "" ? @tr("Vérifiée le {}", root.view.validated)
+                    : @tr("Recopiez les rubriques de la carte grise, ou joignez-en le scan pour les avoir sous les yeux.");
+                color: root.view.dirty ? Theme.warning : Theme.ink-muted;
+                font-weight: root.view.dirty ? Theme.weight-medium : Theme.weight-regular;
+                wrap: word-wrap;
+            }
+            if root.view.invalid-count > 0: Text {
+                text: @tr("{} rubrique(s) au format inattendu, en rouge.", root.view.invalid-count);
+                color: Theme.danger;
+                font-size: Theme.text-sm;
+            }
+        }
+        if root.view.exists: IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: Icons.trash;
+            label: @tr("Supprimer la carte grise");
+            danger: true;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Reporter sur la fiche");
+            icon: Icons.id-card;
+            enabled: root.view.exists || root.view.dirty;
+            clicked => {
+                root.apply-to-vehicle();
+            }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.view.dirty;
+            clicked => {
+                root.save();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+
+        // Scan d'origine
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 320px;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+
+            if root.view.scan-id == 0: Rectangle {
+                background: drop-area.has-hover ? Theme.hover : transparent;
+                drop-area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.attach-scan();
+                    }
+                }
+                EmptyState {
+                    icon: Icons.scan;
+                    title: @tr("Aucun scan");
+                    text: @tr("Joignez une photo ou un PDF de la carte grise, ou glissez-le sur la fenêtre. L'original est conservé dans le fichier.");
+                    Button {
+                        text: @tr("Joindre le scan…");
+                        icon: Icons.paperclip;
+                        kind: ButtonKind.primary;
+                        clicked => {
+                            root.attach-scan();
+                        }
+                    }
+                }
+            }
+
+            if root.view.scan-id != 0: VerticalLayout {
+                // Barre d'outils du scan
+                Rectangle {
+                    height: 44px;
+                    background: Theme.surface-alt;
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 8px;
+                        spacing: 4px;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            source: root.view.has-image ? Icons.image : Icons.file-text;
+                            size: 15px;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.view.scan-name;
+                            color: Theme.ink;
+                            font-size: Theme.text-sm;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if root.view.has-image: IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.zoom-out;
+                            label: @tr("Réduire");
+                            enabled: root.zoom > 1;
+                            clicked => {
+                                root.zoom = max(1, root.zoom - 0.5);
+                            }
+                        }
+                        if root.view.has-image: Text {
+                            width: 44px;
+                            text: round(root.zoom * 100) + " %";
+                            color: Theme.ink-muted;
+                            font-size: Theme.text-sm;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        if root.view.has-image: IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.zoom-in;
+                            label: @tr("Agrandir");
+                            enabled: root.zoom < 4;
+                            clicked => {
+                                root.zoom = min(4, root.zoom + 0.5);
+                            }
+                        }
+                        IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.external;
+                            label: @tr("Ouvrir avec l'application par défaut");
+                            clicked => {
+                                root.open-attachment(root.view.scan-id);
+                            }
+                        }
+                        IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.download;
+                            label: @tr("Exporter l'original…");
+                            clicked => {
+                                root.export-attachment(root.view.scan-id);
+                            }
+                        }
+                        IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.refresh;
+                            label: @tr("Remplacer le scan…");
+                            clicked => {
+                                root.attach-scan();
+                            }
+                        }
+                        IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.close;
+                            label: @tr("Retirer le scan");
+                            danger: true;
+                            clicked => {
+                                root.detach-scan();
+                            }
+                        }
+                    }
+                }
+
+                if root.view.has-image: viewer := Flickable {
+                    vertical-stretch: 1;
+                    property <float> ratio: root.view.scan-image.height / max(1, root.view.scan-image.width);
+                    property <length> fit-width: min(self.width - 24px, (self.height - 24px) / max(0.01, self.ratio));
+                    content-width: max(self.width, self.fit-width * root.zoom + 24px);
+                    content-height: max(self.height, self.fit-width * root.zoom * self.ratio + 24px);
+                    Image {
+                        x: max(12px, (viewer.content-width - self.width) / 2);
+                        y: max(12px, (viewer.content-height - self.height) / 2);
+                        width: viewer.fit-width * root.zoom;
+                        height: self.width * viewer.ratio;
+                        source: root.view.scan-image;
+                        image-fit: contain;
+                    }
+                }
+
+                if !root.view.has-image: EmptyState {
+                    vertical-stretch: 1;
+                    icon: Icons.file-text;
+                    title: root.view.scan-name;
+                    text: @tr("Ce document ne peut pas être affiché ici : ouvrez-le avec l'application par défaut pour le consulter.");
+                    Button {
+                        text: @tr("Ouvrir");
+                        icon: Icons.external;
+                        clicked => {
+                            root.open-attachment(root.view.scan-id);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Rubriques
+        ScrollView {
+            horizontal-stretch: 1;
+            min-width: 380px;
+            VerticalLayout {
+                spacing: 14px;
+                padding-right: 12px;
+                for s in root.sections: Rectangle {
+                    background: Theme.surface;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        Text {
+                            text: Labels.reg-sections[s.index];
+                            color: Theme.ink;
+                            font-size: Theme.text-md;
+                            font-weight: Theme.weight-semibold;
+                        }
+                        grid := Rectangle {
+                            property <int> cols: self.width > 440px ? 2 : 1;
+                            property <length> gap: 14px;
+                            property <length> row-step: 66px;
+                            height: ceil(s.fields.length / self.cols) * self.row-step - 12px;
+                            for f[i] in s.fields: RegFieldEditor {
+                                x: mod(i, grid.cols) * (self.width + grid.gap);
+                                y: floor(i / grid.cols) * grid.row-step;
+                                width: (grid.width - (grid.cols - 1) * grid.gap) / grid.cols;
+                                height: grid.row-step - 12px;
+                                field: f;
+                                edited(code, value) => {
+                                    root.field-edited(code, value);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

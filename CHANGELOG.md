@@ -7,6 +7,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.12] - 2026-12-03
+
+Carte grise.
+
+### Ajouté
+
+- Onglet **Carte grise** (Ctrl+6 ; la fiche passe à Ctrl+7) : les 35 rubriques du certificat d'immatriculation (A à Z), regroupées par thème, à côté du scan d'origine. Le scan (photo ou PDF) est joint par bouton ou par glisser-déposer sur l'onglet, conservé intact dans le fichier, et s'affiche avec un zoom jusqu'à 400 % pour vérifier chaque rubrique.
+- Contrôle des formats : immatriculation (SIV ou ancienne FNI), VIN, dates et nombres ; les rubriques au format inattendu sont signalées en rouge.
+- **Reporter sur la fiche** : immatriculation, marque, modèle, VIN, 1re immatriculation, énergie (P.3) et type de véhicule (J.1) sont recopiés dans la fiche du véhicule.
+- Sans contrôle technique saisi, la date X.1 de la carte grise sert d'échéance du prochain contrôle.
+
 ## [0.1.11] - 2026-12-03
 
 Notifications.

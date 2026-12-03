@@ -10,6 +10,7 @@ mod maintenance;
 mod odometer;
 mod photos;
 mod providers;
+mod registration;
 mod reminders;
 mod vehicles;
 

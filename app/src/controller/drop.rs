@@ -7,6 +7,7 @@
 //! Destination selon l'écran affiché :
 //! - un fichier Rouage (`.rge`, `.rouage`) est ouvert ;
 //! - pendant la saisie d'un entretien, le document devient sa facture ;
+//! - sur l'onglet Carte grise, le document devient le scan de la carte ;
 //! - sur la page d'un véhicule, les images vont dans ses photos, un PDF ouvre un nouvel entretien
 //!   avec ce PDF pour facture.
 
@@ -19,11 +20,11 @@ use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 
-use super::inspections;
 use super::{
     Ctx, Editor, Msg, Notice, Outcome, State, add_photo_files, attach_invoice_file, open_path,
     start_new_maintenance,
 };
+use super::{inspections, registration};
 use crate::files;
 use crate::settings::{EXTENSION, OLD_EXTENSION};
 use crate::{AppWindow, Tab};
@@ -120,6 +121,16 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
         attach_invoice_file(st, ui, first)?;
         return Ok(Some(Notice::new(
             Msg::InvoiceAttached,
+            files::file_name(first),
+        )));
+    }
+    if ui.get_page() == ui.global::<Tab>().get_registration() {
+        if kind_of(first) == Kind::Other {
+            return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
+        }
+        registration::attach_scan_file(st, ui, first)?;
+        return Ok(Some(Notice::new(
+            Msg::ScanAttached,
             files::file_name(first),
         )));
     }
