@@ -858,3 +858,156 @@ msgstr "Continue anyway"
 
 msgid "Restaurer la dernière copie"
 msgstr "Restore the latest backup"
+
+msgid "1re mise en circulation (rubrique B)"
+msgstr "First registration (field B)"
+
+msgid "Ajouter un contrôle"
+msgstr "Add an inspection"
+
+msgid "Aucun contrôle technique enregistré"
+msgstr "No roadworthiness test recorded"
+
+msgid "C'est aujourd'hui le dernier jour."
+msgstr "Today is the last day."
+
+msgid "CENTRE ET DÉFAUTS"
+msgstr "CENTRE AND DEFECTS"
+
+msgid "Centre de contrôle"
+msgstr "Test centre"
+
+msgid "Contre-visite avant le {}"
+msgstr "Re-test before {}"
+
+msgid "Contrôle du {}"
+msgstr "Inspection of {}"
+
+msgid "Contrôle technique enregistré."
+msgstr "Roadworthiness test saved."
+
+msgid "Contrôle technique supprimé."
+msgstr "Roadworthiness test deleted."
+
+msgid "Contrôle"
+msgstr "Inspection"
+
+msgid "Contrôles techniques"
+msgstr "Roadworthiness tests"
+
+msgid "Dans {} jour(s) · 2 mois après le contrôle défavorable."
+msgstr "In {} day(s) · 2 months after the failed test."
+
+msgid "Dans {} jour(s) · calculée depuis le dernier contrôle favorable."
+msgstr "In {} day(s) · computed from the last passed test."
+
+msgid "Dans {} jour(s) · date inscrite sur le procès-verbal."
+msgstr "In {} day(s) · date written on the report."
+
+msgid "Dans {} jour(s) · premier contrôle, calculé depuis la mise en circulation."
+msgstr "In {} day(s) · first test, computed from the first registration."
+
+msgid "Défaillances relevées"
+msgstr "Defects found"
+
+msgid "Défauts et échéance"
+msgstr "Defects and due date"
+
+msgid "Défavorable : contre-visite"
+msgstr "Failed: re-test needed"
+
+msgid "Défavorable : défaillance critique"
+msgstr "Failed: critical defect"
+
+msgid "Dépassé depuis {} jour(s)."
+msgstr "Overdue by {} day(s)."
+
+msgid "Déposez le procès-verbal du contrôle"
+msgstr "Drop the test report"
+
+msgid "Ex. : Autosur Évreux"
+msgstr "E.g. Autosur Évreux"
+
+msgid "Favorable"
+msgstr "Passed"
+
+msgid "Joindre le procès-verbal…"
+msgstr "Attach the report…"
+
+msgid "Joindre un document…"
+msgstr "Attach a document…"
+
+msgid "Le contrôle du {}, son procès-verbal et son relevé kilométrique seront effacés. Cette action est définitive."
+msgstr "The test of {}, its report and its odometer reading will be erased. This cannot be undone."
+
+msgid "Notez chaque contrôle : date, compteur, centre, résultat, défauts et procès-verbal. Rouage en déduit la prochaine échéance."
+msgstr "Record each test: date, odometer, centre, result, defects and report. Rouage works out the next due date."
+
+msgid "Nouveau contrôle technique"
+msgstr "New roadworthiness test"
+
+msgid "Nouveau contrôle"
+msgstr "New test"
+
+msgid "Ouvrir la fiche"
+msgstr "Open the details"
+
+msgid "Ouvrir le procès-verbal"
+msgstr "Open the report"
+
+msgid "PRIX"
+msgstr "PRICE"
+
+msgid "PV"
+msgstr "REPORT"
+
+msgid "Pas de contrôle technique périodique pour ce type de véhicule"
+msgstr "No periodic roadworthiness test for this type of vehicle"
+
+msgid "Prix (€)"
+msgstr "Price (€)"
+
+msgid "Prochain contrôle technique avant le {}"
+msgstr "Next roadworthiness test before {}"
+
+msgid "Prochain contrôle technique inconnu"
+msgstr "Next roadworthiness test unknown"
+
+msgid "Prochaine échéance inscrite"
+msgstr "Due date on the report"
+
+msgid "Procès-verbal"
+msgstr "Test report"
+
+msgid "Remorques légères et autres véhicules : rien à prévoir."
+msgstr "Light trailers and other vehicles: nothing to plan."
+
+msgid "Retirer le document"
+msgstr "Remove the document"
+
+msgid "Retirer le procès-verbal"
+msgstr "Remove the report"
+
+msgid "Retour"
+msgstr "Back"
+
+msgid "RÉSULTAT"
+msgstr "RESULT"
+
+msgid "Résultat"
+msgstr "Result"
+
+msgid "Saisissez le dernier contrôle, ou la date de 1re mise en circulation dans la fiche du véhicule."
+msgstr "Enter the last test, or the first registration date in the vehicle details."
+
+msgid "Sert à calculer le premier contrôle technique."
+msgstr "Used to work out the first roadworthiness test."
+
+msgid "Supprimer ce contrôle technique ?"
+msgstr "Delete this roadworthiness test?"
+
+msgid "Une défaillance par ligne, telle qu'inscrite sur le procès-verbal."
+msgstr "One defect per line, as written on the report."
+
+msgid "Vide : calculée par Rouage (2 ans pour une voiture, 3 ans pour une moto, 2 mois pour une contre-visite)."
+msgstr "Empty: computed by Rouage (2 years for a car, 3 for a motorbike, 2 months for a re-test)."

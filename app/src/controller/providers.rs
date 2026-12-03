@@ -5,7 +5,7 @@ use rouage_core::provider::is_plausible_email;
 use rouage_core::{Provider, ProviderKind};
 use slint::{ModelRc, SharedString, VecModel};
 
-use super::{Ctx, Msg, State, done};
+use super::{Ctx, Editor, Msg, State, done};
 use crate::{AppWindow, ProviderForm, ProviderRow};
 
 pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
@@ -14,7 +14,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_show_address_book(move || {
         c.run(|st, ui| {
-            ui.set_maintenance_editing(false);
+            ui.set_editor(Editor::NONE);
             ui.set_section(1);
             refresh(st, ui);
             Ok(None)

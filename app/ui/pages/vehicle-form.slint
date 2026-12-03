@@ -122,6 +122,19 @@ export component VehicleFormPage inherits VerticalLayout {
                             }
                         }
                     }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("1re mise en circulation (rubrique B)");
+                            hint: @tr("Sert à calculer le premier contrôle technique.");
+                            TextField {
+                                text <=> root.form.first-registration;
+                                placeholder: @tr("JJ/MM/AAAA");
+                                icon: Icons.calendar;
+                            }
+                        }
+                        Rectangle { }
+                    }
                 }
 
                 Section {

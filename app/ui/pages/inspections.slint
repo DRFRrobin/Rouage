@@ -1,0 +1,441 @@
+// Contrôles techniques : prochaine échéance, historique et saisie.
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { InspectionDue, InspectionForm, InspectionRow, Labels } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { ActionBar } from "vehicle-form.slint";
+import { DocumentSlot, EditorHeader } from "document-slot.slint";
+
+// Carte de la prochaine échéance, réutilisée par le tableau de bord.
+export component DueCard inherits Rectangle {
+    in property <InspectionDue> due;
+    callback edit-vehicle();
+
+    property <color> tone: root.due.status == 2 ? Theme.danger : root.due.status == 1 ? Theme.warning : Theme.success;
+    property <color> tone-soft: root.due.status == 2 ? Theme.danger-soft : root.due.status == 1 ? Theme.warning-soft : Theme.success-soft;
+
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.due.known ? root.tone : Theme.line;
+    HorizontalLayout {
+        padding: 18px;
+        spacing: 16px;
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            background: root.due.known ? root.tone-soft : Theme.chrome;
+            Icon {
+                source: root.due.known && root.due.status == 0 ? Icons.check-circle : Icons.alert;
+                size: 22px;
+                color: root.due.known ? root.tone : Theme.ink-faint;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: !root.due.applicable ? @tr("Pas de contrôle technique périodique pour ce type de véhicule")
+                    : !root.due.known ? @tr("Prochain contrôle technique inconnu")
+                    : root.due.source == 2 ? @tr("Contre-visite avant le {}", root.due.date)
+                    : @tr("Prochain contrôle technique avant le {}", root.due.date);
+                color: Theme.ink;
+                font-size: Theme.text-lg;
+                font-weight: Theme.weight-semibold;
+                wrap: word-wrap;
+            }
+            Text {
+                text: !root.due.applicable ? @tr("Remorques légères et autres véhicules : rien à prévoir.")
+                    : !root.due.known ? @tr("Saisissez le dernier contrôle, ou la date de 1re mise en circulation dans la fiche du véhicule.")
+                    : root.due.days < 0 ? @tr("Dépassé depuis {} jour(s).", -root.due.days)
+                    : root.due.days == 0 ? @tr("C'est aujourd'hui le dernier jour.")
+                    : root.due.source == 0 ? @tr("Dans {} jour(s) · date inscrite sur le procès-verbal.", root.due.days)
+                    : root.due.source == 1 ? @tr("Dans {} jour(s) · calculée depuis le dernier contrôle favorable.", root.due.days)
+                    : root.due.source == 2 ? @tr("Dans {} jour(s) · 2 mois après le contrôle défavorable.", root.due.days)
+                    : @tr("Dans {} jour(s) · premier contrôle, calculé depuis la mise en circulation.", root.due.days);
+                color: Theme.ink-muted;
+                wrap: word-wrap;
+            }
+        }
+        if root.due.applicable && !root.due.known: Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Ouvrir la fiche");
+            icon: Icons.id-card;
+            clicked => {
+                root.edit-vehicle();
+            }
+        }
+    }
+}
+
+export component InspectionsPage inherits VerticalLayout {
+    in property <[InspectionRow]> rows;
+    in property <InspectionDue> due;
+    callback new-inspection();
+    callback edit(int);
+    callback open-attachment(int);
+    callback edit-vehicle();
+
+    property <length> col-date: 104px;
+    property <length> col-km: 110px;
+    property <length> col-result: 230px;
+    property <length> col-amount: 100px;
+    property <length> col-doc: 64px;
+
+    padding: 24px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        DueCard {
+            horizontal-stretch: 1;
+            due: root.due;
+            edit-vehicle => {
+                root.edit-vehicle();
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Nouveau contrôle");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-inspection();
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if root.rows.length == 0: EmptyState {
+            icon: Icons.check-circle;
+            title: @tr("Aucun contrôle technique enregistré");
+            text: @tr("Notez chaque contrôle : date, compteur, centre, résultat, défauts et procès-verbal. Rouage en déduit la prochaine échéance.");
+            Button {
+                text: @tr("Ajouter un contrôle");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-inspection();
+                }
+            }
+        }
+
+        if root.rows.length > 0: VerticalLayout {
+            Rectangle {
+                height: 36px;
+                background: Theme.chrome;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    ColumnHeader {
+                        width: root.col-date;
+                        text: @tr("DATE");
+                    }
+                    ColumnHeader {
+                        width: root.col-km;
+                        text: @tr("COMPTEUR");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-result;
+                        text: @tr("RÉSULTAT");
+                    }
+                    ColumnHeader {
+                        horizontal-stretch: 1;
+                        text: @tr("CENTRE ET DÉFAUTS");
+                    }
+                    ColumnHeader {
+                        width: root.col-amount;
+                        text: @tr("PRIX");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-doc;
+                        text: @tr("PV");
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+            ListView {
+                vertical-stretch: 1;
+                for r in root.rows: Rectangle {
+                    height: 56px;
+                    background: area.has-hover ? Theme.hover : transparent;
+                    area := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.edit(r.id);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        Text {
+                            width: root.col-date;
+                            text: r.date;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-medium;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-km;
+                            text: r.km == "" ? "—" : r.km;
+                            color: Theme.ink-muted;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            width: root.col-result;
+                            alignment: start;
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: Labels.inspection-results[r.result];
+                                kind: r.result == 0 ? BadgeKind.success : r.result == 1 ? BadgeKind.warning : BadgeKind.danger;
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: r.center == "" ? "—" : r.center;
+                                color: Theme.ink;
+                                overflow: elide;
+                            }
+                            if r.defects != "": Text {
+                                text: r.defects;
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-sm;
+                                overflow: elide;
+                            }
+                        }
+                        Text {
+                            width: root.col-amount;
+                            text: r.price == "" ? "—" : r.price;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            width: root.col-doc;
+                            alignment: center;
+                            if r.report-id != 0: IconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon: Icons.paperclip;
+                                label: @tr("Ouvrir le procès-verbal");
+                                active: true;
+                                clicked => {
+                                    root.open-attachment(r.report-id);
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component InspectionEditor inherits VerticalLayout {
+    in-out property <InspectionForm> form;
+    in property <string> unit: "km";
+    in property <[string]> center-names;
+    callback save();
+    callback cancel();
+    callback request-delete();
+    callback attach-report();
+    callback detach-report();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    property <bool> is-new: root.form.id == 0;
+
+    EditorHeader {
+        section: @tr("Contrôles techniques");
+        title: root.is-new ? @tr("Nouveau contrôle technique") : @tr("Contrôle du {}", root.form.date);
+        back => {
+            root.cancel();
+        }
+    }
+
+    FocusScope {
+        vertical-stretch: 1;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+        sv := ScrollView {
+            HorizontalLayout {
+                padding: 24px;
+                alignment: start;
+                VerticalLayout {
+                    spacing: 16px;
+                    width: min(900px, sv.visible-width - 48px);
+                    horizontal-stretch: 1;
+
+                    Section {
+                        title: @tr("Contrôle");
+                        HorizontalLayout {
+                            spacing: 16px;
+                            FormField {
+                                label: @tr("Date");
+                                required: true;
+                                date-field := TextField {
+                                    text <=> root.form.date;
+                                    placeholder: @tr("JJ/MM/AAAA");
+                                    icon: Icons.calendar;
+                                }
+                            }
+                            FormField {
+                                label: @tr("Compteur ({})", root.unit);
+                                TextField {
+                                    text <=> root.form.km;
+                                    placeholder: "0";
+                                    alignment: right;
+                                    icon: Icons.gauge;
+                                }
+                            }
+                            FormField {
+                                label: @tr("Prix (€)");
+                                TextField {
+                                    text <=> root.form.price;
+                                    placeholder: "0,00";
+                                    alignment: right;
+                                    icon: Icons.euro;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 16px;
+                            FormField {
+                                horizontal-stretch: 1;
+                                label: @tr("Centre de contrôle");
+                                ComboField {
+                                    text <=> root.form.center;
+                                    placeholder: @tr("Ex. : Autosur Évreux");
+                                    suggestions: root.center-names;
+                                    list-label: @tr("Choisir dans le carnet d'adresses");
+                                }
+                            }
+                            FormField {
+                                horizontal-stretch: 1;
+                                label: @tr("Résultat");
+                                Select {
+                                    model: Labels.inspection-results;
+                                    current-index <=> root.form.result;
+                                }
+                            }
+                        }
+                    }
+
+                    Section {
+                        title: @tr("Défauts et échéance");
+                        FormField {
+                            label: @tr("Défaillances relevées");
+                            TextArea {
+                                text <=> root.form.defects;
+                                placeholder: @tr("Une défaillance par ligne, telle qu'inscrite sur le procès-verbal.");
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 16px;
+                            FormField {
+                                horizontal-stretch: 1;
+                                label: @tr("Prochaine échéance inscrite");
+                                hint: @tr("Vide : calculée par Rouage (2 ans pour une voiture, 3 ans pour une moto, 2 mois pour une contre-visite).");
+                                TextField {
+                                    text <=> root.form.next-due;
+                                    placeholder: @tr("JJ/MM/AAAA");
+                                    icon: Icons.calendar;
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+                        }
+                    }
+
+                    Section {
+                        title: @tr("Procès-verbal");
+                        subtitle: @tr("PDF ou photo ; vous pouvez aussi glisser le fichier sur la fenêtre.");
+                        DocumentSlot {
+                            attachment-id: root.form.report-id;
+                            file-name: root.form.report-name;
+                            add-text: @tr("Joindre le procès-verbal…");
+                            remove-label: @tr("Retirer le procès-verbal");
+                            attach => {
+                                root.attach-report();
+                            }
+                            detach => {
+                                root.detach-report();
+                            }
+                            open(id) => {
+                                root.open-attachment(id);
+                            }
+                            export(id) => {
+                                root.export-attachment(id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ActionBar {
+        note: @tr("* champ obligatoire · Ctrl+S pour enregistrer · Échap pour annuler");
+        if !root.is-new: Button {
+            text: @tr("Supprimer…");
+            icon: Icons.trash;
+            kind: ButtonKind.danger-ghost;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.cancel();
+            }
+        }
+        Button {
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.form.date != "";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+
+    init => {
+        date-field.focus();
+        date-field.select-all();
+    }
+}

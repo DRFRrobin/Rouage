@@ -132,6 +132,8 @@ pub struct Vehicle {
     pub purchase_date: Option<Date>,
     pub purchase_price: Option<Cents>,
     pub purchase_km: Option<Km>,
+    /// Première mise en circulation (rubrique B de la carte grise).
+    pub first_registration: Option<Date>,
     /// Pièce jointe affichée dans la liste des véhicules.
     pub main_photo_id: Option<i64>,
     pub archived: bool,
@@ -169,6 +171,7 @@ impl Vehicle {
             purchase_date: None,
             purchase_price: None,
             purchase_km: None,
+            first_registration: None,
             main_photo_id: None,
             archived: false,
         }

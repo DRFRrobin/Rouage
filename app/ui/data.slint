@@ -26,6 +26,7 @@ export struct VehicleForm {
     purchase-date: string,
     purchase-price: string,
     purchase-km: string,
+    first-registration: string,
     archived: bool,
 }
 
@@ -74,6 +75,16 @@ export struct ReadingRow {
     source: int, // 0 entretien, 1 plein, 2 CT, 3 saisie
 }
 
+// Onglets de la page d'un véhicule, dans l'ordre d'affichage. Le reste de l'interface et le Rust
+// n'utilisent que ces noms : ajouter un onglet ne demande de renuméroter qu'ici.
+export global Tab {
+    out property <int> maintenance: 0;
+    out property <int> inspections: 1;
+    out property <int> odometer: 2;
+    out property <int> photos: 3;
+    out property <int> details: 4;
+}
+
 export global Labels {
     // Même ordre que VehicleKind::ALL.
     out property <[string]> kinds: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
@@ -100,6 +111,8 @@ export global Labels {
     ];
     // Même ordre que ProviderKind::ALL.
     out property <[string]> provider-kinds: [@tr("Garage"), @tr("Centre de contrôle technique"), @tr("Assureur"), @tr("Autre")];
+    // Même ordre que InspectionResult::ALL.
+    out property <[string]> inspection-results: [@tr("Favorable"), @tr("Défavorable : contre-visite"), @tr("Défavorable : défaillance critique")];
     out property <[string]> sources: [@tr("Entretien"), @tr("Plein"), @tr("Contrôle technique"), @tr("Saisie")];
 }
 
@@ -137,4 +150,39 @@ export struct ProviderForm {
     email: string,
     notes: string,
     uses: int, // nombre de fiches qui citent ce contact
+}
+
+// Contrôle technique.
+export struct InspectionRow {
+    id: int,
+    date: string,
+    km: string,
+    result: int, // index dans inspection-results (ordre de InspectionResult::ALL)
+    center: string,
+    price: string,
+    defects: string, // première ligne
+    report-id: int, // 0 : pas de procès-verbal
+}
+
+export struct InspectionForm {
+    id: int, // 0 : nouveau contrôle
+    date: string,
+    km: string,
+    result: int,
+    center: string,
+    price: string,
+    defects: string,
+    next-due: string,
+    report-id: int,
+    report-name: string,
+}
+
+// Prochaine échéance du contrôle technique.
+export struct InspectionDue {
+    applicable: bool, // faux : pas de contrôle périodique pour ce type de véhicule
+    known: bool, // faux : ni contrôle saisi ni date de mise en circulation
+    date: string,
+    status: int, // 0 à jour, 1 bientôt, 2 dépassé
+    days: int, // jours restants (négatif si dépassé)
+    source: int, // 0 procès-verbal, 1 dernier contrôle, 2 contre-visite, 3 mise en circulation
 }

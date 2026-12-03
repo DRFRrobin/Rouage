@@ -7,6 +7,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.8] - 2026-12-03
+
+Contrôles techniques (jalon 2).
+
+### Ajouté
+
+- Onglet **Contrôles techniques** (Ctrl+2) : historique et saisie de chaque contrôle (date, compteur, centre choisi dans le carnet d'adresses, résultat favorable / contre-visite / défaillance critique, défaillances, prix, procès-verbal joint ou déposé sur la fenêtre). Le compteur du contrôle s'ajoute aux relevés kilométriques.
+- Prochaine échéance du contrôle technique, mise en évidence en orange à moins de 60 jours et en rouge une fois dépassée : date inscrite sur le procès-verbal, sinon calculée selon les règles de service-public.gouv.fr (voiture et utilitaire : 4 ans puis tous les 2 ans ; moto : 5 ans puis tous les 3 ans, avec le calendrier de transition des motos immatriculées avant 2022 ; camion et bus : chaque année ; contre-visite : 2 mois).
+- Fiche du véhicule : date de 1re mise en circulation (rubrique B de la carte grise), base du premier contrôle.
+
+### Modifié
+
+- Les raccourcis des onglets deviennent Ctrl+1 à Ctrl+5.
+
 ## [0.1.7] - 2026-12-03
 
 Sécurité du fichier (fin du jalon 1).

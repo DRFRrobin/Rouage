@@ -19,13 +19,14 @@ use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
 
+use super::inspections;
 use super::{
-    Ctx, Msg, Notice, Outcome, State, add_photo_files, attach_invoice_file, open_path,
+    Ctx, Editor, Msg, Notice, Outcome, State, add_photo_files, attach_invoice_file, open_path,
     start_new_maintenance,
 };
-use crate::AppWindow;
 use crate::files;
 use crate::settings::{EXTENSION, OLD_EXTENSION};
+use crate::{AppWindow, Tab};
 
 pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     let pending: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
@@ -102,7 +103,17 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
     if st.selected <= 0 || ui.get_section() != 0 {
         return Err(Notice::new(Msg::DropNeedsVehicle, ""));
     }
-    if ui.get_maintenance_editing() {
+    if ui.get_editor() == Editor::INSPECTION {
+        if kind_of(first) == Kind::Other {
+            return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
+        }
+        inspections::attach_report_file(st, ui, first)?;
+        return Ok(Some(Notice::new(
+            Msg::InvoiceAttached,
+            files::file_name(first),
+        )));
+    }
+    if ui.get_editor() == Editor::MAINTENANCE {
         if kind_of(first) == Kind::Other {
             return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
         }
@@ -118,11 +129,11 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
         .cloned()
         .collect();
     if !images.is_empty() {
-        ui.invoke_show_page(2);
+        ui.invoke_show_page(ui.global::<Tab>().get_photos());
         return add_photo_files(st, ui, &images);
     }
     if kind_of(first) == Kind::Document {
-        ui.invoke_show_page(0);
+        ui.invoke_show_page(ui.global::<Tab>().get_maintenance());
         start_new_maintenance(st, ui);
         attach_invoice_file(st, ui, first)?;
         return Ok(Some(Notice::new(

@@ -19,14 +19,15 @@ use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod drop;
+mod inspections;
 mod providers;
 mod safety;
 
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
-    AppWindow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow,
-    RecentFile, VehicleForm, VehicleRow, VehicleSummary,
+    AppWindow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow,
+    ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -66,6 +67,17 @@ enum Msg {
     IntegrityOk = 32,
     Compacted = 33,
     BackupRestored = 34,
+    InspectionSaved = 35,
+    InspectionDeleted = 36,
+}
+
+/// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
+struct Editor;
+
+impl Editor {
+    const NONE: i32 = 0;
+    const MAINTENANCE: i32 = 1;
+    const INSPECTION: i32 = 2;
 }
 
 /// Un message à afficher (succès ou erreur) et ses deux arguments.
@@ -115,6 +127,7 @@ struct State {
     items: Rc<VecModel<ItemRow>>,
     readings: Rc<VecModel<ReadingRow>>,
     providers: Rc<VecModel<ProviderRow>>,
+    inspections: Rc<VecModel<InspectionRow>>,
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
@@ -172,6 +185,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         items: Rc::new(VecModel::default()),
         readings: Rc::new(VecModel::default()),
         providers: Rc::new(VecModel::default()),
+        inspections: Rc::new(VecModel::default()),
         provider_search: String::new(),
         provider_kind: None,
     };
@@ -181,6 +195,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_maintenance_items(ModelRc::from(state.items.clone()));
     ui.set_readings(ModelRc::from(state.readings.clone()));
     ui.set_providers(ModelRc::from(state.providers.clone()));
+    ui.set_inspections(ModelRc::from(state.inspections.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -201,6 +216,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_maintenance(ui, &ctx);
     install_odometer(ui, &ctx);
     providers::install(ui, &ctx);
+    inspections::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     safety::check(&ctx.state.borrow(), ui);
@@ -278,9 +294,7 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
             if same_file(&path, &st.path) {
                 return Err(Notice::new(Msg::AlreadyOpen, ""));
             }
-            if ui.get_maintenance_editing() {
-                ui.set_maintenance_editing(false);
-            }
+            ui.set_editor(Editor::NONE);
             remove_database(&path).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
             // Copie cohérente de tout le fichier, puis on continue de travailler sur la copie.
             st.store.backup_to(&path)?;
@@ -343,7 +357,7 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
     st.settings.save();
     st.vehicle_filter.clear();
     ui.set_vehicle_filter(SharedString::default());
-    ui.set_maintenance_editing(false);
+    ui.set_editor(Editor::NONE);
     ui.set_section(0);
     providers::reset(st, ui);
     show_file(st, ui);
@@ -543,7 +557,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     st.selected = id;
     st.search.clear();
     ui.set_maintenance_search(SharedString::default());
-    ui.set_maintenance_editing(false);
+    ui.set_editor(Editor::NONE);
     if id <= 0 {
         st.selected = -1;
         ui.set_selected_id(-1);
@@ -556,6 +570,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_main_photo(st, ui);
     refresh_maintenance(st, ui)?;
     refresh_readings(st, ui)?;
+    inspections::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
     Ok(())
 }
@@ -588,6 +603,11 @@ fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
             .map(|k| k.to_string())
             .unwrap_or_default()
             .into(),
+        first_registration: v
+            .first_registration
+            .map(format_date)
+            .unwrap_or_default()
+            .into(),
         archived: v.archived,
     }
 }
@@ -611,6 +631,7 @@ fn apply_form(v: &mut Vehicle, f: &VehicleForm) -> Result<(), Notice> {
     v.purchase_date = date_field(&f.purchase_date)?;
     v.purchase_price = amount_field(&f.purchase_price)?;
     v.purchase_km = km_field(&f.purchase_km)?;
+    v.first_registration = date_field(&f.first_registration)?;
     // L'interface bloque déjà ces cas ; garde-fou si le formulaire évolue.
     if v.issues().iter().any(|i| i.is_blocking()) {
         return Err(Notice::new(Msg::Error, "fiche incomplète"));
@@ -866,7 +887,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                     })
                     .collect::<Vec<_>>(),
             );
-            ui.set_maintenance_editing(true);
+            ui.set_editor(Editor::MAINTENANCE);
             Ok(None)
         })
     });
@@ -920,7 +941,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                     st.store.insert_maintenance(&m)?;
                 }
             }
-            ui.set_maintenance_editing(false);
+            ui.set_editor(Editor::NONE);
             refresh_maintenance(st, ui)?;
             refresh_readings(st, ui)?;
             providers::refresh_names(st, ui);
@@ -931,7 +952,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_cancel_maintenance(move || {
         c.run(|st, ui| {
-            ui.set_maintenance_editing(false);
+            ui.set_editor(Editor::NONE);
             // Une facture jointe puis abandonnée ne doit pas rester dans le fichier.
             st.store.purge_orphan_attachments()?;
             Ok(None)
@@ -945,7 +966,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
             if id > 0 {
                 st.store.delete_maintenance(i64::from(id))?;
             }
-            ui.set_maintenance_editing(false);
+            ui.set_editor(Editor::NONE);
             refresh_maintenance(st, ui)?;
             refresh_readings(st, ui)?;
             done(Msg::MaintenanceDeleted)
@@ -977,7 +998,7 @@ fn start_new_maintenance(st: &State, ui: &AppWindow) {
         ..Default::default()
     });
     st.items.set_vec(vec![blank_item()]);
-    ui.set_maintenance_editing(true);
+    ui.set_editor(Editor::MAINTENANCE);
 }
 
 /// Nouvelle ligne de détail : catégorie « Autre », ignorée si laissée vide.

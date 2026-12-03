@@ -5,24 +5,48 @@ use rusqlite::params;
 
 use crate::{Result, StorageError, Store};
 
+/// Fiche qui a créé un relevé : modifier la fiche remplace son relevé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReadingOwner {
+    Maintenance(i64),
+    Inspection(i64),
+    #[allow(dead_code)] // pleins : jalon 4
+    Fuel(i64),
+}
+
+impl ReadingOwner {
+    fn columns(owner: Option<Self>) -> (Option<i64>, Option<i64>, Option<i64>) {
+        match owner {
+            None => (None, None, None),
+            Some(Self::Maintenance(id)) => (Some(id), None, None),
+            Some(Self::Inspection(id)) => (None, Some(id), None),
+            Some(Self::Fuel(id)) => (None, None, Some(id)),
+        }
+    }
+}
+
 impl Store {
     /// Relevés du véhicule, du plus ancien au plus récent.
     pub fn list_odometer_readings(&self, vehicle_id: i64) -> Result<Vec<OdometerReading>> {
         self.readings_except(vehicle_id, None)
     }
 
-    /// Relevés du véhicule sauf celui créé par l'entretien `maintenance_id`.
+    /// Relevés du véhicule sauf celui créé par la fiche `owner`.
     pub(crate) fn readings_except(
         &self,
         vehicle_id: i64,
-        maintenance_id: Option<i64>,
+        owner: Option<ReadingOwner>,
     ) -> Result<Vec<OdometerReading>> {
+        let (m, i, f) = ReadingOwner::columns(owner);
         let mut stmt = self.conn.prepare(
             "SELECT id, date, km, source FROM odometer_reading
-             WHERE vehicle_id = ?1 AND (?2 IS NULL OR maintenance_id IS NOT ?2)
+             WHERE vehicle_id = ?1
+               AND (?2 IS NULL OR maintenance_id IS NOT ?2)
+               AND (?3 IS NULL OR inspection_id IS NOT ?3)
+               AND (?4 IS NULL OR fuel_id IS NOT ?4)
              ORDER BY date, km, id",
         )?;
-        let rows = stmt.query_map(params![vehicle_id, maintenance_id], |r| {
+        let rows = stmt.query_map(params![vehicle_id, m, i, f], |r| {
             let date: String = r.get(1)?;
             let source: String = r.get(3)?;
             Ok((r.get::<_, i64>(0)?, date, r.get::<_, Km>(2)?, source))
@@ -47,9 +71,9 @@ impl Store {
         vehicle_id: i64,
         date: Date,
         km: Km,
-        ignore_maintenance: Option<i64>,
+        ignore: Option<ReadingOwner>,
     ) -> Result<()> {
-        let readings = self.readings_except(vehicle_id, ignore_maintenance)?;
+        let readings = self.readings_except(vehicle_id, ignore)?;
         check_reading(&readings, date, km, None).map_err(StorageError::Odometer)
     }
 
