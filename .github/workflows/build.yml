@@ -1,0 +1,47 @@
+# Compilation automatique : à chaque fusion dans `main`, construit Setup.exe, MSI et la version portable
+# (NON SIGNÉS) et les garde comme artefacts du run (téléchargeables 30 jours).
+# Aucune release n'est créée ni modifiée : c'est pour essayer avant de publier. Voir release.yml.
+name: Compilation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installateur-windows:
+    name: Installateur Windows (non signé)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Installer cargo-packager
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@0.11.8
+
+      - name: Construire l'installateur (NSIS et MSI)
+        run: cargo packager --release -p rouage --formats nsis,wix --out-dir dist
+
+      - name: Garder l'installateur
+        uses: actions/upload-artifact@v6
+        with:
+          name: rouage-installateur-windows-x64
+          path: |
+            dist/*-setup.exe
+            dist/*.msi
+          retention-days: 30
+
+      - name: Garder la version portable (rouage.exe)
+        uses: actions/upload-artifact@v6
+        with:
+          name: rouage-portable-windows-x64
+          path: target/release/rouage.exe
+          retention-days: 30

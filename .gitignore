@@ -1,0 +1,7 @@
+/target
+*.rouage
+*.rouage-wal
+*.rouage-shm
+
+# Clé privée de signature des mises à jour : jamais dans le dépôt.
+*.key

@@ -1,0 +1,52 @@
+# Intégration continue : formatage, clippy, tests (dont la vérification du CHANGELOG, voir
+# app/tests/changelog.rs), licences et failles.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  format:
+    name: Formatage (cargo fmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  tests:
+    name: Tests et clippy (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # Slint sous Linux a besoin des en-têtes fontconfig et xkbcommon pour compiler.
+      - name: Dépendances système (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - run: cargo clippy --workspace --all-targets
+      # Comprend app/tests/changelog.rs : CHANGELOG.md doit avoir une section datée pour la version
+      # de Cargo.toml, sinon la release n'aurait pas de notes.
+      - run: cargo test --workspace
+
+  dependances:
+    name: Licences et failles (cargo deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2

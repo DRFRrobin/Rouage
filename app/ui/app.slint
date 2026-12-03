@@ -1,0 +1,140 @@
+// Interface principale de Rouage. Tous les libellés passent par @tr()
+// pour être traduits (fichiers gettext dans /lang).
+
+import { Button, LineEdit, ComboBox, ListView, GroupBox } from "std-widgets.slint";
+
+export struct VehicleRow {
+    name: string,
+    kind: int, // index dans kind-labels (ordre de VehicleKind::ALL)
+    plate: string,
+}
+
+export component AppWindow inherits Window {
+    title: "Rouage";
+    preferred-width: 960px;
+    preferred-height: 600px;
+
+    in property <[VehicleRow]> vehicles;
+    in property <string> file-path;
+    in property <string> status-text;
+    in property <string> app-version;
+    // Même ordre que VehicleKind::ALL côté Rust.
+    property <[string]> kind-labels: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
+
+    callback add-vehicle(string /* nom */, int /* index du type */);
+
+    // Mise à jour automatique (voir app/src/update.rs).
+    in property <bool> update-available;
+    in property <string> update-version;
+    in property <bool> update-busy;
+    callback install-update();
+
+    VerticalLayout {
+        if root.update-available: Rectangle {
+            background: #e6f0fa;
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 12px;
+                Text {
+                    text: @tr("Une nouvelle version de Rouage est disponible : {}", root.update-version);
+                    color: #1f3b57;
+                    vertical-alignment: center;
+                }
+                Button {
+                    text: root.update-busy ? @tr("Téléchargement…") : @tr("Mettre à jour et redémarrer");
+                    enabled: !root.update-busy;
+                    clicked => {
+                        root.install-update();
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+
+            VerticalLayout {
+                width: 320px;
+                spacing: 8px;
+
+                Text {
+                    text: @tr("Mes véhicules");
+                    font-size: 20px;
+                    font-weight: 600;
+                }
+
+                ListView {
+                    vertical-stretch: 1;
+                    for v in root.vehicles: HorizontalLayout {
+                        padding: 6px;
+                        spacing: 8px;
+                        Text {
+                            text: v.name;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: root.kind-labels[v.kind];
+                            color: #777;
+                        }
+                        Text {
+                            text: v.plate;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+
+                GroupBox {
+                    vertical-stretch: 0;
+                    title: @tr("Ajouter un véhicule");
+                    VerticalLayout {
+                        spacing: 6px;
+                        name-input := LineEdit {
+                            placeholder-text: @tr("Nom (ex. : la Clio)");
+                        }
+                        kind-input := ComboBox {
+                            model: root.kind-labels;
+                            current-index: 0;
+                        }
+                        Button {
+                            text: @tr("Ajouter");
+                            enabled: name-input.text != "";
+                            clicked => {
+                                root.add-vehicle(name-input.text, kind-input.current-index);
+                                name-input.text = "";
+                            }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Bienvenue dans Rouage");
+                    font-size: 24px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: @tr("Entretiens, contrôle technique, vidanges, carte grise : tout est rangé dans un seul fichier.");
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: @tr("Fichier : {}", root.file-path);
+                    color: #777;
+                    wrap: word-wrap;
+                }
+                Rectangle { }
+                Text {
+                    text: root.status-text;
+                    color: #777;
+                }
+                Text {
+                    text: @tr("Rouage {} · Fait avec Slint", root.app-version);
+                    color: #999;
+                    font-size: 11px;
+                }
+            }
+        }
+    }
+}

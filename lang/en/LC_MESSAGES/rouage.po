@@ -1,0 +1,59 @@
+# Traduction anglaise de Rouage (le français est la langue source).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "Mes véhicules"
+msgstr "My vehicles"
+
+msgid "Ajouter un véhicule"
+msgstr "Add a vehicle"
+
+msgid "Nom (ex. : la Clio)"
+msgstr "Name (e.g. the Clio)"
+
+msgid "Ajouter"
+msgstr "Add"
+
+msgid "Bienvenue dans Rouage"
+msgstr "Welcome to Rouage"
+
+msgid "Entretiens, contrôle technique, vidanges, carte grise : tout est rangé dans un seul fichier."
+msgstr "Servicing, inspections, oil changes, registration papers: everything lives in one file."
+
+msgid "Fichier : {}"
+msgstr "File: {}"
+
+msgid "Une nouvelle version de Rouage est disponible : {}"
+msgstr "A new version of Rouage is available: {}"
+
+msgid "Téléchargement…"
+msgstr "Downloading…"
+
+msgid "Mettre à jour et redémarrer"
+msgstr "Update and restart"
+
+msgid "Rouage {} · Fait avec Slint"
+msgstr "Rouage {} · Made with Slint"
+
+msgid "Voiture"
+msgstr "Car"
+
+msgid "Moto"
+msgstr "Motorcycle"
+
+msgid "Utilitaire"
+msgstr "Van"
+
+msgid "Camion"
+msgstr "Truck"
+
+msgid "Bus"
+msgstr "Bus"
+
+msgid "Remorque"
+msgstr "Trailer"
+
+msgid "Autre"
+msgstr "Other"

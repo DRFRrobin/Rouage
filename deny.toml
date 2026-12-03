@@ -1,0 +1,47 @@
+# Configuration de cargo-deny (licences, failles, sources). Lancé par la CI.
+
+[graph]
+all-features = false
+
+[advisories]
+# Failles connues (base RustSec) : toute faille non ignorée fait échouer la CI.
+ignore = [
+    # chrono n'est plus maintenu ; Rouage utilise jiff, mais Slint dépend encore de chrono.
+    { id = "RUSTSEC-2026-0543", reason = "dépendance transitive de Slint, pas de code Rouage" },
+]
+
+[licenses]
+# Licences acceptées pour les dépendances.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    "OFL-1.1",
+    "CDLA-Permissive-2.0",
+    # Slint : on l'utilise sous sa licence libre de droits pour les applications de bureau,
+    # qui demande d'afficher la mention « Made with Slint » (écran À propos, prévu au jalon 5).
+    "LicenseRef-Slint-Royalty-free-2.0",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# Les crates du workspace ne sont pas publiés.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
