@@ -45,32 +45,29 @@ Chaque pull request incrémente la version de patch dans `Cargo.toml` (racine) e
 datée dans `CHANGELOG.md` ; `cargo test` le vérifie. Une fois fusionnée dans `main`, la CI construit
 l'installateur Windows (Setup.exe, MSI) et la version portable, puis publie la release `v<version>`.
 
-### Mise à jour automatique
+### Mise à jour
 
-Au lancement, Rouage lit `latest.json` sur la dernière release GitHub. Si une version plus récente
-existe, un bandeau propose de l'installer ; l'installateur téléchargé est vérifié avec la clé publique
-`app/updater.pub` avant d'être lancé. `ROUAGE_NO_UPDATE=1` désactive la vérification.
+Au lancement, Rouage cherche une version plus récente sur les releases GitHub. Deux modes, choisis
+par le workflow de release selon les secrets présents (Settings → Secrets and variables → Actions) :
 
-Le workflow de release signe l'installateur avec la clé privée correspondante, rangée dans deux secrets
-du dépôt (Settings → Secrets and variables → Actions) :
+| Mode | Secrets | Ce que fait Rouage |
+|---|---|---|
+| Non signé (actuel) | aucun | lit `version.json`, affiche un bandeau et ouvre la page de téléchargement |
+| Signé | les trois ci-dessous | lit `latest.json`, télécharge l'installateur, vérifie sa signature et l'installe |
 
 | Secret | Contenu |
 |---|---|
-| `CARGO_PACKAGER_SIGN_PRIVATE_KEY` | contenu du fichier de clé privée (une ligne en base64) |
+| `CARGO_PACKAGER_SIGN_PRIVATE_KEY` | contenu du fichier de clé privée |
 | `CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD` | son mot de passe |
+| `ROUAGE_UPDATER_PUBKEY` | contenu du fichier `.pub` (intégré à l'application à la compilation) |
 
-Sans eux, le workflow de release s'arrête.
-
-Mise en place, une seule fois, sur votre PC :
+Créer la clé, une seule fois, sur votre PC :
 
 ```sh
 cargo install cargo-packager --locked
 cargo packager signer generate --path rouage.key   # demande un mot de passe
 ```
 
-Copiez le contenu de `rouage.key` et le mot de passe dans les deux secrets, et le contenu de
-`rouage.key.pub` dans `app/updater.pub` (tant que ce fichier contient `A_REMPLACER…`, l'application
-ne cherche pas de mise à jour). Rangez la clé privée dans un gestionnaire de mots de passe ;
-elle ne doit jamais être commitée. Ne perdez pas cette clé : sans elle, les versions déjà
-installées ne pourront plus accepter de mise à jour. Changer de clé oblige les versions
-déjà installées à être mises à jour une fois à la main.
+Rangez la clé privée et son mot de passe dans un gestionnaire de mots de passe : sans eux, les versions
+installées en mode signé ne pourront plus se mettre à jour seules. Ne la commitez jamais.
+`ROUAGE_NO_UPDATE=1` désactive la vérification au lancement.

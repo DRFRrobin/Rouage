@@ -2556,6 +2556,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
+name = "is-docker"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "928bae27f42bc99b60d9ac7334e3a21d10ad8f1835a4e12ec3ec0464765ed1b3"
+dependencies = [
+ "once_cell",
+]
+
+[[package]]
+name = "is-wsl"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "173609498df190136aa7dea1a91db051746d339e18476eed5ca40521f02d7aa5"
+dependencies = [
+ "is-docker",
+ "once_cell",
+]
+
+[[package]]
 name = "itertools"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3491,6 +3510,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "open"
+version = "5.4.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d8c8b8e725ad26404d6896eb2f064294a0a7b4f1d9120210d85544684c4ca95"
+dependencies = [
+ "is-wsl",
+ "libc",
+]
+
+[[package]]
 name = "openssl-probe"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4203,25 +4232,27 @@ dependencies = [
 
 [[package]]
 name = "rouage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cargo-packager-updater",
+ "open",
  "rouage-core",
  "rouage-storage",
+ "serde_json",
  "slint",
  "slint-build",
 ]
 
 [[package]]
 name = "rouage-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "rouage-ocr"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "rouage-core",
@@ -4230,7 +4261,7 @@ dependencies = [
 
 [[package]]
 name = "rouage-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "rouage-core",

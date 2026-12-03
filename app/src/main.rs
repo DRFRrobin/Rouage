@@ -87,16 +87,18 @@ fn start_update_check(ui: &AppWindow) {
     if !update::enabled() {
         return;
     }
-    let pending: Arc<Mutex<Option<cargo_packager_updater::Update>>> = Arc::default();
+    let pending: Arc<Mutex<Option<update::Available>>> = Arc::default();
 
     let weak = ui.as_weak();
     let found = pending.clone();
     std::thread::spawn(move || match update::check() {
-        Ok(Some(up)) => {
-            let version = up.version.clone();
-            *found.lock().unwrap() = Some(up);
+        Ok(Some(available)) => {
+            let version = available.version().to_string();
+            let manual = matches!(available, update::Available::Download { .. });
+            *found.lock().unwrap() = Some(available);
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 ui.set_update_version(version.into());
+                ui.set_update_manual(manual);
                 ui.set_update_available(true);
             });
         }
@@ -106,24 +108,32 @@ fn start_update_check(ui: &AppWindow) {
     });
 
     let weak = ui.as_weak();
-    ui.on_install_update(move || {
-        let Some(up) = pending.lock().unwrap().take() else {
-            return;
-        };
-        if let Some(ui) = weak.upgrade() {
-            ui.set_update_busy(true);
-        }
-        let weak = weak.clone();
-        std::thread::spawn(move || {
-            // Sous Windows, l'installateur est lancé puis Rouage se ferme ; il se relance après.
-            if let Err(e) = up.download_and_install() {
-                let msg = format!("Échec de la mise à jour : {e}");
-                let _ = weak.upgrade_in_event_loop(move |ui| {
-                    ui.set_update_busy(false);
-                    ui.set_update_available(false);
-                    ui.set_status_text(msg.into());
-                });
+    ui.on_install_update(move || match pending.lock().unwrap().take() {
+        Some(update::Available::Download { url, .. }) => {
+            // Le bandeau reste affiché : l'installation se fait depuis la page ouverte.
+            if let Err(e) = open::that_detached(&url)
+                && let Some(ui) = weak.upgrade()
+            {
+                ui.set_status_text(slint::format!("Impossible d'ouvrir {} : {}", url, e));
             }
-        });
+        }
+        Some(update::Available::Install(up)) => {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_update_busy(true);
+            }
+            let weak = weak.clone();
+            std::thread::spawn(move || {
+                // Sous Windows, l'installateur est lancé puis Rouage se ferme ; il se relance après.
+                if let Err(e) = up.download_and_install() {
+                    let msg = format!("Échec de la mise à jour : {e}");
+                    let _ = weak.upgrade_in_event_loop(move |ui| {
+                        ui.set_update_busy(false);
+                        ui.set_update_available(false);
+                        ui.set_status_text(msg.into());
+                    });
+                }
+            });
+        }
+        None => {}
     });
 }
