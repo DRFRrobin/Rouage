@@ -6,6 +6,9 @@ import { Button, ButtonKind, Icons, Modal } from "../widgets.slint";
 export component ConfirmDialog inherits Modal {
     in property <string> message;
     in property <string> confirm-text;
+    // Action non destructive (bouton principal au lieu du rouge).
+    in property <bool> safe: false;
+    in property <image> confirm-icon: Icons.trash;
     callback confirmed();
     Text {
         text: root.message;
@@ -25,8 +28,8 @@ export component ConfirmDialog inherits Modal {
         }
         Button {
             text: root.confirm-text;
-            icon: Icons.trash;
-            kind: ButtonKind.danger;
+            icon: root.confirm-icon;
+            kind: root.safe ? ButtonKind.primary : ButtonKind.danger;
             clicked => {
                 root.confirmed();
             }

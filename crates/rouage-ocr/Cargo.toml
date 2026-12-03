@@ -8,4 +8,8 @@ publish.workspace = true
 [dependencies]
 rouage-core.workspace = true
 thiserror.workspace = true
-jiff.workspace = true
+image.workspace = true
+sha2.workspace = true
+# Moteur OCR en Rust pur, hors ligne ; ses modèles (format ONNX) sont téléchargés à part.
+ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
