@@ -243,6 +243,7 @@ export component AddressBookPage inherits VerticalLayout {
                                 FormField {
                                     label: @tr("Adresse");
                                     TextArea {
+                                        label: @tr("Adresse");
                                         min-height: 64px;
                                         text <=> root.form.address;
                                         placeholder: @tr("Rue, code postal, ville");
@@ -251,6 +252,7 @@ export component AddressBookPage inherits VerticalLayout {
                                 FormField {
                                     label: @tr("Notes");
                                     TextArea {
+                                        label: @tr("Notes");
                                         text <=> root.form.notes;
                                         placeholder: @tr("Horaires, interlocuteur, numéro de client…");
                                     }

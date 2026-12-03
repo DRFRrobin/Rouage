@@ -132,6 +132,11 @@ export component MaintenanceTable inherits VerticalLayout {
             ListView {
                 vertical-stretch: 1;
                 for m in root.rows: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: m.date + " " + m.km + " " + m.garage + " " + m.total;
+                    accessible-action-default => {
+                        area.clicked();
+                    }
                     height: max(56px, line.preferred-height);
                     background: area.has-hover ? Theme.hover : transparent;
                     area := TouchArea {
@@ -338,6 +343,7 @@ export component MaintenanceEditor inherits VerticalLayout {
                                 label: @tr("Date");
                                 required: true;
                                 date-field := TextField {
+                                    label: @tr("Date");
                                     text <=> root.form.date;
                                     placeholder: @tr("JJ/MM/AAAA");
                                     icon: Icons.calendar;
@@ -346,6 +352,7 @@ export component MaintenanceEditor inherits VerticalLayout {
                             FormField {
                                 label: @tr("Compteur ({})", root.unit);
                                 TextField {
+                                    label: @tr("Compteur ({})", root.unit);
                                     text <=> root.form.km;
                                     placeholder: "0";
                                     alignment: right;

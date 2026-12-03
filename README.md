@@ -4,18 +4,23 @@ Carnet d'entretien de tous vos véhicules (voiture, moto, utilitaire, camion, bu
 dans **un seul fichier** `.rge` qui contient tout : historique d'entretiens, factures PDF,
 photos, carte grise scannée, contrôles techniques, pleins, assurances, amendes.
 
-Application de bureau en Rust avec une interface [Slint](https://slint.dev), en français
-(anglais prévu). Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
+Application de bureau en Rust avec une interface [Slint](https://slint.dev), en français et en
+anglais. Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
 
-> État : version 0.1, squelette. Voir le plan de développement pour la suite.
+> État : version 1 (0.1.24). Le guide d'utilisation est dans l'application (menu Aide, F1).
 
-## Fonctions prévues
+## Fonctions
 
 - Plusieurs véhicules, photos, immatriculation, carte grise avec OCR (scan original conservé).
-- Entretiens : date, km, garage, type, prix, facture PDF.
-- Alertes : contrôle technique, vidange en temps et/ou en distance depuis la dernière, assurance…
-- Pleins et consommation, assurance, amendes, pneus, statistiques de dépenses.
-- Protection par mot de passe (chiffrement SQLCipher), plus tard.
+- Entretiens : date, km, garage, opérations et prix, facture PDF ou photo jointe ; relevés de kilométrage.
+- Alertes : contrôle technique, vidange et autres entretiens en temps et/ou en distance, fin
+  d'assurance, amendes à payer, pneus usés ou trop vieux ; page « À venir », notifications au
+  lancement et, en option, au démarrage de l'ordinateur.
+- Pleins et consommation, assurance, amendes, autres frais, pneus.
+- Statistiques de dépenses (par mois, par poste, coût au km) ; exports CSV et carnet PDF.
+- Copies de sécurité quotidiennes, vérification du fichier, protection par mot de passe
+  (chiffrement SQLCipher).
+- Thème clair ou sombre, interface en français ou en anglais.
 
 ## Organisation du code
 
@@ -24,9 +29,9 @@ Application de bureau en Rust avec une interface [Slint](https://slint.dev), en 
 | `app/` | Exécutable `rouage` : interface Slint (`app/ui/`), traductions |
 | `app/ui/theme.slint` | Charte graphique : couleurs (clair et sombre), polices, rayons, logo |
 | `app/ui/widgets.slint` | Composants de base (boutons, champs, listes déroulantes, onglets…) |
-| `app/ui/pages/` | Écrans : accueil, véhicule, entretiens, kilométrage, photos, dialogues |
-| `crates/rouage-core` | Types métier, calcul des alertes, validation (VIN, immatriculation) |
-| `crates/rouage-storage` | Le fichier `.rouage` : SQLite, migrations, pièces jointes |
+| `app/ui/pages/` | Écrans : accueil, véhicule, entretiens, pleins, frais, statistiques, guide, dialogues |
+| `crates/rouage-core` | Types métier, calcul des alertes, statistiques, validation (VIN, immatriculation) |
+| `crates/rouage-storage` | Le fichier `.rge` : SQLite (SQLCipher), migrations, pièces jointes |
 | `crates/rouage-ocr` | Lecture de la carte grise (moteur OCR interchangeable) |
 | `lang/` | Traductions gettext (`lang/en/LC_MESSAGES/rouage.po`) |
 | `packaging/` | Fichiers de l'installateur Windows |
@@ -42,7 +47,8 @@ polices sont embarquées depuis `app/ui/fonts/` (sous-ensembles latins, licence 
 ```sh
 cargo run -p rouage                     # rouvre le dernier fichier, sinon ~/mes-vehicules.rge
 cargo run -p rouage -- chemin/vers/fichier.rge
-ROUAGE_LANG=en cargo run -p rouage      # interface en anglais
+ROUAGE_LANG=en cargo run -p rouage      # interface en anglais (sinon : menu Affichage → Langue)
+cargo run -p rouage -- --echeances      # mode « rappels au démarrage » : notification, sans fenêtre
 cargo test --workspace
 ```
 

@@ -60,6 +60,7 @@ export component OdometerPage inherits HorizontalLayout {
             FormField {
                 label: @tr("Date");
                 date-input := TextField {
+                    label: @tr("Date");
                     text: root.today;
                     placeholder: @tr("JJ/MM/AAAA");
                     icon: Icons.calendar;
@@ -69,6 +70,7 @@ export component OdometerPage inherits HorizontalLayout {
                 label: @tr("Compteur");
                 hint: @tr("Le compteur ne peut pas reculer.");
                 km-input := TextField {
+                    label: @tr("Compteur");
                     placeholder: "0";
                     icon: Icons.gauge;
                     alignment: right;
@@ -148,6 +150,8 @@ export component OdometerPage inherits HorizontalLayout {
             ListView {
                 vertical-stretch: 1;
                 for r in root.readings: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: r.date + " " + r.km;
                     height: 44px;
                     background: hover.has-hover ? Theme.hover : transparent;
                     hover := TouchArea { }

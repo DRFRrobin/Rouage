@@ -125,6 +125,11 @@ export component FuelPage inherits VerticalLayout {
             ListView {
                 vertical-stretch: 1;
                 for r in root.rows: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: r.date + " " + r.quantity + " " + r.price;
+                    accessible-action-default => {
+                        area.clicked();
+                    }
                     height: 48px;
                     background: area.has-hover ? Theme.hover : transparent;
                     area := TouchArea {
