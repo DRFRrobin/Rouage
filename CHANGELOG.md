@@ -7,6 +7,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.9] - 2026-12-03
+
+Règles d'alerte.
+
+### Ajouté
+
+- Onglet **Alertes** (Ctrl+3) : le contrôle technique et des règles d'entretien par véhicule, en temps et/ou en kilométrage (la première limite atteinte compte), avec préavis en jours et en km, et état « à jour », « bientôt », « dépassé » ou « à renseigner ».
+- Règles conseillées en un clic : vidange (1 an ou 15 000 km), courroie de distribution (6 ans ou 120 000 km), liquide de frein (2 ans), pneus (6 ans ou 40 000 km), filtres à air et d'habitacle, liquide de refroidissement, bougies. Chaque valeur reste modifiable selon le carnet du constructeur.
+- Chaque règle suit le dernier entretien comportant une ligne de sa catégorie (à défaut, l'achat du véhicule) ; la date d'échéance tient compte du rythme de roulage des 90 derniers jours.
+
+### Modifié
+
+- Raccourcis des onglets : Ctrl+1 à Ctrl+6.
+
 ## [0.1.8] - 2026-12-03
 
 Contrôles techniques (jalon 2).

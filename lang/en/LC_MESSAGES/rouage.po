@@ -1011,3 +1011,120 @@ msgstr "One defect per line, as written on the report."
 
 msgid "Vide : calculée par Rouage (2 ans pour une voiture, 3 ans pour une moto, 2 mois pour une contre-visite)."
 msgstr "Empty: computed by Rouage (2 years for a car, 3 for a motorbike, 2 months for a re-test)."
+
+msgid "Ajouter les règles conseillées"
+msgstr "Add the recommended rules"
+
+msgid "Ajoutez les règles conseillées (vidange, courroie, liquide de frein, pneus…) puis ajustez-les selon le carnet du constructeur."
+msgstr "Add the recommended rules (oil change, timing belt, brake fluid, tyres…) then adjust them to the manufacturer's service schedule."
+
+msgid "Alertes"
+msgstr "Alerts"
+
+msgid "Aucun entretien de cette catégorie, ni date d'achat : saisissez le dernier entretien."
+msgstr "No servicing of this category and no purchase date: enter the last servicing."
+
+msgid "Aucune règle d'entretien"
+msgstr "No servicing rules"
+
+msgid "Avant le {} ({} jour(s)) ou dans {}."
+msgstr "Before {} ({} day(s)) or within {}."
+
+msgid "Avant le {} ({} jour(s))."
+msgstr "Before {} ({} day(s))."
+
+msgid "Bientôt"
+msgstr "Soon"
+
+msgid "Dernier : {}"
+msgstr "Last: {}"
+
+msgid "Dépassé"
+msgstr "Overdue"
+
+msgid "Laissez vide la limite qui ne s'applique pas ; au moins une des deux est nécessaire."
+msgstr "Leave empty the limit that does not apply; at least one of the two is required."
+
+msgid "Libellé (facultatif)"
+msgstr "Label (optional)"
+
+msgid "Modifier la règle"
+msgstr "Edit the rule"
+
+msgid "Nouvelle règle d'alerte"
+msgstr "New alert rule"
+
+msgid "Nouvelle règle"
+msgstr "New rule"
+
+msgid "Ou tous les (km)"
+msgstr "Or every (km)"
+
+msgid "Prévenir (jours avant)"
+msgstr "Warn (days before)"
+
+msgid "Prévenir (km avant)"
+msgstr "Warn (km before)"
+
+msgid "Rouage prévient avant chaque échéance, en temps et/ou en kilométrage : la première atteinte compte. Le rythme des 90 derniers jours sert à prévoir la date."
+msgstr "Rouage warns before each due date, by time and/or mileage: whichever comes first. The last 90 days of driving are used to predict the date."
+
+msgid "Règle active"
+msgstr "Rule enabled"
+
+msgid "Règle d'alerte enregistrée."
+msgstr "Alert rule saved."
+
+msgid "Règle d'alerte supprimée."
+msgstr "Alert rule deleted."
+
+msgid "Règles conseillées ajoutées : {}."
+msgstr "Recommended rules added: {}."
+
+msgid "Règles conseillées"
+msgstr "Recommended rules"
+
+msgid "Saisissez le dernier contrôle ou la date de 1re mise en circulation."
+msgstr "Enter the last test or the first registration date."
+
+msgid "Selon le type de véhicule"
+msgstr "Depends on the vehicle type"
+
+msgid "Seuil dépassé de {}."
+msgstr "Limit exceeded by {}."
+
+msgid "Suit les entretiens de la catégorie"
+msgstr "Follows servicing of category"
+
+msgid "Tous les (mois)"
+msgstr "Every (months)"
+
+msgid "Tous les {} mois ou {}"
+msgstr "Every {} months or {}"
+
+msgid "Tous les {} mois"
+msgstr "Every {} months"
+
+msgid "Tous les {}"
+msgstr "Every {}"
+
+msgid "Vers le {} au rythme actuel ({} jour(s)) · {} à parcourir."
+msgstr "Around {} at the current pace ({} day(s)) · {} to go."
+
+msgid "désactivée"
+msgstr "disabled"
+
+msgid "À jour"
+msgstr "Up to date"
+
+msgid "À renseigner"
+msgstr "To be filled in"
+
+msgid "Échéance dépassée depuis le {}."
+msgstr "Overdue since {}."
+
+msgid "Échéance à {} · reste {}."
+msgstr "Due at {} · {} left."
+
+msgid "Échéance à {}."
+msgstr "Due at {}."
