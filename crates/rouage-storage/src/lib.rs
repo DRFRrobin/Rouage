@@ -1,8 +1,8 @@
 //! Le fichier unique `.rouage` : une base SQLite qui contient tout,
 //! pièces jointes comprises (PDF, photos, scans de carte grise).
 //!
-//! Tout accès au fichier passe par [`Store`], ce qui permettra d'ajouter
-//! le chiffrement SQLCipher à un seul endroit.
+//! Tout accès au fichier passe par [`Store`]. Un fichier peut être protégé par mot de passe :
+//! il est alors chiffré en entier par SQLCipher (AES-256, clé dérivée du mot de passe).
 
 mod attachments;
 mod costs;
@@ -47,12 +47,18 @@ pub enum StorageError {
     TooNew { found: i64, supported: i64 },
     #[error("impossible d'écrire la copie de sécurité")]
     BackupFailed,
+    #[error("ce fichier est protégé par un mot de passe")]
+    PasswordRequired,
+    #[error("mot de passe incorrect")]
+    WrongPassword,
     #[error("élément introuvable")]
     NotFound,
     #[error("kilométrage incohérent")]
     Odometer(rouage_core::OdometerConflict),
     #[error(transparent)]
     Sqlite(rusqlite::Error),
+    #[error(transparent)]
+    Io(std::io::Error),
 }
 
 impl From<rusqlite::Error> for StorageError {
@@ -68,27 +74,161 @@ pub type Result<T> = std::result::Result<T, StorageError>;
 
 pub struct Store {
     conn: Connection,
+    /// Mot de passe du fichier, s'il est protégé.
+    password: Option<String>,
 }
+
+/// En-tête d'un fichier SQLite en clair. Un fichier chiffré par SQLCipher commence par des
+/// octets aléatoires.
+const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
+
+/// Le fichier est-il chiffré (protégé par mot de passe) ? Un fichier absent ou vide ne l'est pas.
+pub fn is_encrypted(path: impl AsRef<Path>) -> bool {
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut head = [0u8; 16];
+    match f.read_exact(&mut head) {
+        Ok(()) => &head != SQLITE_HEADER,
+        Err(_) => false,
+    }
+}
+
+/// Longueur minimale d'un mot de passe.
+pub const MIN_PASSWORD_LEN: usize = 8;
 
 impl Store {
     /// Ouvre un fichier existant ou en crée un nouveau.
     /// Avant de migrer un fichier existant vers un schéma plus récent, une copie
     /// `<nom>.avant-schema-<n>.rouage` est écrite à côté de lui.
+    /// Un fichier protégé donne [`StorageError::PasswordRequired`] : voir [`Store::open_with_password`].
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
+        if is_encrypted(path) {
+            return Err(StorageError::PasswordRequired);
+        }
         let conn = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
         )?;
-        Self::init(conn, Some(path))
+        Self::init(conn, Some(path), None)
+    }
+
+    /// Ouvre un fichier protégé par mot de passe (un fichier en clair s'ouvre aussi).
+    pub fn open_with_password(path: impl AsRef<Path>, password: &str) -> Result<Self> {
+        let path = path.as_ref();
+        if !is_encrypted(path) {
+            return Self::open(path);
+        }
+        // CREATE : sans lui, ATTACH (changement de mot de passe) ne pourrait pas créer de fichier.
+        let conn = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
+        )?;
+        conn.pragma_update(None, "key", password)?;
+        // La clé n'est vérifiée qu'à la première lecture.
+        if conn
+            .query_row("SELECT count(*) FROM sqlite_master", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .is_err()
+        {
+            return Err(StorageError::WrongPassword);
+        }
+        Self::init(conn, Some(path), Some(password.to_string()))
     }
 
     /// Base en mémoire, pour les tests.
     pub fn open_in_memory() -> Result<Self> {
-        Self::init(Connection::open_in_memory()?, None)
+        Self::init(Connection::open_in_memory()?, None, None)
     }
 
-    fn init(conn: Connection, path: Option<&Path>) -> Result<Self> {
+    /// Le fichier est-il protégé par mot de passe ?
+    pub fn is_protected(&self) -> bool {
+        self.password.is_some()
+    }
+
+    /// Mot de passe du fichier, s'il est protégé.
+    pub fn password(&self) -> Option<&str> {
+        self.password.as_deref()
+    }
+
+    /// Le mot de passe donné est-il celui du fichier ?
+    pub fn password_matches(&self, password: &str) -> bool {
+        self.password.as_deref() == Some(password)
+    }
+
+    /// Protège le fichier par un nouveau mot de passe, ou retire la protection (`None`).
+    ///
+    /// Le fichier est réécrit entièrement dans un fichier temporaire voisin, vérifié, puis mis à
+    /// la place de l'original : en cas d'échec, l'original reste intact. Aucune copie en clair
+    /// n'est laissée sur le disque.
+    pub fn set_password(&mut self, path: &Path, password: Option<&str>) -> Result<()> {
+        let key = password.unwrap_or("");
+        let tmp = sibling(path, "chiffrement");
+        let _ = std::fs::remove_file(&tmp);
+        let result = self.export_to(&tmp, key).and_then(|()| {
+            // Le nouveau fichier doit s'ouvrir et être sain avant de remplacer l'original.
+            let check = match password {
+                Some(p) => Self::open_with_password(&tmp, p)?,
+                None => Self::open(&tmp)?,
+            };
+            if !check.integrity_ok()? {
+                return Err(StorageError::BackupFailed);
+            }
+            Ok(())
+        });
+        if let Err(e) = result {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e);
+        }
+        // Ferme l'original (le journal WAL est vidé dans le fichier) avant de le remplacer.
+        let old_password = self.password.take();
+        self.conn = Connection::open_in_memory()?;
+        let replaced = std::fs::rename(&tmp, path);
+        let reopen = |p: Option<&str>| match p {
+            Some(p) => Self::open_with_password(path, p),
+            None => Self::open(path),
+        };
+        match replaced {
+            Ok(()) => {
+                *self = reopen(password)?;
+                Ok(())
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                *self = reopen(old_password.as_deref())?;
+                Err(StorageError::Io(e))
+            }
+        }
+    }
+
+    /// Copie complète de la base dans `dest`, chiffrée avec `key` (en clair si `key` est vide).
+    fn export_to(&self, dest: &Path, key: &str) -> Result<()> {
+        let dest = dest.to_string_lossy();
+        self.conn.execute_batch(&format!(
+            "ATTACH DATABASE {} AS export KEY {}",
+            sql_text(&dest),
+            sql_text(key)
+        ))?;
+        let version = self.schema_version()?;
+        let result = self
+            .conn
+            .query_row("SELECT sqlcipher_export('export')", [], |_| Ok(()))
+            .and_then(|()| {
+                self.conn.execute_batch(&format!(
+                    "PRAGMA export.user_version = {version};
+                     PRAGMA export.application_id = {APPLICATION_ID};"
+                ))
+            });
+        let detach = self.conn.execute_batch("DETACH DATABASE export");
+        result?;
+        detach?;
+        Ok(())
+    }
+
+    fn init(conn: Connection, path: Option<&Path>, password: Option<String>) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
         let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -102,7 +242,7 @@ impl Store {
         // WAL n'a de sens que sur disque ; ignoré en mémoire.
         let _: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
 
-        let mut store = Self { conn };
+        let mut store = Self { conn, password };
         if let Some(path) = path
             && !is_new
             && (1..MIGRATIONS.len() as i64).contains(&version)
@@ -231,6 +371,20 @@ impl Store {
             .pragma_query_value(None, "page_size", |r| r.get(0))?;
         Ok(count * size)
     }
+}
+
+/// Littéral SQL entre apostrophes (pour `ATTACH … KEY`, qui n'accepte pas de paramètre).
+fn sql_text(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "''"))
+}
+
+/// Fichier de travail à côté de `path` : `garage.rge` → `garage.<tag>.tmp`.
+fn sibling(path: &Path, tag: &str) -> std::path::PathBuf {
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    path.with_file_name(format!("{stem}.{tag}.tmp"))
 }
 
 /// `garage.rouage` en schéma 1 → `garage.avant-schema-1.rouage`.
@@ -406,6 +560,74 @@ mod tests {
         store.compact().unwrap();
         assert_eq!(store.list_vehicles().unwrap().len(), 1);
         assert!(store.file_size().unwrap() > 0);
+    }
+
+    #[test]
+    fn password_protects_the_whole_file() {
+        let dir = std::env::temp_dir().join(format!("rouage-pw-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("garage.rge");
+        let _ = std::fs::remove_file(&path);
+        let mut store = Store::open(&path).unwrap();
+        store
+            .insert_vehicle(&rouage_core::Vehicle::new(
+                rouage_core::VehicleKind::Car,
+                "Clio secrète",
+            ))
+            .unwrap();
+        assert!(!store.is_protected());
+
+        store.set_password(&path, Some("cheval-batterie")).unwrap();
+        assert!(store.is_protected());
+        assert!(store.password_matches("cheval-batterie"));
+        assert_eq!(store.list_vehicles().unwrap().len(), 1);
+        drop(store);
+        assert!(is_encrypted(&path));
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(
+            !bytes
+                .windows(12)
+                .any(|w| w == b"Clio secr\xc3\xa8te"[..12].as_ref())
+        );
+        assert!(matches!(
+            Store::open(&path),
+            Err(StorageError::PasswordRequired)
+        ));
+        assert!(matches!(
+            Store::open_with_password(&path, "mauvais"),
+            Err(StorageError::WrongPassword)
+        ));
+
+        // Copie de sécurité d'un fichier protégé : chiffrée elle aussi.
+        let store = Store::open_with_password(&path, "cheval-batterie").unwrap();
+        let backup = dir.join("copie.rge");
+        store.backup_to(&backup).unwrap();
+        assert!(is_encrypted(&backup));
+        assert_eq!(
+            Store::open_with_password(&backup, "cheval-batterie")
+                .unwrap()
+                .list_vehicles()
+                .unwrap()
+                .len(),
+            1
+        );
+        drop(store);
+
+        // Changement puis retrait du mot de passe.
+        let mut store = Store::open_with_password(&path, "cheval-batterie").unwrap();
+        store.set_password(&path, Some("autre mot")).unwrap();
+        drop(store);
+        let mut store = Store::open_with_password(&path, "autre mot").unwrap();
+        assert_eq!(store.schema_version().unwrap(), MIGRATIONS.len() as i64);
+        store.set_password(&path, None).unwrap();
+        assert!(!store.is_protected());
+        drop(store);
+        assert!(!is_encrypted(&path));
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.list_vehicles().unwrap()[0].name, "Clio secrète");
+        assert!(!dir.join("garage.chiffrement.tmp").exists());
+        drop(store);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

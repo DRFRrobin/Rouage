@@ -16,7 +16,7 @@ mod update;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use rouage_storage::Store;
+use rouage_storage::{StorageError, Store};
 use settings::Settings;
 
 slint::include_modules!();
@@ -36,22 +36,30 @@ fn default_file() -> PathBuf {
 
 /// Fichier à ouvrir : celui passé en argument (double-clic sur un `.rge`), sinon le dernier
 /// ouvert, sinon le fichier par défaut.
-fn open_start_file(settings: &Settings) -> Result<(Store, PathBuf), rouage_storage::StorageError> {
+///
+/// Le dernier booléen dit si ce fichier est protégé par mot de passe : il sera demandé dans la
+/// fenêtre, et la base renvoyée n'est en attendant qu'une base vide en mémoire.
+fn open_start_file(
+    settings: &Settings,
+) -> Result<(Store, PathBuf, bool), rouage_storage::StorageError> {
+    let open = |path: PathBuf| match Store::open(&path) {
+        Err(StorageError::PasswordRequired) => Ok((Store::open_in_memory()?, path, true)),
+        r => r.map(|s| (s, path, false)),
+    };
     if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
-        return Store::open(&path).map(|s| (s, path));
+        return open(path);
     }
     if let Some(last) = settings.recent.iter().find(|p| p.is_file())
-        && let Ok(store) = Store::open(last)
+        && let Ok(opened) = open(last.clone())
     {
-        return Ok((store, last.clone()));
+        return Ok(opened);
     }
-    let path = default_file();
-    Store::open(&path).map(|s| (s, path))
+    open(default_file())
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let settings = Settings::load();
-    let (store, path) = open_start_file(&settings)?;
+    let (store, path, locked) = open_start_file(&settings)?;
 
     let ui = AppWindow::new()?;
     // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
@@ -59,7 +67,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
     i18n::set_language(&lang);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    controller::install(&ui, store, path, settings);
+    controller::install(&ui, store, path, settings, locked);
 
     start_update_check(&ui);
 

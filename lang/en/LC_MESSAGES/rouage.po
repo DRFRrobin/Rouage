@@ -2133,3 +2133,93 @@ msgstr "{} MB"
 
 msgid "{} Ko"
 msgstr "{} KB"
+
+msgid "Le mot de passe doit faire au moins {} caractères."
+msgstr "The password must be at least {} characters long."
+
+msgid "Les deux saisies ne correspondent pas."
+msgstr "The two entries do not match."
+
+msgid "Mot de passe incorrect."
+msgstr "Wrong password."
+
+msgid "Mot de passe actuel incorrect."
+msgstr "Current password is wrong."
+
+msgid "« {} » est protégé : saisissez son mot de passe."
+msgstr "“{}” is protected: enter its password."
+
+msgid "Fichier protégé par mot de passe et chiffré."
+msgstr "File protected by password and encrypted."
+
+msgid "Mot de passe changé."
+msgstr "Password changed."
+
+msgid "Mot de passe retiré : le fichier est de nouveau en clair."
+msgstr "Password removed: the file is no longer encrypted."
+
+msgid "Protéger par mot de passe…"
+msgstr "Protect with a password…"
+
+msgid "Changer le mot de passe…"
+msgstr "Change password…"
+
+msgid "Retirer le mot de passe…"
+msgstr "Remove password…"
+
+msgid "Fichier protégé"
+msgstr "Protected file"
+
+msgid "Protéger par mot de passe"
+msgstr "Protect with a password"
+
+msgid "Changer le mot de passe"
+msgstr "Change password"
+
+msgid "Retirer le mot de passe"
+msgstr "Remove password"
+
+msgid "« {} » est protégé par un mot de passe."
+msgstr "“{}” is protected by a password."
+
+msgid "Tout le fichier sera chiffré : véhicules, factures, photos et cartes grises. Il faudra le mot de passe à chaque ouverture, y compris pour les copies de sécurité."
+msgstr "The whole file will be encrypted: vehicles, invoices, photos and registration documents. The password will be needed every time it is opened, backups included."
+
+msgid "Le fichier sera chiffré avec le nouveau mot de passe. Les copies de sécurité déjà faites gardent l'ancien."
+msgstr "The file will be encrypted with the new password. Existing backups keep the old one."
+
+msgid "Le fichier sera de nouveau enregistré en clair : toute personne qui l'obtient pourra le lire."
+msgstr "The file will be stored unencrypted again: anyone who gets it can read it."
+
+msgid "Mot de passe"
+msgstr "Password"
+
+msgid "Mot de passe actuel"
+msgstr "Current password"
+
+msgid "Nouveau mot de passe"
+msgstr "New password"
+
+msgid "8 caractères au moins. Une phrase de quelques mots est facile à retenir et difficile à deviner."
+msgstr "At least 8 characters. A phrase of a few words is easy to remember and hard to guess."
+
+msgid "Confirmation"
+msgstr "Confirm password"
+
+msgid "Un mot de passe oublié ne peut pas être récupéré : sans lui, le fichier est perdu, pour vous aussi. Notez-le en lieu sûr avant de continuer."
+msgstr "A forgotten password cannot be recovered: without it the file is lost, for you too. Write it down somewhere safe before continuing."
+
+msgid "J'ai noté mon mot de passe en lieu sûr"
+msgstr "I have written my password down somewhere safe"
+
+msgid "Ouvrir un autre fichier…"
+msgstr "Open another file…"
+
+msgid "Protéger"
+msgstr "Protect"
+
+msgid "Changer"
+msgstr "Change"
+
+msgid "Retirer la protection"
+msgstr "Remove protection"
