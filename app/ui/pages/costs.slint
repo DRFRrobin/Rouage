@@ -254,7 +254,7 @@ export component CostsPage inherits VerticalLayout {
 }
 
 // Pied commun des dialogues : supprimer, annuler, enregistrer.
-component DialogActions inherits HorizontalLayout {
+export component DialogActions inherits HorizontalLayout {
     in property <bool> can-delete;
     in property <bool> can-save: true;
     callback delete();

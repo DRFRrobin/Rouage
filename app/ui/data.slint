@@ -95,6 +95,7 @@ export global Labels {
     out property <[string]> fuel-units: [@tr("Litres"), @tr("kWh")];
     // Même ordre que FineStatus::ALL et ExpenseCategory::ALL.
     out property <[string]> fine-statuses: [@tr("À payer"), @tr("Payée"), @tr("Contestée")];
+    out property <[string]> tire-seasons: [@tr("Été"), @tr("Hiver"), @tr("4 saisons")];
     out property <[string]> expense-categories: [@tr("Péage"), @tr("Stationnement"), @tr("Lavage"), @tr("Taxe"), @tr("Accessoires"), @tr("Autre")];
     // Groupes et rubriques de la carte grise, même ordre que rouage_core::registration::FIELDS.
     out property <[string]> reg-sections: [@tr("Immatriculation"), @tr("Titulaire"), @tr("Véhicule"), @tr("Catégorie et carrosserie"), @tr("Moteur et environnement"), @tr("Masses et places"), @tr("Bruit, taxes et mentions")];
@@ -227,6 +228,7 @@ export struct AlertRow {
     last: string, // date du dernier entretien de la catégorie, vide si inconnue
     active: bool,
     snoozed-until: string, // « rappeler plus tard » : date de fin, vide si non
+    note: string, // explication toute faite (pneus) ; remplace le calcul de l'échéance
 }
 
 export struct RuleForm {
@@ -386,4 +388,40 @@ export struct CostsSummary {
     points: int,
     expenses-total: string,
     expenses-year: string,
+}
+
+// Jeu de pneus ; state : 0 bon, 1 à surveiller, 2 à remplacer.
+export struct TireRow {
+    id: int,
+    title: string, // marque et modèle
+    dimension: string,
+    season: int, // index dans tire-seasons
+    mounted: bool,
+    period: string, // « Monté le … à … km » ou « Du … au … »
+    distance: string, // distance parcourue, vide si inconnue
+    tread: string, // dernière profondeur mesurée, vide si inconnue
+    tread-date: string,
+    tread-state: int,
+    age: string, // « 4 ans (DOT 2321) », vide sans DOT
+    age-state: int,
+    state: int,
+    price: string,
+}
+
+// Formulaire de jeu de pneus ; id -1 : fermé, 0 : nouveau.
+export struct TireForm {
+    id: int,
+    dimension: string,
+    brand: string,
+    model: string,
+    season: int,
+    dot: string,
+    mounted-date: string,
+    mounted-km: string,
+    removed-date: string,
+    removed-km: string,
+    tread: string,
+    tread-date: string,
+    price: string,
+    notes: string,
 }

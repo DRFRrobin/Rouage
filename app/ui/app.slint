@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -22,6 +22,7 @@ import { RegistrationPage } from "pages/registration.slint";
 import { FuelDialog, FuelPage } from "pages/fuel.slint";
 import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
 import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
+import { TireDialog, TiresPage } from "pages/tires.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -160,6 +161,17 @@ export component AppWindow inherits Window {
     callback edit-fuel(int);
     callback save-fuel();
     callback delete-fuel();
+
+    // --- Pneus (vue de l'onglet Entretiens)
+    in-out property <int> maintenance-view: 0;
+    in property <[TireRow]> tires;
+    in-out property <TireForm> tire-form: { id: -1 };
+    in property <[string]> tire-dimensions;
+    in property <[string]> tire-brands;
+    callback new-tires();
+    callback edit-tires(int);
+    callback save-tires();
+    callback delete-tires();
 
     // --- Frais : amendes et autres dépenses
     in property <[FineRow]> fines;
@@ -339,11 +351,15 @@ export component AppWindow inherits Window {
         if status-code == 58 { return @tr("Dépense enregistrée."); }
         if status-code == 59 { return @tr("Dépense supprimée."); }
         if status-code == 60 { return @tr("Nombre de points invalide : « {} ».", status-a); }
+        if status-code == 61 { return @tr("Pneus enregistrés."); }
+        if status-code == 62 { return @tr("Jeu de pneus supprimé."); }
+        if status-code == 63 { return @tr("Profondeur invalide : « {} » (en mm, par exemple 4,5).", status-a); }
+        if status-code == 64 { return @tr("Code DOT invalide : « {} » (4 chiffres, semaine puis année).", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -871,8 +887,9 @@ export component AppWindow inherits Window {
                     open-alert(v, r) => {
                         root.select-vehicle(v);
                         root.papers-view = r == -1 ? 1 : root.papers-view;
-                        root.costs-view = r <= -100000 ? 0 : root.costs-view;
-                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : r <= -100000 ? Tab.costs : Tab.alerts;
+                        root.costs-view = r <= -100000 && r > -200000 ? 0 : root.costs-view;
+                        root.maintenance-view = r <= -200000 ? 1 : root.maintenance-view;
+                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : r <= -200000 ? Tab.maintenance : r <= -100000 ? Tab.costs : Tab.alerts;
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -1102,8 +1119,20 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    if root.page == Tab.maintenance: MaintenanceTable {
+                    if root.page == Tab.maintenance && root.maintenance-view == 1: TiresPage {
                         vertical-stretch: 1;
+                        rows: root.tires;
+                        view <=> root.maintenance-view;
+                        new-tires => {
+                            root.new-tires();
+                        }
+                        edit(id) => {
+                            root.edit-tires(id);
+                        }
+                    }
+                    if root.page == Tab.maintenance && root.maintenance-view == 0: MaintenanceTable {
+                        vertical-stretch: 1;
+                        view <=> root.maintenance-view;
                         rows: root.maintenance;
                         total-text: root.maintenance-total;
                         search-text <=> root.maintenance-search;
@@ -1192,6 +1221,10 @@ export component AppWindow inherits Window {
                         show-fines => {
                             root.costs-view = 0;
                             root.page = Tab.costs;
+                        }
+                        show-tires => {
+                            root.maintenance-view = 1;
+                            root.page = Tab.maintenance;
                         }
                     }
                     if root.page == Tab.odometer: OdometerPage {
@@ -1474,6 +1507,20 @@ export component AppWindow inherits Window {
         }
         date-edited(t) => {
             root.fine-date-edited(t);
+        }
+    }
+    if root.tire-form.id >= 0: TireDialog {
+        form <=> root.tire-form;
+        dimensions: root.tire-dimensions;
+        brands: root.tire-brands;
+        close => {
+            root.tire-form.id = -1;
+        }
+        save => {
+            root.save-tires();
+        }
+        request-delete => {
+            root.delete-tires();
         }
     }
     if root.expense-form.id >= 0: ExpenseDialog {

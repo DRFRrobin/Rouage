@@ -1803,3 +1803,144 @@ msgstr "Fine · {}"
 
 msgid "Avant majoration"
 msgstr "Before surcharge"
+
+msgid "4 saisons"
+msgstr "All-season"
+
+msgid "Achat {}"
+msgstr "Bought for {}"
+
+msgid "Ajouter les pneus montés"
+msgstr "Add the fitted tyres"
+
+msgid "Aucun jeu de pneus"
+msgstr "No tyre sets"
+
+msgid "Code DOT invalide : « {} » (4 chiffres, semaine puis année)."
+msgstr "Invalid DOT code: “{}” (4 digits, week then year)."
+
+msgid "Code DOT"
+msgstr "DOT code"
+
+msgid "Compteur au démontage"
+msgstr "Odometer at removal"
+
+msgid "Compteur au montage"
+msgstr "Odometer when fitted"
+
+msgid "Dimension"
+msgstr "Size"
+
+msgid "Démonté le"
+msgstr "Removed on"
+
+msgid "Historique"
+msgstr "History"
+
+msgid "Hiver"
+msgstr "Winter"
+
+msgid "Jeu de pneus supprimé."
+msgstr "Tyre set deleted."
+
+msgid "La plus faible des quatre ; minimum légal 1,6 mm."
+msgstr "The lowest of the four; legal minimum 1.6 mm."
+
+msgid "Marque non précisée"
+msgstr "Brand not specified"
+
+msgid "Mesurée le {}"
+msgstr "Measured on {}"
+
+msgid "Mesurée le"
+msgstr "Measured on"
+
+msgid "Michelin, Continental…"
+msgstr "Michelin, Continental…"
+
+msgid "Modifier le jeu de pneus"
+msgstr "Edit tyre set"
+
+msgid "Monté le"
+msgstr "Fitted on"
+
+msgid "Montés le {}"
+msgstr "Fitted on {}"
+
+msgid "Montés le {} à {} {}"
+msgstr "Fitted on {} at {} {}"
+
+msgid "Montés"
+msgstr "Fitted"
+
+msgid "Non mesurée"
+msgstr "Not measured"
+
+msgid "Notez la dimension, la marque, le code DOT et la profondeur mesurée : Rouage prévient sous 3 mm, à 1,6 mm (minimum légal) et quand les pneus vieillissent."
+msgstr "Record the size, brand, DOT code and measured tread depth: Rouage warns below 3 mm, at 1.6 mm (legal minimum) and when tyres get old."
+
+msgid "Nouveau jeu de pneus"
+msgstr "New tyre set"
+
+msgid "Pneus enregistrés."
+msgstr "Tyres saved."
+
+msgid "Pneus · {}"
+msgstr "Tyres · {}"
+
+msgid "Pression, permutation, lieu de stockage…"
+msgstr "Pressure, rotation, storage place…"
+
+msgid "Prix du jeu"
+msgstr "Price of the set"
+
+msgid "Profondeur invalide : « {} » (en mm, par exemple 4,5)."
+msgstr "Invalid tread depth: “{}” (in mm, for example 4.5)."
+
+msgid "Profondeur mesurée (mm)"
+msgstr "Measured tread depth (mm)"
+
+msgid "Saison"
+msgstr "Season"
+
+msgid "Semaine et année"
+msgstr "Week and year"
+
+msgid "Stockés"
+msgstr "Stored"
+
+msgid "Usure et âge"
+msgstr "Wear and age"
+
+msgid "Usure"
+msgstr "Tread"
+
+msgid "Vide tant qu'ils sont montés."
+msgstr "Leave empty while fitted."
+
+msgid "{} : à faire contrôler."
+msgstr "{}: have them checked."
+
+msgid "{} : à remplacer."
+msgstr "{}: replace them."
+
+msgid "{} an(s) (DOT {})"
+msgstr "{} year(s) (DOT {})"
+
+msgid "{} parcourus · achat {}"
+msgstr "{} driven · bought for {}"
+
+msgid "{} parcourus"
+msgstr "{} driven"
+
+msgid "Âge"
+msgstr "Age"
+
+msgid "Été"
+msgstr "Summer"
+
+msgid "Usure {} : minimum légal atteint (1,6 mm)."
+msgstr "Tread {}: legal minimum reached (1.6 mm)."
+
+msgid "Usure {} : moins de 3 mm, à remplacer bientôt."
+msgstr "Tread {}: under 3 mm, replace soon."

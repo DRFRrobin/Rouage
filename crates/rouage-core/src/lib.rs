@@ -14,6 +14,7 @@ pub mod odometer;
 pub mod provider;
 pub mod registration;
 pub mod reminders;
+pub mod tire;
 pub mod validate;
 pub mod vehicle;
 
@@ -27,6 +28,7 @@ pub use maintenance::{ItemCategory, Maintenance, MaintenanceItem, MaintenanceKin
 pub use odometer::{OdometerConflict, OdometerReading, OdometerSource};
 pub use provider::{Provider, ProviderKind};
 pub use registration::RegistrationCard;
+pub use tire::{TireSeason, TireSet, TireState};
 pub use vehicle::{DistanceUnit, Energy, Vehicle, VehicleIssue, VehicleKind};
 
 /// Montant en centimes, pour éviter les erreurs d'arrondi.

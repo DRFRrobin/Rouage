@@ -28,13 +28,14 @@ mod insurance;
 mod providers;
 mod registration;
 mod safety;
+mod tires;
 
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
     AlertRow, AppWindow, ExpenseRow, FineRow, FuelRow, InspectionRow, InsuranceRow, ItemRow,
     MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile, RegSection,
-    VehicleForm, VehicleRow, VehicleSummary,
+    TireRow, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -100,6 +101,10 @@ enum Msg {
     ExpenseSaved = 58,
     ExpenseDeleted = 59,
     BadPoints = 60,
+    TiresSaved = 61,
+    TiresDeleted = 62,
+    BadTread = 63,
+    BadDot = 64,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -172,6 +177,7 @@ struct State {
     insurance: Rc<VecModel<InsuranceRow>>,
     fines: Rc<VecModel<FineRow>>,
     expenses: Rc<VecModel<ExpenseRow>>,
+    tires: Rc<VecModel<TireRow>>,
     /// Dernière date limite proposée pour l'amende en cours de saisie.
     fine_deadline_proposed: String,
 }
@@ -240,6 +246,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         insurance: Rc::new(VecModel::default()),
         fines: Rc::new(VecModel::default()),
         expenses: Rc::new(VecModel::default()),
+        tires: Rc::new(VecModel::default()),
         fine_deadline_proposed: String::new(),
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
@@ -256,6 +263,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_insurance_rows(ModelRc::from(state.insurance.clone()));
     ui.set_fines(ModelRc::from(state.fines.clone()));
     ui.set_expenses(ModelRc::from(state.expenses.clone()));
+    ui.set_tires(ModelRc::from(state.tires.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -282,6 +290,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     fuel::install(ui, &ctx);
     insurance::install(ui, &ctx);
     costs::install(ui, &ctx);
+    tires::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);
@@ -669,6 +678,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     fuel::refresh(st, ui)?;
     insurance::refresh(st, ui)?;
     costs::refresh(st, ui)?;
+    tires::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
     alerts::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
