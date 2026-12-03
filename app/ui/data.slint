@@ -81,14 +81,17 @@ export struct ReadingRow {
 export global Tab {
     out property <int> maintenance: 0;
     out property <int> inspections: 1;
-    out property <int> alerts: 2;
-    out property <int> odometer: 3;
-    out property <int> photos: 4;
-    out property <int> registration: 5;
-    out property <int> details: 6;
+    out property <int> fuel: 2;
+    out property <int> alerts: 3;
+    out property <int> odometer: 4;
+    out property <int> photos: 5;
+    out property <int> registration: 6;
+    out property <int> details: 7;
 }
 
 export global Labels {
+    // Même ordre que FuelUnit::ALL.
+    out property <[string]> fuel-units: [@tr("Litres"), @tr("kWh")];
     // Groupes et rubriques de la carte grise, même ordre que rouage_core::registration::FIELDS.
     out property <[string]> reg-sections: [@tr("Immatriculation"), @tr("Titulaire"), @tr("Véhicule"), @tr("Catégorie et carrosserie"), @tr("Moteur et environnement"), @tr("Masses et places"), @tr("Bruit, taxes et mentions")];
     out property <[string]> reg-fields: [
@@ -258,4 +261,40 @@ export struct RegistrationView {
     validated: string,
     dirty: bool,
     invalid-count: int,
+}
+
+export struct FuelRow {
+    id: int,
+    date: string,
+    km: string,
+    quantity: string,
+    price: string,
+    unit-price: string,
+    full: bool,
+    // Consommation arrivée à ce plein, vide pour un plein partiel.
+    consumption: string,
+    station: string,
+}
+
+// Formulaire de plein ; id -1 : fermé, 0 : nouveau.
+export struct FuelForm {
+    id: int,
+    date: string,
+    km: string,
+    quantity: string,
+    unit: int,
+    price: string,
+    full: bool,
+    station: string,
+    // Compteur actuel, en indication.
+    km-hint: string,
+}
+
+export struct FuelSummaryView {
+    count: int,
+    average: string,
+    cost-per-100: string,
+    total-cost: string,
+    total-quantity: string,
+    last-unit-price: string,
 }

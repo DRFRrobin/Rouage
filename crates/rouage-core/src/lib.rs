@@ -3,6 +3,7 @@
 //! Ce crate ne dépend ni de l'interface ni du stockage, pour rester testable seul.
 
 pub mod alert;
+pub mod fuel;
 pub mod input;
 pub mod inspection;
 pub mod maintenance;
@@ -14,6 +15,7 @@ pub mod validate;
 pub mod vehicle;
 
 pub use alert::{AlertStatus, Due, LastEvent, ReminderRule};
+pub use fuel::{FuelEntry, FuelUnit};
 pub use inspection::{Inspection, InspectionResult};
 pub use maintenance::{ItemCategory, Maintenance, MaintenanceItem, MaintenanceKind};
 pub use odometer::{OdometerConflict, OdometerReading, OdometerSource};

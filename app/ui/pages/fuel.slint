@@ -1,0 +1,323 @@
+// Pleins et recharges : consommation, coûts, historique et saisie.
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { FuelForm, FuelRow, FuelSummaryView, Labels } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, TextField } from "../widgets.slint";
+
+export component FuelPage inherits VerticalLayout {
+    in property <[FuelRow]> rows;
+    in property <FuelSummaryView> summary;
+    callback new-fuel();
+    callback edit(int);
+
+    property <length> col-date: 96px;
+    property <length> col-km: 100px;
+    property <length> col-qty: 90px;
+    property <length> col-amount: 90px;
+    property <length> col-unit: 96px;
+    property <length> col-cons: 130px;
+
+    padding: 24px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.gauge;
+            label: @tr("Consommation moyenne");
+            value: root.summary.average == "" ? "—" : root.summary.average;
+            detail: root.summary.average == "" ? @tr("Il faut deux pleins complets") : @tr("Entre pleins complets");
+        }
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.euro;
+            label: @tr("Coût aux 100 km");
+            value: root.summary.cost-per-100 == "" ? "—" : root.summary.cost-per-100;
+            detail: root.summary.last-unit-price == "" ? "" : @tr("Dernier prix : {}", root.summary.last-unit-price);
+        }
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.fuel;
+            label: @tr("Dépenses de carburant");
+            value: root.summary.total-cost;
+            detail: root.summary.count == 0 ? "" : @tr("Pleins : {} · {}", root.summary.count, root.summary.total-quantity);
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Nouveau plein");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-fuel();
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if root.rows.length == 0: EmptyState {
+            icon: Icons.fuel;
+            title: @tr("Aucun plein enregistré");
+            text: @tr("Notez chaque plein ou recharge avec le compteur : Rouage calcule la consommation entre deux pleins complets et tient le kilométrage à jour.");
+            Button {
+                text: @tr("Ajouter un plein");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-fuel();
+                }
+            }
+        }
+
+        if root.rows.length > 0: VerticalLayout {
+            Rectangle {
+                height: 36px;
+                background: Theme.chrome;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    ColumnHeader {
+                        width: root.col-date;
+                        text: @tr("DATE");
+                    }
+                    ColumnHeader {
+                        width: root.col-km;
+                        text: @tr("COMPTEUR");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-qty;
+                        text: @tr("QUANTITÉ");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-amount;
+                        text: @tr("MONTANT");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-unit;
+                        text: @tr("PRIX UNIT.");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        width: root.col-cons;
+                        text: @tr("CONSOMMATION");
+                        horizontal-alignment: right;
+                    }
+                    ColumnHeader {
+                        horizontal-stretch: 1;
+                        text: @tr("STATION");
+                    }
+                }
+            }
+            ListView {
+                vertical-stretch: 1;
+                for r in root.rows: Rectangle {
+                    height: 48px;
+                    background: area.has-hover ? Theme.hover : transparent;
+                    area := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.edit(r.id);
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        Text {
+                            width: root.col-date;
+                            text: r.date;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-medium;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-km;
+                            text: r.km;
+                            color: Theme.ink-muted;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-qty;
+                            text: r.quantity;
+                            color: Theme.ink;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-amount;
+                            text: r.price == "" ? "—" : r.price;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: root.col-unit;
+                            text: r.unit-price;
+                            color: Theme.ink-muted;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            width: root.col-cons;
+                            alignment: end;
+                            if !r.full: Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: @tr("Partiel");
+                                kind: BadgeKind.neutral;
+                            }
+                            if r.full: Text {
+                                text: r.consumption == "" ? "—" : r.consumption;
+                                color: Theme.ink;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: r.station;
+                            color: Theme.ink-muted;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FuelDialog inherits Modal {
+    in-out property <FuelForm> form;
+    in property <[string]> stations;
+    callback save();
+    callback request-delete();
+
+    title: root.form.id == 0 ? @tr("Nouveau plein") : @tr("Modifier le plein");
+    card-width: 560px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Date");
+            required: true;
+            TextField {
+                text <=> root.form.date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Compteur");
+            required: true;
+            hint: root.form.km-hint == "" ? "" : @tr("Dernier relevé : {}", root.form.km-hint);
+            TextField {
+                text <=> root.form.km;
+                alignment: right;
+                icon: Icons.gauge;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Quantité");
+            required: true;
+            HorizontalLayout {
+                spacing: 8px;
+                TextField {
+                    horizontal-stretch: 1;
+                    text <=> root.form.quantity;
+                    placeholder: "42,5";
+                    alignment: right;
+                }
+                Select {
+                    width: 110px;
+                    model: Labels.fuel-units;
+                    current-index <=> root.form.unit;
+                }
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Montant payé");
+            TextField {
+                text <=> root.form.price;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Station");
+        ComboField {
+            text <=> root.form.station;
+            suggestions: root.stations;
+            placeholder: @tr("Facultatif");
+            icon: Icons.fuel;
+        }
+    }
+    Switch {
+        text: @tr("Plein complet (réservoir rempli ou batterie chargée à fond)");
+        checked <=> root.form.full;
+    }
+    Text {
+        text: @tr("La consommation se calcule d'un plein complet au suivant ; les pleins partiels entre les deux sont additionnés.");
+        color: Theme.ink-faint;
+        font-size: Theme.text-sm;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.form.id > 0: Button {
+            text: @tr("Supprimer");
+            icon: Icons.trash;
+            kind: ButtonKind.danger-ghost;
+            clicked => {
+                root.request-delete();
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.close();
+            }
+        }
+        Button {
+            text: @tr("Enregistrer");
+            icon: Icons.check;
+            kind: ButtonKind.primary;
+            enabled: root.form.date != "" && root.form.km != "" && root.form.quantity != "";
+            clicked => {
+                root.save();
+            }
+        }
+    }
+}
