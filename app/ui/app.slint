@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -21,6 +21,7 @@ import { DashboardPage } from "pages/dashboard.slint";
 import { RegistrationPage } from "pages/registration.slint";
 import { FuelDialog, FuelPage } from "pages/fuel.slint";
 import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
+import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -159,6 +160,26 @@ export component AppWindow inherits Window {
     callback edit-fuel(int);
     callback save-fuel();
     callback delete-fuel();
+
+    // --- Frais : amendes et autres dépenses
+    in property <[FineRow]> fines;
+    in property <[ExpenseRow]> expenses;
+    in property <CostsSummary> costs-summary;
+    in-out property <FineForm> fine-form: { id: -1 };
+    in-out property <ExpenseForm> expense-form: { id: -1 };
+    in property <[string]> fine-drivers;
+    in-out property <int> costs-view: 0;
+    callback new-fine();
+    callback edit-fine(int);
+    callback save-fine();
+    callback delete-fine();
+    callback attach-fine-notice();
+    callback fine-date-edited(string);
+    callback new-expense();
+    callback edit-expense(int);
+    callback save-expense();
+    callback delete-expense();
+    callback attach-expense-receipt();
 
     // --- Assurance
     in property <[InsuranceRow]> insurance-rows;
@@ -313,11 +334,16 @@ export component AppWindow inherits Window {
         if status-code == 53 { return @tr("Quantité invalide : « {} ».", status-a); }
         if status-code == 54 { return @tr("Contrat d'assurance enregistré."); }
         if status-code == 55 { return @tr("Contrat d'assurance supprimé."); }
+        if status-code == 56 { return @tr("Amende enregistrée."); }
+        if status-code == 57 { return @tr("Amende supprimée."); }
+        if status-code == 58 { return @tr("Dépense enregistrée."); }
+        if status-code == 59 { return @tr("Dépense supprimée."); }
+        if status-code == 60 { return @tr("Nombre de points invalide : « {} ».", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -530,8 +556,16 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Alertes");
+                title: @tr("Frais");
                 shortcut: @keys(Control + "4");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.costs);
+                }
+            }
+            MenuItem {
+                title: @tr("Alertes");
+                shortcut: @keys(Control + "5");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.alerts);
@@ -539,7 +573,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Kilométrage");
-                shortcut: @keys(Control + "5");
+                shortcut: @keys(Control + "6");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.odometer);
@@ -547,7 +581,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Photos");
-                shortcut: @keys(Control + "6");
+                shortcut: @keys(Control + "7");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.photos);
@@ -555,7 +589,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Carte grise");
-                shortcut: @keys(Control + "7");
+                shortcut: @keys(Control + "8");
                 enabled: root.has-vehicle;
                 activated => {
                     root.papers-view = 0;
@@ -572,7 +606,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Fiche");
-                shortcut: @keys(Control + "8");
+                shortcut: @keys(Control + "9");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.details);
@@ -837,7 +871,8 @@ export component AppWindow inherits Window {
                     open-alert(v, r) => {
                         root.select-vehicle(v);
                         root.papers-view = r == -1 ? 1 : root.papers-view;
-                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : Tab.alerts;
+                        root.costs-view = r <= -100000 ? 0 : root.costs-view;
+                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : r <= -100000 ? Tab.costs : Tab.alerts;
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -1056,6 +1091,7 @@ export component AppWindow inherits Window {
                                     { label: @tr("Entretiens"), icon: Icons.wrench },
                                     { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
                                     { label: @tr("Carburant"), icon: Icons.fuel },
+                                    { label: @tr("Frais"), icon: Icons.euro },
                                     { label: @tr("Alertes"), icon: Icons.alert },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
@@ -1112,6 +1148,28 @@ export component AppWindow inherits Window {
                             root.edit-fuel(id);
                         }
                     }
+                    if root.page == Tab.costs: CostsPage {
+                        vertical-stretch: 1;
+                        fines: root.fines;
+                        expenses: root.expenses;
+                        summary: root.costs-summary;
+                        view <=> root.costs-view;
+                        new-fine => {
+                            root.new-fine();
+                        }
+                        edit-fine(id) => {
+                            root.edit-fine(id);
+                        }
+                        new-expense => {
+                            root.new-expense();
+                        }
+                        edit-expense(id) => {
+                            root.edit-expense(id);
+                        }
+                        open-attachment(id) => {
+                            root.open-attachment(id);
+                        }
+                    }
                     if root.page == Tab.alerts: AlertsPage {
                         vertical-stretch: 1;
                         rows: root.alerts;
@@ -1130,6 +1188,10 @@ export component AppWindow inherits Window {
                         show-insurance => {
                             root.papers-view = 1;
                             root.page = Tab.registration;
+                        }
+                        show-fines => {
+                            root.costs-view = 0;
+                            root.page = Tab.costs;
                         }
                     }
                     if root.page == Tab.odometer: OdometerPage {
@@ -1387,6 +1449,52 @@ export component AppWindow inherits Window {
         }
         request-delete => {
             root.delete-fuel();
+        }
+    }
+    if root.fine-form.id >= 0: FineDialog {
+        form <=> root.fine-form;
+        drivers: root.fine-drivers;
+        close => {
+            root.fine-form.id = -1;
+        }
+        save => {
+            root.save-fine();
+        }
+        request-delete => {
+            root.delete-fine();
+        }
+        attach => {
+            root.attach-fine-notice();
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export-attachment(id) => {
+            root.export-attachment(id);
+        }
+        date-edited(t) => {
+            root.fine-date-edited(t);
+        }
+    }
+    if root.expense-form.id >= 0: ExpenseDialog {
+        form <=> root.expense-form;
+        close => {
+            root.expense-form.id = -1;
+        }
+        save => {
+            root.save-expense();
+        }
+        request-delete => {
+            root.delete-expense();
+        }
+        attach => {
+            root.attach-expense-receipt();
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export-attachment(id) => {
+            root.export-attachment(id);
         }
     }
     if root.insurance-form.id >= 0: InsuranceDialog {

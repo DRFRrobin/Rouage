@@ -1635,3 +1635,171 @@ msgstr "No renewal date entered."
 
 msgid "Échéance du contrat"
 msgstr "Policy renewal date"
+
+msgid "Amende à payer"
+msgstr "Fine to pay"
+
+msgid "À payer"
+msgstr "To pay"
+
+msgid "Payée"
+msgstr "Paid"
+
+msgid "Contestée"
+msgstr "Contested"
+
+msgid "Péage"
+msgstr "Toll"
+
+msgid "Stationnement"
+msgstr "Parking"
+
+msgid "Lavage"
+msgstr "Car wash"
+
+msgid "Taxe"
+msgstr "Tax"
+
+msgid "Accessoires"
+msgstr "Accessories"
+
+msgid "Amende enregistrée."
+msgstr "Fine saved."
+
+msgid "Amende supprimée."
+msgstr "Fine deleted."
+
+msgid "Dépense enregistrée."
+msgstr "Expense saved."
+
+msgid "Dépense supprimée."
+msgstr "Expense deleted."
+
+msgid "Nombre de points invalide : « {} »."
+msgstr "Invalid number of points: “{}”."
+
+msgid "Frais"
+msgstr "Costs"
+
+msgid "Amendes"
+msgstr "Fines"
+
+msgid "Autres frais"
+msgstr "Other costs"
+
+msgid "Nouvelle amende"
+msgstr "New fine"
+
+msgid "Nouvelle dépense"
+msgstr "New expense"
+
+msgid "Aucune amende en attente"
+msgstr "No fine pending"
+
+msgid "Amendes en attente : {}"
+msgstr "Pending fines: {}"
+
+msgid "Total des amendes"
+msgstr "Total fines"
+
+msgid "Points retirés"
+msgstr "Points deducted"
+
+msgid "Cette année"
+msgstr "This year"
+
+msgid "Total des autres frais"
+msgstr "Total other costs"
+
+msgid "Aucune amende"
+msgstr "No fines"
+
+msgid "Notez chaque avis de contravention : Rouage rappelle la date limite avant majoration et garde l'avis joint."
+msgstr "Record each fine notice: Rouage reminds you of the deadline before the surcharge and keeps the notice attached."
+
+msgid "Aucune autre dépense"
+msgstr "No other expenses"
+
+msgid "Péages, stationnement, lavage, taxes, accessoires : tout ce qui n'est ni un entretien ni un plein."
+msgstr "Tolls, parking, car wash, taxes, accessories: anything that is neither maintenance nor fuel."
+
+msgid "Motif non précisé"
+msgstr "Offence not specified"
+
+msgid "{} pt(s)"
+msgstr "{} pt(s)"
+
+msgid "Majorée ?"
+msgstr "Surcharged?"
+
+msgid "Avant le {}"
+msgstr "Before {}"
+
+msgid "Ouvrir l'avis"
+msgstr "Open the notice"
+
+msgid "Ouvrir le justificatif"
+msgstr "Open the receipt"
+
+msgid "Modifier l'amende"
+msgstr "Edit fine"
+
+msgid "Date de l'infraction"
+msgstr "Date of offence"
+
+msgid "Payer avant le"
+msgstr "Pay before"
+
+msgid "Date de majoration indiquée sur l'avis."
+msgstr "Surcharge date shown on the notice."
+
+msgid "Motif"
+msgstr "Offence"
+
+msgid "Excès de vitesse, stationnement…"
+msgstr "Speeding, parking…"
+
+msgid "Lieu"
+msgstr "Place"
+
+msgid "Conducteur"
+msgstr "Driver"
+
+msgid "Montant"
+msgstr "Amount"
+
+msgid "Statut"
+msgstr "Status"
+
+msgid "Avis de contravention"
+msgstr "Fine notice"
+
+msgid "Joindre l'avis…"
+msgstr "Attach the notice…"
+
+msgid "Retirer l'avis"
+msgstr "Remove the notice"
+
+msgid "Modifier la dépense"
+msgstr "Edit expense"
+
+msgid "Détail"
+msgstr "Details"
+
+msgid "Trajet, lieu…"
+msgstr "Trip, place…"
+
+msgid "Justificatif"
+msgstr "Receipt"
+
+msgid "Joindre le justificatif…"
+msgstr "Attach the receipt…"
+
+msgid "Retirer le justificatif"
+msgstr "Remove the receipt"
+
+msgid "Amende · {}"
+msgstr "Fine · {}"
+
+msgid "Avant majoration"
+msgstr "Before surcharge"

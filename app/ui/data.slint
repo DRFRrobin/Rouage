@@ -82,16 +82,20 @@ export global Tab {
     out property <int> maintenance: 0;
     out property <int> inspections: 1;
     out property <int> fuel: 2;
-    out property <int> alerts: 3;
-    out property <int> odometer: 4;
-    out property <int> photos: 5;
-    out property <int> registration: 6;
-    out property <int> details: 7;
+    out property <int> costs: 3;
+    out property <int> alerts: 4;
+    out property <int> odometer: 5;
+    out property <int> photos: 6;
+    out property <int> registration: 7;
+    out property <int> details: 8;
 }
 
 export global Labels {
     // Même ordre que FuelUnit::ALL.
     out property <[string]> fuel-units: [@tr("Litres"), @tr("kWh")];
+    // Même ordre que FineStatus::ALL et ExpenseCategory::ALL.
+    out property <[string]> fine-statuses: [@tr("À payer"), @tr("Payée"), @tr("Contestée")];
+    out property <[string]> expense-categories: [@tr("Péage"), @tr("Stationnement"), @tr("Lavage"), @tr("Taxe"), @tr("Accessoires"), @tr("Autre")];
     // Groupes et rubriques de la carte grise, même ordre que rouage_core::registration::FIELDS.
     out property <[string]> reg-sections: [@tr("Immatriculation"), @tr("Titulaire"), @tr("Véhicule"), @tr("Catégorie et carrosserie"), @tr("Moteur et environnement"), @tr("Masses et places"), @tr("Bruit, taxes et mentions")];
     out property <[string]> reg-fields: [
@@ -324,4 +328,62 @@ export struct InsuranceForm {
     deductible: string,
     certificate-id: int,
     certificate-name: string,
+}
+
+export struct FineRow {
+    id: int,
+    date: string,
+    reason: string,
+    place: string,
+    driver: string,
+    amount: string,
+    points: int, // 0 : aucun ou inconnu
+    status: int, // index dans fine-statuses
+    deadline: string, // date limite avant majoration, vide si payée ou contestée
+    days: int, // jours restants avant la date limite (négatif : dépassée)
+    notice-id: int,
+}
+
+// Formulaire d'amende ; id -1 : fermé, 0 : nouvelle.
+export struct FineForm {
+    id: int,
+    date: string,
+    place: string,
+    reason: string,
+    amount: string,
+    points: string,
+    driver: string,
+    status: int,
+    pay-before: string,
+    notice-id: int,
+    notice-name: string,
+}
+
+export struct ExpenseRow {
+    id: int,
+    date: string,
+    category: int,
+    amount: string,
+    notes: string,
+    receipt-id: int,
+}
+
+// Formulaire de dépense ; id -1 : fermé, 0 : nouvelle.
+export struct ExpenseForm {
+    id: int,
+    date: string,
+    category: int,
+    amount: string,
+    notes: string,
+    receipt-id: int,
+    receipt-name: string,
+}
+
+export struct CostsSummary {
+    fines-open: int,
+    fines-due: string,
+    fines-total: string,
+    points: int,
+    expenses-total: string,
+    expenses-year: string,
 }

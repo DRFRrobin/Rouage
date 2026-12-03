@@ -7,6 +7,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.16] - 2026-12-03
+
+Amendes et autres frais.
+
+### Ajouté
+
+- Onglet **Frais** (Ctrl+4 ; les onglets suivants passent à Ctrl+5 … 9), en deux vues :
+  - **Amendes** : date, lieu, motif, montant, points retirés, conducteur, statut (à payer, payée, contestée) et avis de contravention joint. La date limite avant majoration est proposée à la date de l'infraction + 45 jours et suit la date tant qu'elle n'a pas été corrigée à la main. En tête : montant à payer, total des amendes et points retirés.
+  - **Autres frais** : péages, stationnement, lavage, taxes, accessoires ou autre, avec montant, détail et justificatif joint ; total de l'année et total général.
+- Alerte **Amende à payer** dans À venir et dans la notification, 10 jours avant la date limite ; un clic ouvre la vue Amendes.
+
 ## [0.1.15] - 2026-12-03
 
 Assurance.

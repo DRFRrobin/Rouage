@@ -1,0 +1,509 @@
+// Frais : amendes (avec date limite avant majoration) et autres dépenses (péages, stationnement…).
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, Labels } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, TextField } from "../widgets.slint";
+import { DocumentSlot } from "document-slot.slint";
+
+export component CostsPage inherits VerticalLayout {
+    in property <[FineRow]> fines;
+    in property <[ExpenseRow]> expenses;
+    in property <CostsSummary> summary;
+    in-out property <int> view; // 0 amendes, 1 autres frais
+    callback new-fine();
+    callback edit-fine(int);
+    callback new-expense();
+    callback edit-expense(int);
+    callback open-attachment(int);
+
+    padding: 24px;
+    padding-top: 20px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 10px;
+        Segmented {
+            items: [@tr("Amendes"), @tr("Autres frais")];
+            current <=> root.view;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: root.view == 0 ? @tr("Nouvelle amende") : @tr("Nouvelle dépense");
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            clicked => {
+                if root.view == 0 {
+                    root.new-fine();
+                } else {
+                    root.new-expense();
+                }
+            }
+        }
+    }
+
+    if root.view == 0: HorizontalLayout {
+        spacing: 12px;
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.alert;
+            label: @tr("À payer");
+            value: root.summary.fines-open == 0 ? "—" : root.summary.fines-due;
+            detail: root.summary.fines-open == 0 ? @tr("Aucune amende en attente") : @tr("Amendes en attente : {}", root.summary.fines-open);
+        }
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.euro;
+            label: @tr("Total des amendes");
+            value: root.summary.fines-total;
+        }
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.id-card;
+            label: @tr("Points retirés");
+            value: root.summary.points;
+        }
+    }
+    if root.view == 1: HorizontalLayout {
+        spacing: 12px;
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.calendar;
+            label: @tr("Cette année");
+            value: root.summary.expenses-year;
+        }
+        StatCard {
+            horizontal-stretch: 1;
+            icon: Icons.euro;
+            label: @tr("Total des autres frais");
+            value: root.summary.expenses-total;
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if root.view == 0 && root.fines.length == 0: EmptyState {
+            icon: Icons.alert;
+            title: @tr("Aucune amende");
+            text: @tr("Notez chaque avis de contravention : Rouage rappelle la date limite avant majoration et garde l'avis joint.");
+        }
+        if root.view == 1 && root.expenses.length == 0: EmptyState {
+            icon: Icons.euro;
+            title: @tr("Aucune autre dépense");
+            text: @tr("Péages, stationnement, lavage, taxes, accessoires : tout ce qui n'est ni un entretien ni un plein.");
+        }
+
+        if root.view == 0 && root.fines.length > 0: ListView {
+            for f in root.fines: Rectangle {
+                height: 60px;
+                background: fine-area.has-hover ? Theme.hover : transparent;
+                fine-area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.edit-fine(f.id);
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    Text {
+                        width: 96px;
+                        text: f.date;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-medium;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: f.reason == "" ? @tr("Motif non précisé") : f.reason;
+                            color: Theme.ink;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: f.place == "" ? f.driver : f.driver == "" ? f.place : f.place + " · " + f.driver;
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            overflow: elide;
+                        }
+                    }
+                    if f.points > 0: Text {
+                        text: @tr("{} pt(s)", f.points);
+                        color: Theme.ink-muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        width: 90px;
+                        text: f.amount;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-semibold;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        width: 170px;
+                        alignment: center;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            alignment: end;
+                            Badge {
+                                text: f.status == 0 && f.days < 0 ? @tr("Majorée ?") : Labels.fine-statuses[f.status];
+                                kind: f.status == 1 ? BadgeKind.success : f.status == 2 ? BadgeKind.steel : f.days < 0 ? BadgeKind.danger : f.days <= 10 ? BadgeKind.warning : BadgeKind.neutral;
+                            }
+                        }
+                        if f.deadline != "": Text {
+                            text: @tr("Avant le {}", f.deadline);
+                            color: f.days < 0 ? Theme.danger : Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    if f.notice-id != 0: IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: Icons.paperclip;
+                        label: @tr("Ouvrir l'avis");
+                        clicked => {
+                            root.open-attachment(f.notice-id);
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.view == 1 && root.expenses.length > 0: ListView {
+            for e in root.expenses: Rectangle {
+                height: 52px;
+                background: exp-area.has-hover ? Theme.hover : transparent;
+                exp-area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.edit-expense(e.id);
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    Text {
+                        width: 96px;
+                        text: e.date;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-medium;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        width: 130px;
+                        alignment: start;
+                        Badge {
+                            y: (parent.height - self.height) / 2;
+                            text: Labels.expense-categories[e.category];
+                            kind: BadgeKind.steel;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: e.notes;
+                        color: Theme.ink-muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        width: 90px;
+                        text: e.amount;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-semibold;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        width: 30px;
+                        if e.receipt-id != 0: IconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon: Icons.paperclip;
+                            label: @tr("Ouvrir le justificatif");
+                            clicked => {
+                                root.open-attachment(e.receipt-id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Pied commun des dialogues : supprimer, annuler, enregistrer.
+component DialogActions inherits HorizontalLayout {
+    in property <bool> can-delete;
+    in property <bool> can-save: true;
+    callback delete();
+    callback cancel();
+    callback save();
+    spacing: 8px;
+    if root.can-delete: Button {
+        text: @tr("Supprimer");
+        icon: Icons.trash;
+        kind: ButtonKind.danger-ghost;
+        clicked => {
+            root.delete();
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+    Button {
+        text: @tr("Annuler");
+        kind: ButtonKind.ghost;
+        clicked => {
+            root.cancel();
+        }
+    }
+    Button {
+        text: @tr("Enregistrer");
+        icon: Icons.check;
+        kind: ButtonKind.primary;
+        enabled: root.can-save;
+        clicked => {
+            root.save();
+        }
+    }
+}
+
+export component FineDialog inherits Modal {
+    in-out property <FineForm> form;
+    in property <[string]> drivers;
+    callback save();
+    callback request-delete();
+    callback attach();
+    callback open-attachment(int);
+    callback export-attachment(int);
+    callback date-edited(string);
+
+    title: root.form.id == 0 ? @tr("Nouvelle amende") : @tr("Modifier l'amende");
+    card-width: 600px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Date de l'infraction");
+            required: true;
+            TextField {
+                text <=> root.form.date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+                edited(t) => {
+                    root.date-edited(t);
+                }
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Payer avant le");
+            hint: @tr("Date de majoration indiquée sur l'avis.");
+            TextField {
+                text <=> root.form.pay-before;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Motif");
+        TextField {
+            text <=> root.form.reason;
+            placeholder: @tr("Excès de vitesse, stationnement…");
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 2;
+            label: @tr("Lieu");
+            TextField {
+                text <=> root.form.place;
+            }
+        }
+        FormField {
+            horizontal-stretch: 2;
+            label: @tr("Conducteur");
+            ComboField {
+                text <=> root.form.driver;
+                suggestions: root.drivers;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Montant");
+            TextField {
+                text <=> root.form.amount;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Points retirés");
+            TextField {
+                text <=> root.form.points;
+                placeholder: "0";
+                alignment: right;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Statut");
+            Select {
+                model: Labels.fine-statuses;
+                current-index <=> root.form.status;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Avis de contravention");
+        DocumentSlot {
+            attachment-id: root.form.notice-id;
+            file-name: root.form.notice-name;
+            add-text: @tr("Joindre l'avis…");
+            remove-label: @tr("Retirer l'avis");
+            attach => {
+                root.attach();
+            }
+            open(id) => {
+                root.open-attachment(id);
+            }
+            export(id) => {
+                root.export-attachment(id);
+            }
+            detach => {
+                root.form.notice-id = 0;
+                root.form.notice-name = "";
+            }
+        }
+    }
+    DialogActions {
+        can-delete: root.form.id > 0;
+        can-save: root.form.date != "";
+        delete => {
+            root.request-delete();
+        }
+        cancel => {
+            root.close();
+        }
+        save => {
+            root.save();
+        }
+    }
+}
+
+export component ExpenseDialog inherits Modal {
+    in-out property <ExpenseForm> form;
+    callback save();
+    callback request-delete();
+    callback attach();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    title: root.form.id == 0 ? @tr("Nouvelle dépense") : @tr("Modifier la dépense");
+    card-width: 560px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Date");
+            required: true;
+            TextField {
+                text <=> root.form.date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Catégorie");
+            Select {
+                model: Labels.expense-categories;
+                current-index <=> root.form.category;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Montant");
+            required: true;
+            TextField {
+                text <=> root.form.amount;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Détail");
+        TextField {
+            text <=> root.form.notes;
+            placeholder: @tr("Trajet, lieu…");
+        }
+    }
+    FormField {
+        label: @tr("Justificatif");
+        DocumentSlot {
+            attachment-id: root.form.receipt-id;
+            file-name: root.form.receipt-name;
+            add-text: @tr("Joindre le justificatif…");
+            remove-label: @tr("Retirer le justificatif");
+            attach => {
+                root.attach();
+            }
+            open(id) => {
+                root.open-attachment(id);
+            }
+            export(id) => {
+                root.export-attachment(id);
+            }
+            detach => {
+                root.form.receipt-id = 0;
+                root.form.receipt-name = "";
+            }
+        }
+    }
+    DialogActions {
+        can-delete: root.form.id > 0;
+        can-save: root.form.date != "" && root.form.amount != "";
+        delete => {
+            root.request-delete();
+        }
+        cancel => {
+            root.close();
+        }
+        save => {
+            root.save();
+        }
+    }
+}

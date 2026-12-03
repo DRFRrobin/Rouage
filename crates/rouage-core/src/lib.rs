@@ -3,6 +3,8 @@
 //! Ce crate ne dépend ni de l'interface ni du stockage, pour rester testable seul.
 
 pub mod alert;
+pub mod expense;
+pub mod fine;
 pub mod fuel;
 pub mod input;
 pub mod inspection;
@@ -16,6 +18,8 @@ pub mod validate;
 pub mod vehicle;
 
 pub use alert::{AlertStatus, Due, LastEvent, ReminderRule};
+pub use expense::{Expense, ExpenseCategory};
+pub use fine::{Fine, FineStatus};
 pub use fuel::{FuelEntry, FuelUnit};
 pub use inspection::{Inspection, InspectionResult};
 pub use insurance::InsurancePolicy;
