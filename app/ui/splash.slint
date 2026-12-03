@@ -1,0 +1,104 @@
+// Écran de chargement : le logo Rouage, engrené avec une petite roue qui tourne en sens inverse.
+//
+// Changer de logo : remplacer images/logo.svg. Il doit rester un carré dont la roue est centrée,
+// avec 9 dents et un rayon primitif d'environ 27 sur 64 (voir images/petite-roue.svg).
+// Pour un logo qui n'est pas une roue, passer `logo-spins` à false : seule la petite roue tourne.
+
+export component Splash inherits Rectangle {
+    // Temps d'affichage avant le fondu ; un clic le raccourcit.
+    in property <duration> hold: 1600ms;
+    in property <duration> fade: 350ms;
+    in property <bool> logo-spins: true;
+    in property <string> version;
+    // Appelé une fois le fondu terminé : l'écran peut être retiré.
+    callback finished();
+
+    // Une unité du dessin du logo (viewBox de 64). Tout le reste en découle.
+    property <length> u: 2.4px;
+    // Logo : 9 dents, 60 °/s. Petite roue : 6 dents, donc 9/6 plus vite et en sens inverse.
+    property <angle> big-angle: root.logo-spins ? animation-tick() / 1s * 60deg : 0deg;
+    // Calage : la roue sort du logo à 100° (un creux du logo) et présente une dent au contact.
+    property <angle> small-angle: 40deg - root.big-angle * 9 / 6;
+    property <bool> fading;
+
+    background: #ffffff;
+    opacity: root.fading ? 0 : 1;
+    animate opacity { duration: root.fade; easing: ease-in; }
+
+    TouchArea {
+        clicked => {
+            root.fading = true;
+        }
+    }
+
+    Timer {
+        interval: root.hold;
+        running: !root.fading;
+        triggered => {
+            root.fading = true;
+        }
+    }
+
+    Timer {
+        interval: root.fade;
+        running: root.fading;
+        triggered => {
+            self.running = false;
+            root.finished();
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+
+        // Les deux roues : logo centré en (32, 32) u, petite roue à 45,5 u de lui, à 100°.
+        Rectangle {
+            width: 100 * root.u;
+            height: 64 * root.u;
+            horizontal-stretch: 0;
+            x: (parent.width - self.width) / 2;
+
+            Image {
+                x: 0;
+                y: 0;
+                width: 64 * root.u;
+                height: 64 * root.u;
+                source: @image-url("images/logo.svg");
+                transform-rotation: root.big-angle;
+            }
+
+            Image {
+                // Petite roue : 45 u de large (rayon de tête 21 sur 22,5).
+                x: (32 + 44.81 - 22.5) * root.u;
+                y: (32 + 7.90 - 22.5) * root.u;
+                width: 45 * root.u;
+                height: 45 * root.u;
+                source: @image-url("images/petite-roue.svg");
+                transform-rotation: root.small-angle;
+            }
+        }
+
+        Text {
+            text: "Rouage";
+            font-size: 34px;
+            font-weight: 800;
+            color: #1A1C20;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: @tr("Chargement…");
+            font-size: 13px;
+            color: #5d6470;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: root.version == "" ? "" : "v" + root.version;
+            font-size: 11px;
+            color: #999;
+            horizontal-alignment: center;
+        }
+    }
+}

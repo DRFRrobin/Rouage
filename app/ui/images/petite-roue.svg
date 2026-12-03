@@ -1,0 +1,6 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Roue dentée">
+<!-- Petite roue de l'écran de chargement : 6 dents au même pas que les 9 dents du logo.
+     Rayon de tête 21, rayon primitif 18, à l'échelle 1.4222 pour remplir le carré de 64. -->
+<path fill="#3A4A5C" fill-rule="evenodd" d="M25.73 10.87L28.33 2.36L35.67 2.36L38.27 10.87L47.17 16.00L55.83 14.00L59.50 20.36L53.44 26.86L53.44 37.14L59.50 43.64L55.83 50.00L47.17 48.00L38.27 53.13L35.67 61.64L28.33 61.64L25.73 53.13L16.83 48.00L8.17 50.00L4.50 43.64L10.56 37.14L10.56 26.86L4.50 20.36L8.17 14.00L16.83 16.00ZM21.33 32.0a10.67 10.67 0 1 0 21.33 0a10.67 10.67 0 1 0 -21.33 0Z"/>
+<circle cx="32" cy="32" r="5.69" fill="#1A1C20"/>
+</svg>

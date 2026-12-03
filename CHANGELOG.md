@@ -7,6 +7,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+### Ajouté
+
+- Écran de chargement au démarrage : le logo Rouage tourne, engrené avec une petite roue dentée, puis s'efface en fondu (un clic le passe).
+
 ## [0.1.3] - 2026-12-03
 
 Gestion des véhicules et carnet d'entretien (jalon 1).
