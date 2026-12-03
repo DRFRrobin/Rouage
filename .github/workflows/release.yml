@@ -138,7 +138,8 @@ jobs:
             # Lue à la compilation par app/src/update.rs (option_env!).
             $env:ROUAGE_UPDATER_PUBKEY = $env:CLE_PUBLIQUE.Trim()
           }
-          cargo packager --release -p rouage --formats nsis,wix --out-dir dist
+          # Chemin absolu : un chemin relatif serait pris depuis app/ (dossier du crate).
+          cargo packager --release -p rouage --formats nsis,wix --out-dir "${{ github.workspace }}/dist"
 
       # Manifeste lu par l'application à chaque lancement :
       # https://github.com/<dépôt>/releases/latest/download/latest.json
