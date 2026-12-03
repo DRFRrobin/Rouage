@@ -278,7 +278,7 @@ export component RuleDialog inherits Modal {
             label: @tr("Ou tous les (km)");
             TextField {
                 text <=> root.form.km;
-                placeholder: "15 000";
+                placeholder: @tr("15 000");
                 alignment: right;
                 icon: Icons.gauge;
             }
@@ -300,7 +300,7 @@ export component RuleDialog inherits Modal {
             label: @tr("Prévenir (km avant)");
             TextField {
                 text <=> root.form.warn-km;
-                placeholder: "1 000";
+                placeholder: @tr("1 000");
                 alignment: right;
             }
         }

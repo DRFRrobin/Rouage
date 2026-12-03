@@ -55,9 +55,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let ui = AppWindow::new()?;
     // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
-    // la langue du système ; le français, langue source, se choisit avec une chaîne vide.
-    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| "fr".into());
-    let _ = slint::select_bundled_translation(if lang == "fr" { "" } else { &lang });
+    // la langue du système. `ROUAGE_LANG` remplace le réglage (captures d'écran, tests).
+    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
     i18n::set_language(&lang);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
     controller::install(&ui, store, path, settings);

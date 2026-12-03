@@ -215,5 +215,5 @@ pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
 
 /// Prix au litre avec trois décimales, comme à la pompe : « 1,799 € ».
 fn format_unit_price(cents: f64) -> String {
-    format!("{:.3} €", cents / 100.0).replace('.', ",")
+    rouage_core::input::decimal(format!("{:.3} €", cents / 100.0))
 }

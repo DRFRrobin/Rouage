@@ -250,7 +250,7 @@ export component FuelDialog inherits Modal {
                 TextField {
                     horizontal-stretch: 1;
                     text <=> root.form.quantity;
-                    placeholder: "42,5";
+                    placeholder: @tr("42,5");
                     alignment: right;
                 }
                 Select {
@@ -265,7 +265,7 @@ export component FuelDialog inherits Modal {
             label: @tr("Montant payé");
             TextField {
                 text <=> root.form.price;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }

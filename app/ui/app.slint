@@ -251,6 +251,9 @@ export component AppWindow inherits Window {
     callback unsnooze-alert(int, int);
     in-out property <bool> notifications-enabled;
     callback notifications-changed(bool);
+    // --- Langue de l'interface : "fr" ou "en" (enregistrée par Rust dans les réglages).
+    in property <string> language: "fr";
+    callback language-changed(string);
 
     // --- Carnet d'adresses
     in property <[ProviderRow]> providers;
@@ -745,6 +748,26 @@ export component AppWindow inherits Window {
                     checked: root.theme-mode == 2;
                     activated => {
                         root.theme-mode = 2;
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Langue");
+                // Noms des langues dans leur propre langue : jamais traduits.
+                MenuItem {
+                    title: "Français";
+                    checkable: true;
+                    checked: root.language == "fr";
+                    activated => {
+                        root.language-changed("fr");
+                    }
+                }
+                MenuItem {
+                    title: "English";
+                    checkable: true;
+                    checked: root.language == "en";
+                    activated => {
+                        root.language-changed("en");
                     }
                 }
             }

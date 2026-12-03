@@ -165,12 +165,12 @@ pub fn parse_quantity(raw: &str) -> Result<Option<f64>, crate::input::InvalidInp
 pub fn format_quantity(q: f64) -> String {
     let s = format!("{q:.2}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
-    s.replace('.', ",")
+    crate::input::decimal(s.to_string())
 }
 
 /// « 6,4 » (une décimale), pour une consommation.
 pub fn format_consumption(c: f64) -> String {
-    format!("{c:.1}").replace('.', ",")
+    crate::input::decimal(format!("{c:.1}"))
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-//! Réglages de l'utilisateur (fichiers récents, thème), dans un petit fichier JSON :
+//! Réglages de l'utilisateur (fichiers récents, thème, langue), dans un petit fichier JSON :
 //! `%APPDATA%\Rouage\reglages.json` sous Windows, `~/Library/Application Support/Rouage` sous
 //! macOS, `$XDG_CONFIG_HOME/rouage` (ou `~/.config/rouage`) ailleurs.
 //! `ROUAGE_CONFIG_DIR` remplace ce dossier (tests, captures d'écran).
@@ -25,6 +25,8 @@ pub struct Settings {
     pub theme: i32,
     /// Notification des échéances au lancement.
     pub notifications: bool,
+    /// Langue de l'interface : `"fr"` ou `"en"`.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -33,6 +35,7 @@ impl Default for Settings {
             recent: Vec::new(),
             theme: 0,
             notifications: true,
+            language: "fr".into(),
         }
     }
 }
@@ -73,10 +76,16 @@ impl Settings {
             .filter(|t| (0..=2).contains(t))
             .unwrap_or(0) as i32;
         let notifications = v["notifications"].as_bool().unwrap_or(true);
+        let language = match v["language"].as_str() {
+            Some("en") => "en",
+            _ => "fr",
+        }
+        .to_string();
         Self {
             recent,
             theme,
             notifications,
+            language,
         }
     }
 
@@ -90,6 +99,7 @@ impl Settings {
             "recent": recent,
             "theme": self.theme,
             "notifications": self.notifications,
+            "language": self.language,
         }))
         .unwrap_or_default()
     }
@@ -158,6 +168,7 @@ mod tests {
         let mut s = Settings {
             theme: 2,
             notifications: false,
+            language: "en".into(),
             ..Default::default()
         };
         let a = std::env::temp_dir().join("garage.rge");
@@ -184,6 +195,7 @@ mod tests {
     fn bad_json_gives_defaults() {
         assert_eq!(Settings::from_json("pas du json"), Settings::default());
         assert_eq!(Settings::from_json(r#"{"theme": 9}"#).theme, 0);
+        assert_eq!(Settings::from_json(r#"{"language": "de"}"#).language, "fr");
     }
 
     #[test]

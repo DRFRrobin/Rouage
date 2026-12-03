@@ -162,7 +162,7 @@ export component InsuranceDialog inherits Modal {
             label: @tr("Prime annuelle");
             TextField {
                 text <=> root.form.premium;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }
@@ -172,7 +172,7 @@ export component InsuranceDialog inherits Modal {
             label: @tr("Franchise");
             TextField {
                 text <=> root.form.deductible;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }

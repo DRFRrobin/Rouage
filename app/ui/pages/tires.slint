@@ -241,7 +241,7 @@ export component TireDialog inherits Modal {
             label: @tr("Prix du jeu");
             TextField {
                 text <=> root.form.price;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }
@@ -278,7 +278,7 @@ export component TireDialog inherits Modal {
             hint: @tr("La plus faible des quatre ; minimum légal 1,6 mm.");
             TextField {
                 text <=> root.form.tread;
-                placeholder: "0,0";
+                placeholder: @tr("0,0");
                 alignment: right;
             }
         }
