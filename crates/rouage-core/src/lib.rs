@@ -14,6 +14,7 @@ pub mod odometer;
 pub mod provider;
 pub mod registration;
 pub mod reminders;
+pub mod stats;
 pub mod tire;
 pub mod validate;
 pub mod vehicle;

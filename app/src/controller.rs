@@ -28,6 +28,7 @@ mod insurance;
 mod providers;
 mod registration;
 mod safety;
+mod stats;
 mod tires;
 
 use crate::files;
@@ -178,6 +179,10 @@ struct State {
     fines: Rc<VecModel<FineRow>>,
     expenses: Rc<VecModel<ExpenseRow>>,
     tires: Rc<VecModel<TireRow>>,
+    /// Statistiques : véhicule affiché (aucun : tous), année, véhicules de la liste.
+    stats_vehicle: Option<i64>,
+    stats_year: Option<i16>,
+    stats_vehicle_ids: Vec<i64>,
     /// Dernière date limite proposée pour l'amende en cours de saisie.
     fine_deadline_proposed: String,
 }
@@ -247,6 +252,9 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         fines: Rc::new(VecModel::default()),
         expenses: Rc::new(VecModel::default()),
         tires: Rc::new(VecModel::default()),
+        stats_vehicle: None,
+        stats_year: None,
+        stats_vehicle_ids: Vec::new(),
         fine_deadline_proposed: String::new(),
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
@@ -291,6 +299,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     insurance::install(ui, &ctx);
     costs::install(ui, &ctx);
     tires::install(ui, &ctx);
+    stats::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);

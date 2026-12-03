@@ -72,6 +72,7 @@ export component Sidebar inherits Rectangle {
     callback select-vehicle(int);
     callback show-address-book();
     callback show-dashboard();
+    callback show-stats();
     // Échéances proches ou dépassées, affichées à côté de « À venir ».
     in property <int> upcoming-count;
     in property <bool> upcoming-overdue;
@@ -153,6 +154,14 @@ export component Sidebar inherits Rectangle {
                 on: root.section == 1;
                 clicked => {
                     root.show-address-book();
+                }
+            }
+            SidebarLink {
+                text: @tr("Statistiques");
+                icon: Icons.chart;
+                on: root.section == 3;
+                clicked => {
+                    root.show-stats();
                 }
             }
         }

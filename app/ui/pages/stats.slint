@@ -1,0 +1,306 @@
+// Statistiques : dépenses par mois et par poste, coût au kilomètre, comparaison des véhicules.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, StatBar, StatsView, VehicleCost } from "../data.slint";
+import { EmptyState, Icons, Select, StatCard } from "../widgets.slint";
+
+// Panneau blanc à titre.
+component Panel inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.line;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        VerticalLayout {
+            spacing: 2px;
+            Text {
+                text: root.title;
+                color: Theme.ink;
+                font-weight: Theme.weight-semibold;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                color: Theme.ink-faint;
+                font-size: Theme.text-sm;
+            }
+        }
+        @children
+    }
+}
+
+// Histogramme des 12 mois : une seule série, barres arrondies posées sur la ligne de base,
+// valeur au survol.
+component MonthChart inherits Rectangle {
+    in property <[StatBar]> bars;
+    in property <string> scale-top;
+    in property <string> scale-mid;
+    property <length> axis-width: 72px;
+    property <length> label-height: 22px;
+    property <length> plot-height: self.height - self.label-height;
+    property <int> hovered: -1;
+    min-height: 220px;
+
+    // Grille discrète : haut, milieu, base.
+    for g[i] in [1.0, 0.5, 0.0]: Rectangle {
+        x: root.axis-width;
+        y: root.plot-height * (1 - g);
+        width: root.width - root.axis-width;
+        height: 1px;
+        background: g == 0 ? Theme.line-strong : Theme.line;
+    }
+    Text {
+        x: 0;
+        width: root.axis-width - 10px;
+        y: -self.height / 2;
+        text: root.scale-top;
+        color: Theme.ink-faint;
+        font-size: Theme.text-xs;
+        horizontal-alignment: right;
+    }
+    Text {
+        x: 0;
+        width: root.axis-width - 10px;
+        y: root.plot-height / 2 - self.height / 2;
+        text: root.scale-mid;
+        color: Theme.ink-faint;
+        font-size: Theme.text-xs;
+        horizontal-alignment: right;
+    }
+
+    property <length> col-width: (root.width - root.axis-width) / 12;
+    for b[i] in root.bars: Rectangle {
+        x: root.axis-width + i * root.col-width;
+        y: 0;
+        width: root.col-width;
+        height: root.height;
+        bar-area := TouchArea {
+            changed has-hover => {
+                root.hovered = self.has-hover ? i : (root.hovered == i ? -1 : root.hovered);
+            }
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            width: min(36px, parent.width - 10px);
+            height: max(b.ratio > 0 ? 2px : 0px, root.plot-height * b.ratio);
+            y: root.plot-height - self.height;
+            background: root.hovered == i ? Theme.accent-hover : Theme.accent;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+        }
+        Text {
+            y: root.plot-height + 4px;
+            width: parent.width;
+            text: Labels.months-short[b.index];
+            color: root.hovered == i ? Theme.ink : Theme.ink-faint;
+            font-size: Theme.text-xs;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Infobulle du mois survolé.
+    if root.hovered >= 0: tip-box := Rectangle {
+        property <StatBar> b: root.bars[root.hovered];
+        width: tip.preferred-width + 20px;
+        height: 28px;
+        x: clamp(root.axis-width + (root.hovered + 0.5) * root.col-width - self.width / 2, 0, root.width - self.width);
+        y: max(0px, root.plot-height * (1 - self.b.ratio) - self.height - 6px);
+        background: Theme.ink;
+        border-radius: Theme.radius-sm;
+        tip := Text {
+            text: Labels.months-short[tip-box.b.index] + " · " + tip-box.b.value;
+            color: Theme.surface;
+            font-size: Theme.text-sm;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// Ligne de répartition : libellé, barre proportionnelle, montant et part.
+component ShareRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <string> share;
+    in property <float> ratio;
+    in property <string> detail;
+    spacing: 12px;
+    height: 30px;
+    Text {
+        width: 150px;
+        text: root.label;
+        color: Theme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        Rectangle {
+            x: 0;
+            height: 10px;
+            width: max(root.ratio > 0 ? 2px : 0px, parent.width * root.ratio);
+            border-radius: 4px;
+            background: Theme.accent;
+        }
+    }
+    Text {
+        width: 100px;
+        text: root.value;
+        color: Theme.ink;
+        font-weight: Theme.weight-semibold;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Text {
+        width: 90px;
+        text: root.detail != "" ? root.detail : root.share;
+        color: Theme.ink-faint;
+        font-size: Theme.text-sm;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+export component StatsPage inherits VerticalLayout {
+    in property <StatsView> view;
+    in property <[string]> vehicle-names; // le premier : tous les véhicules
+    in property <[string]> years;
+    in-out property <int> vehicle-index;
+    in-out property <int> year-index;
+    callback changed();
+
+    // En-tête
+    Rectangle {
+        background: Theme.surface;
+        height: 84px;
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: @tr("Statistiques");
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: Theme.title-md;
+                }
+                Text {
+                    text: @tr("Ce que coûtent les véhicules : entretiens, contrôles, carburant, assurance, amendes et autres frais.");
+                    color: Theme.ink-muted;
+                }
+            }
+            Select {
+                y: (parent.height - self.height) / 2;
+                width: 220px;
+                model: root.vehicle-names;
+                current-index <=> root.vehicle-index;
+                selected => {
+                    root.changed();
+                }
+            }
+            if root.years.length > 0: Select {
+                y: (parent.height - self.height) / 2;
+                width: 110px;
+                model: root.years;
+                current-index <=> root.year-index;
+                selected => {
+                    root.changed();
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    if !root.view.has-data: Rectangle {
+        vertical-stretch: 1;
+        EmptyState {
+            icon: Icons.chart;
+            title: @tr("Pas encore de dépenses");
+            text: @tr("Les statistiques se remplissent avec les montants des entretiens, contrôles, pleins, contrats d'assurance, amendes et autres frais.");
+        }
+    }
+
+    if root.view.has-data: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.euro;
+                    label: @tr("Total de l'année");
+                    value: root.view.total;
+                    detail: @tr("{} par mois en moyenne", root.view.per-month);
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.gauge;
+                    label: @tr("Distance parcourue");
+                    value: root.view.distance == "" ? "—" : root.view.distance;
+                    detail: root.view.distance == "" ? @tr("Relevés du compteur insuffisants") : "";
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.chart;
+                    label: @tr("Coût au kilomètre");
+                    value: root.view.per-km == "" ? "—" : root.view.per-km;
+                    detail: root.view.per-100 == "" ? "" : @tr("{} aux 100 km", root.view.per-100);
+                }
+            }
+
+            Panel {
+                title: @tr("Dépenses par mois");
+                subtitle: @tr("Prime d'assurance répartie sur les mois couverts.");
+                MonthChart {
+                    height: 240px;
+                    bars: root.view.months;
+                    scale-top: root.view.scale-top;
+                    scale-mid: root.view.scale-mid;
+                }
+            }
+
+            Panel {
+                title: @tr("Répartition par poste");
+                VerticalLayout {
+                    spacing: 4px;
+                    for c in root.view.categories: ShareRow {
+                        label: Labels.cost-categories[c.index];
+                        value: c.value;
+                        share: c.share;
+                        ratio: c.ratio;
+                    }
+                }
+            }
+
+            if root.view.vehicles.length > 1: Panel {
+                title: @tr("Par véhicule");
+                VerticalLayout {
+                    spacing: 4px;
+                    for v in root.view.vehicles: ShareRow {
+                        label: v.name;
+                        value: v.total;
+                        ratio: v.ratio;
+                        detail: v.per-km == "" ? "" : @tr("{} / km", v.per-km);
+                    }
+                }
+            }
+        }
+    }
+}

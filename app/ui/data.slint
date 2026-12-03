@@ -95,6 +95,9 @@ export global Labels {
     out property <[string]> fuel-units: [@tr("Litres"), @tr("kWh")];
     // Même ordre que FineStatus::ALL et ExpenseCategory::ALL.
     out property <[string]> fine-statuses: [@tr("À payer"), @tr("Payée"), @tr("Contestée")];
+    out property <[string]> months-short: [@tr("janv."), @tr("févr."), @tr("mars"), @tr("avr."), @tr("mai"), @tr("juin"), @tr("juil."), @tr("août"), @tr("sept."), @tr("oct."), @tr("nov."), @tr("déc.")];
+    // Postes de dépense, même ordre que rouage_core::stats::CostCategory.
+    out property <[string]> cost-categories: [@tr("Entretien"), @tr("Contrôle technique"), @tr("Carburant"), @tr("Assurance"), @tr("Amendes"), @tr("Autres frais")];
     out property <[string]> tire-seasons: [@tr("Été"), @tr("Hiver"), @tr("4 saisons")];
     out property <[string]> expense-categories: [@tr("Péage"), @tr("Stationnement"), @tr("Lavage"), @tr("Taxe"), @tr("Accessoires"), @tr("Autre")];
     // Groupes et rubriques de la carte grise, même ordre que rouage_core::registration::FIELDS.
@@ -424,4 +427,33 @@ export struct TireForm {
     tread-date: string,
     price: string,
     notes: string,
+}
+
+// Une barre du graphique mensuel ou de la répartition par poste.
+export struct StatBar {
+    index: int, // mois (0 à 11) ou poste
+    value: string,
+    ratio: float, // 0 à 1, par rapport au haut de l'échelle
+    share: string, // part du total (postes)
+}
+
+export struct VehicleCost {
+    name: string,
+    total: string,
+    per-km: string,
+    ratio: float,
+}
+
+export struct StatsView {
+    has-data: bool,
+    total: string,
+    per-month: string,
+    distance: string,
+    per-km: string,
+    per-100: string,
+    scale-top: string, // valeur du haut de l'échelle
+    scale-mid: string,
+    months: [StatBar],
+    categories: [StatBar],
+    vehicles: [VehicleCost], // comparaison, quand tous les véhicules sont affichés
 }
