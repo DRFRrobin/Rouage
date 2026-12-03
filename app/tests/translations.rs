@@ -3,13 +3,16 @@
 
 use std::collections::HashSet;
 
-const UI: &str = include_str!("../ui/app.slint");
+const UI: &[&str] = &[
+    include_str!("../ui/app.slint"),
+    include_str!("../ui/splash.slint"),
+];
 const PO_EN: &str = include_str!("../../lang/en/LC_MESSAGES/rouage.po");
 
-/// Chaînes `@tr("…")` du fichier Slint (les guillemets échappés ne sont pas utilisés).
+/// Chaînes `@tr("…")` des fichiers Slint (les guillemets échappés ne sont pas utilisés).
 fn ui_strings() -> Vec<&'static str> {
-    UI.split("@tr(\"")
-        .skip(1)
+    UI.iter()
+        .flat_map(|ui| ui.split("@tr(\"").skip(1))
         .filter_map(|rest| rest.split_once('"').map(|(s, _)| s))
         .collect()
 }

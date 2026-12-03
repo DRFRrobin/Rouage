@@ -398,3 +398,6 @@ msgstr "Photos"
 
 msgid "Kilométrage"
 msgstr "Mileage"
+
+msgid "Chargement…"
+msgstr "Loading…"
