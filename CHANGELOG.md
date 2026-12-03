@@ -7,6 +7,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.23] - 2026-12-03
+
+Guide d'utilisation intégré.
+
+### Ajouté
+
+- **Aide → Guide d'utilisation** (F1) : huit rubriques pour prendre Rouage en main (premiers pas, entretiens et factures, alertes et échéances, carte grise, carburant, assurance et frais, statistiques et exports, sauvegarde et sécurité, réglages), en français et en anglais.
+
+### Modifié
+
+- F1 ouvre désormais le guide ; les raccourcis clavier restent dans le menu Aide et dans le guide.
+
 ## [0.1.22] - 2026-12-03
 
 Rappels au démarrage de l'ordinateur.

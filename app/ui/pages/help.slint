@@ -1,0 +1,182 @@
+// Guide d'utilisation (menu Aide, F1) : une rubrique par thème, à gauche ; son texte à droite.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Button, ButtonKind, Modal } from "../widgets.slint";
+
+struct HelpTopic {
+    title: string,
+    body: [string],
+}
+
+component TopicButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+    height: 34px;
+    border-radius: Theme.radius-sm;
+    background: root.selected ? Theme.accent-soft : touch.has-hover ? Theme.chrome : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        Text {
+            text: root.text;
+            color: root.selected ? Theme.ink : Theme.ink-muted;
+            font-weight: root.selected ? Theme.weight-semibold : Theme.weight-regular;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component HelpDialog inherits Modal {
+    callback show-shortcuts();
+    title: @tr("Guide d'utilisation");
+    card-width: 860px;
+    property <int> topic: 0;
+    property <[HelpTopic]> topics: [
+        {
+            title: @tr("Premiers pas"),
+            body: [
+                @tr("Rouage range tout dans un seul fichier .rge : véhicules, entretiens, factures, photos et cartes grises. Copier ce fichier sur une clé USB ou dans un cloud suffit à tout sauvegarder."),
+                @tr("Au premier lancement, Rouage crée « mes-vehicules.rge » dans votre dossier personnel. Fichier → Nouveau fichier en crée un autre (par exemple pour un autre foyer), Fichier → Ouvrir ou un double-clic sur un .rge en ouvre un existant. Le dernier fichier ouvert est rouvert au lancement suivant."),
+                @tr("Ajoutez un véhicule avec le bouton « Ajouter un véhicule » en bas de la barre latérale (Ctrl+Maj+N). Seul le nom est obligatoire ; la fiche se complète plus tard, à la main ou depuis la carte grise."),
+                @tr("Tout est écrit dans le fichier dès que vous enregistrez un formulaire : il n'y a pas de fichier à enregistrer avant de quitter."),
+            ],
+        },
+        {
+            title: @tr("Entretiens et factures"),
+            body: [
+                @tr("L'onglet Entretiens (Ctrl+1) liste l'historique du véhicule. « Nouvel entretien » (Ctrl+E) ouvre la saisie : date, kilométrage, garage, puis une ligne par opération (vidange, filtres, freins…) avec son prix."),
+                @tr("Joignez la facture (PDF ou photo) par le bouton prévu ou en la glissant sur la fenêtre. L'original est conservé tel quel dans le fichier ; un clic l'ouvre avec l'application habituelle."),
+                @tr("Le kilométrage d'un entretien alimente le compteur du véhicule. Entre deux entretiens, notez le compteur dans l'onglet Kilométrage (Ctrl+K) : les alertes en kilomètres en ont besoin."),
+                @tr("Le carnet d'adresses (Ctrl+G) garde les garages, assureurs et centres de contrôle ; leurs noms sont proposés pendant la saisie."),
+            ],
+        },
+        {
+            title: @tr("Alertes et échéances"),
+            body: [
+                @tr("Une alerte se déclenche après une durée, une distance, ou le premier des deux (par exemple vidange tous les 12 mois ou 15 000 km), comptée depuis le dernier entretien de la même catégorie. Les règles se règlent dans l'onglet Alertes de chaque véhicule."),
+                @tr("Rouage calcule aussi le contrôle technique (selon le type de véhicule et le dernier contrôle), la fin de l'assurance, les amendes à payer et l'usure des pneus."),
+                @tr("La page « À venir » (Ctrl+D) rassemble les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord. « Plus tard » met une échéance en sourdine pendant 7 jours."),
+                @tr("Au lancement, une notification du système résume les échéances (Affichage → Notifications au lancement). Avec Affichage → Rappels au démarrage de l'ordinateur, Rouage vérifie les échéances à chaque démarrage, sans ouvrir de fenêtre."),
+            ],
+        },
+        {
+            title: @tr("Carte grise"),
+            body: [
+                @tr("L'onglet Papiers (Ctrl+8) reprend toutes les rubriques du certificat d'immatriculation (A, B, D.1, E, P.1…). Importez une photo ou un PDF de la carte grise : le scan original est conservé."),
+                @tr("La lecture automatique (OCR) propose des valeurs pour chaque rubrique ; vérifiez-les en regard du scan avant d'enregistrer. Elle fonctionne hors ligne ; au premier usage, Rouage télécharge ses modèles de lecture."),
+                @tr("« Reporter sur la fiche » recopie l'immatriculation, la marque, le modèle et le VIN dans la fiche du véhicule. L'échéance X.1 sert au calcul du contrôle technique."),
+            ],
+        },
+        {
+            title: @tr("Carburant, assurance, frais"),
+            body: [
+                @tr("Carburant (Ctrl+3) : notez chaque plein ou recharge. La consommation se calcule entre deux pleins complets ; un plein partiel est compté au plein complet suivant."),
+                @tr("Assurance (onglet Papiers) : contrat, assureur, dates et prime. La fin du contrat apparaît dans les échéances."),
+                @tr("Frais (Ctrl+4) : les amendes, avec la date limite de paiement proposée 45 jours après l'avis, et les autres dépenses (péage, parking, lavage, taxes…)."),
+                @tr("Pneus (onglet Entretiens, puis Pneus) : chaque jeu avec sa dimension, son code DOT et la profondeur mesurée. Rouage signale un pneu usé (moins de 3 mm, minimum légal 1,6 mm) ou trop vieux (6 ans, puis 10 ans)."),
+            ],
+        },
+        {
+            title: @tr("Statistiques et exports"),
+            body: [
+                @tr("Statistiques (Ctrl+T) : dépenses de l'année pour un véhicule ou pour tous, mois par mois et par poste, distance parcourue et coût au kilomètre. La prime d'assurance est répartie sur les mois qu'elle couvre."),
+                @tr("Fichier → Exporter le journal (CSV) écrit tous les événements de tous les véhicules dans un tableau lisible par Excel ou LibreOffice."),
+                @tr("Fichier → Exporter le carnet du véhicule (PDF) produit un carnet à imprimer ou à remettre à l'acheteur : identité du véhicule, entretiens, contrôles, pneus et dépenses par année."),
+            ],
+        },
+        {
+            title: @tr("Sauvegarde et sécurité"),
+            body: [
+                @tr("À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour (les dix dernières sont gardées). Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."),
+                @tr("Compacter le fichier récupère la place laissée par les photos et factures supprimées."),
+                @tr("Protéger par mot de passe chiffre tout le fichier. Le mot de passe est demandé à chaque ouverture, y compris pour les copies de sécurité. Un mot de passe oublié ne peut pas être récupéré : notez-le en lieu sûr."),
+                @tr("Les rappels au démarrage ne lisent pas un fichier protégé, faute de mot de passe."),
+            ],
+        },
+        {
+            title: @tr("Réglages et raccourcis"),
+            body: [
+                @tr("Affichage → Thème : clair, sombre ou comme le système. Affichage → Langue : français ou anglais, sans redémarrer."),
+                @tr("Rouage vérifie au lancement s'il existe une nouvelle version et propose de l'installer ; rien d'autre ne quitte votre ordinateur."),
+                @tr("La plupart des actions ont un raccourci clavier ; Échap ferme une boîte de dialogue, Ctrl+S enregistre le formulaire ouvert."),
+            ],
+        },
+    ];
+
+    HorizontalLayout {
+        spacing: 20px;
+        height: min(520px, root.height - 180px);
+        VerticalLayout {
+            width: 210px;
+            spacing: 2px;
+            alignment: start;
+            for t[i] in root.topics: TopicButton {
+                text: t.title;
+                selected: i == root.topic;
+                clicked => {
+                    root.topic = i;
+                }
+            }
+        }
+        Rectangle {
+            width: 1px;
+            background: Theme.line;
+        }
+        ScrollView {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                spacing: 12px;
+                padding-right: 12px;
+                alignment: start;
+                Text {
+                    text: root.topics[root.topic].title;
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-semibold;
+                    font-size: Theme.text-lg;
+                }
+                for p in root.topics[root.topic].body: Text {
+                    text: p;
+                    color: Theme.ink-muted;
+                    font-size: Theme.text-md;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Button {
+            text: @tr("Raccourcis clavier");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.show-shortcuts();
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Fermer");
+            kind: ButtonKind.primary;
+            clicked => {
+                root.close();
+            }
+        }
+    }
+}
