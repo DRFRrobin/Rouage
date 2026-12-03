@@ -5,6 +5,7 @@
 //! le chiffrement SQLCipher à un seul endroit.
 
 mod attachments;
+mod fuel;
 mod inspections;
 mod maintenance;
 mod odometer;

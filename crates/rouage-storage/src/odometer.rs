@@ -10,7 +10,6 @@ use crate::{Result, StorageError, Store};
 pub(crate) enum ReadingOwner {
     Maintenance(i64),
     Inspection(i64),
-    #[allow(dead_code)] // pleins : jalon 4
     Fuel(i64),
 }
 

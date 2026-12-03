@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -19,6 +19,7 @@ import { InspectionEditor, InspectionsPage } from "pages/inspections.slint";
 import { AlertsPage, RuleDialog } from "pages/alerts.slint";
 import { DashboardPage } from "pages/dashboard.slint";
 import { RegistrationPage } from "pages/registration.slint";
+import { FuelDialog, FuelPage } from "pages/fuel.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -147,6 +148,16 @@ export component AppWindow inherits Window {
     callback delete-inspection();
     callback attach-report();
     callback detach-report();
+
+    // --- Carburant
+    in property <[FuelRow]> fuel-rows;
+    in property <FuelSummaryView> fuel-summary;
+    in-out property <FuelForm> fuel-form: { id: -1 };
+    in property <[string]> fuel-stations;
+    callback new-fuel();
+    callback edit-fuel(int);
+    callback save-fuel();
+    callback delete-fuel();
 
     // --- Carte grise
     in property <RegistrationView> registration;
@@ -284,11 +295,14 @@ export component AppWindow inherits Window {
         if status-code == 48 { return @tr("Lecture impossible : {}", status-a); }
         if status-code == 49 { return @tr("Aucune rubrique reconnue : essayez une photo plus nette, à plat, bien éclairée et sans reflet."); }
         if status-code == 50 { return @tr("Téléchargement du moteur de lecture impossible : {}", status-a); }
+        if status-code == 51 { return @tr("Plein enregistré."); }
+        if status-code == 52 { return @tr("Plein supprimé."); }
+        if status-code == 53 { return @tr("Quantité invalide : « {} ».", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -451,6 +465,15 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Nouveau plein…");
+                shortcut: @keys(Control + L);
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.fuel);
+                    root.new-fuel();
+                }
+            }
+            MenuItem {
                 title: @tr("Noter le kilométrage");
                 shortcut: @keys(Control + K);
                 enabled: root.has-vehicle;
@@ -484,8 +507,16 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Alertes");
+                title: @tr("Carburant");
                 shortcut: @keys(Control + "3");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.fuel);
+                }
+            }
+            MenuItem {
+                title: @tr("Alertes");
+                shortcut: @keys(Control + "4");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.alerts);
@@ -493,7 +524,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Kilométrage");
-                shortcut: @keys(Control + "4");
+                shortcut: @keys(Control + "5");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.odometer);
@@ -501,7 +532,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Photos");
-                shortcut: @keys(Control + "5");
+                shortcut: @keys(Control + "6");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.photos);
@@ -509,7 +540,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Carte grise");
-                shortcut: @keys(Control + "6");
+                shortcut: @keys(Control + "7");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.registration);
@@ -517,7 +548,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Fiche");
-                shortcut: @keys(Control + "7");
+                shortcut: @keys(Control + "8");
                 enabled: root.has-vehicle;
                 activated => {
                     root.go-to(Tab.details);
@@ -999,6 +1030,7 @@ export component AppWindow inherits Window {
                                 tabs: [
                                     { label: @tr("Entretiens"), icon: Icons.wrench },
                                     { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
+                                    { label: @tr("Carburant"), icon: Icons.fuel },
                                     { label: @tr("Alertes"), icon: Icons.alert },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
@@ -1042,6 +1074,17 @@ export component AppWindow inherits Window {
                         }
                         edit-vehicle => {
                             root.page = Tab.details;
+                        }
+                    }
+                    if root.page == Tab.fuel: FuelPage {
+                        vertical-stretch: 1;
+                        rows: root.fuel-rows;
+                        summary: root.fuel-summary;
+                        new-fuel => {
+                            root.new-fuel();
+                        }
+                        edit(id) => {
+                            root.edit-fuel(id);
                         }
                     }
                     if root.page == Tab.alerts: AlertsPage {
@@ -1265,6 +1308,19 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-inspection();
+        }
+    }
+    if root.fuel-form.id >= 0: FuelDialog {
+        form <=> root.fuel-form;
+        stations: root.fuel-stations;
+        close => {
+            root.fuel-form.id = -1;
+        }
+        save => {
+            root.save-fuel();
+        }
+        request-delete => {
+            root.delete-fuel();
         }
     }
     if root.ocr-offer: ConfirmDialog {

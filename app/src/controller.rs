@@ -21,6 +21,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 mod alerts;
 mod dashboard;
 mod drop;
+mod fuel;
 mod inspections;
 mod providers;
 mod registration;
@@ -29,8 +30,9 @@ mod safety;
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
-    AlertRow, AppWindow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow,
-    ProviderRow, ReadingRow, RecentFile, RegSection, VehicleForm, VehicleRow, VehicleSummary,
+    AlertRow, AppWindow, FuelRow, InspectionRow, ItemRow, MaintenanceForm, MaintenanceRow,
+    PhotoRow, ProviderRow, ReadingRow, RecentFile, RegSection, VehicleForm, VehicleRow,
+    VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -86,6 +88,9 @@ enum Msg {
     OcrFailed = 48,
     OcrNothing = 49,
     OcrDownloadFailed = 50,
+    FuelSaved = 51,
+    FuelDeleted = 52,
+    BadQuantity = 53,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -154,6 +159,7 @@ struct State {
     registration: rouage_core::RegistrationCard,
     registration_dirty: bool,
     registration_sections: Rc<VecModel<RegSection>>,
+    fuel: Rc<VecModel<FuelRow>>,
 }
 
 #[derive(Clone)]
@@ -216,6 +222,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         registration: rouage_core::RegistrationCard::default(),
         registration_dirty: false,
         registration_sections: Rc::new(VecModel::default()),
+        fuel: Rc::new(VecModel::default()),
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
@@ -227,6 +234,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.set_alerts(ModelRc::from(state.alerts.clone()));
     ui.set_upcoming(ModelRc::from(state.upcoming.clone()));
     ui.set_registration_sections(ModelRc::from(state.registration_sections.clone()));
+    ui.set_fuel_rows(ModelRc::from(state.fuel.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -250,6 +258,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     providers::install(ui, &ctx);
     inspections::install(ui, &ctx);
     registration::install(ui, &ctx);
+    fuel::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);
@@ -634,6 +643,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_maintenance(st, ui)?;
     refresh_readings(st, ui)?;
     registration::refresh(st, ui)?;
+    fuel::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
     alerts::refresh(st, ui)?;
     ui.set_selected_id(id as i32);

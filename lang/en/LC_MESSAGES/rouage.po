@@ -1428,3 +1428,96 @@ msgstr "Reading…"
 
 msgid "Lire le scan"
 msgstr "Read scan"
+
+msgid "Litres"
+msgstr "Litres"
+
+msgid "kWh"
+msgstr "kWh"
+
+msgid "Plein enregistré."
+msgstr "Fill-up saved."
+
+msgid "Plein supprimé."
+msgstr "Fill-up deleted."
+
+msgid "Quantité invalide : « {} »."
+msgstr "Invalid quantity: “{}”."
+
+msgid "Nouveau plein…"
+msgstr "New fill-up…"
+
+msgid "Carburant"
+msgstr "Fuel"
+
+msgid "Nouveau plein"
+msgstr "New fill-up"
+
+msgid "Consommation moyenne"
+msgstr "Average consumption"
+
+msgid "Il faut deux pleins complets"
+msgstr "Needs two full fill-ups"
+
+msgid "Entre pleins complets"
+msgstr "Between full fill-ups"
+
+msgid "Coût aux 100 km"
+msgstr "Cost per 100 km"
+
+msgid "Dernier prix : {}"
+msgstr "Last price: {}"
+
+msgid "Dépenses de carburant"
+msgstr "Fuel spending"
+
+msgid "Pleins : {} · {}"
+msgstr "Fill-ups: {} · {}"
+
+msgid "Aucun plein enregistré"
+msgstr "No fill-up recorded"
+
+msgid "Notez chaque plein ou recharge avec le compteur : Rouage calcule la consommation entre deux pleins complets et tient le kilométrage à jour."
+msgstr "Record each fill-up or charge with the odometer: Rouage works out consumption between two full fill-ups and keeps the mileage up to date."
+
+msgid "Ajouter un plein"
+msgstr "Add a fill-up"
+
+msgid "QUANTITÉ"
+msgstr "QUANTITY"
+
+msgid "PRIX UNIT."
+msgstr "UNIT PRICE"
+
+msgid "CONSOMMATION"
+msgstr "CONSUMPTION"
+
+msgid "STATION"
+msgstr "STATION"
+
+msgid "Partiel"
+msgstr "Partial"
+
+msgid "Modifier le plein"
+msgstr "Edit fill-up"
+
+msgid "Dernier relevé : {}"
+msgstr "Last reading: {}"
+
+msgid "Quantité"
+msgstr "Quantity"
+
+msgid "Montant payé"
+msgstr "Amount paid"
+
+msgid "Station"
+msgstr "Station"
+
+msgid "Facultatif"
+msgstr "Optional"
+
+msgid "Plein complet (réservoir rempli ou batterie chargée à fond)"
+msgstr "Full fill-up (tank filled or battery fully charged)"
+
+msgid "La consommation se calcule d'un plein complet au suivant ; les pleins partiels entre les deux sont additionnés."
+msgstr "Consumption is worked out from one full fill-up to the next; partial fill-ups in between are added up."

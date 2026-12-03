@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.14] - 2026-12-03
+
+Pleins et consommation.
+
+### Ajouté
+
+- Onglet **Carburant** (Ctrl+3 ; Alertes, Kilométrage, Photos, Carte grise et Fiche passent à Ctrl+4 … 8) : chaque plein ou recharge avec date, compteur, quantité en litres ou kWh, montant, station et plein complet ou partiel. Saisie rapide par le menu Véhicule → Nouveau plein (Ctrl+L), avec le dernier relevé en rappel et la station du dernier plein proposée.
+- Consommation calculée d'un plein complet au suivant (les pleins partiels entre les deux sont additionnés), affichée à chaque plein et en moyenne ; coût aux 100 km, prix au litre (ou au kWh), dépenses totales. Litres et kWh sont calculés séparément pour les hybrides rechargeables.
+- Chaque plein ajoute un relevé au compteur (refusé s'il le fait reculer), qui alimente les alertes au kilométrage.
+
 ## [0.1.13] - 2026-12-03
 
 Lecture automatique de la carte grise.
