@@ -27,6 +27,8 @@ export component AppWindow inherits Window {
     in property <bool> update-available;
     in property <string> update-version;
     in property <bool> update-busy;
+    // Vrai quand la release n'est pas signée : le bouton ouvre la page de téléchargement.
+    in property <bool> update-manual;
     callback install-update();
 
     VerticalLayout {
@@ -41,7 +43,7 @@ export component AppWindow inherits Window {
                     vertical-alignment: center;
                 }
                 Button {
-                    text: root.update-busy ? @tr("Téléchargement…") : @tr("Mettre à jour et redémarrer");
+                    text: root.update-manual ? @tr("Ouvrir la page de téléchargement") : root.update-busy ? @tr("Téléchargement…") : @tr("Mettre à jour et redémarrer");
                     enabled: !root.update-busy;
                     clicked => {
                         root.install-update();

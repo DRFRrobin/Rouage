@@ -2,9 +2,13 @@
 # version portable (rouage.exe seul), puis les joint à la release `v<version>` avec `latest.json`, le
 # manifeste de mise à jour automatique lu par l'application (app/src/update.rs).
 #
-# Mise à jour automatique : le Setup.exe est signé avec la clé de cargo-packager (secrets
-# CARGO_PACKAGER_SIGN_PRIVATE_KEY et CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD) ; l'application vérifie
-# cette signature avec app/updater.pub avant d'installer. Sans ces secrets, le workflow s'arrête.
+# Deux modes, choisis automatiquement selon les secrets présents :
+# - signé (secrets CARGO_PACKAGER_SIGN_PRIVATE_KEY, CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD et
+#   ROUAGE_UPDATER_PUBKEY) : le Setup.exe est signé, `latest.json` est publié, la clé publique est
+#   intégrée à l'application, qui installe elle-même la mise à jour après vérification de la signature ;
+# - non signé (secrets absents) : la release est publiée quand même, sans `latest.json` ; l'application
+#   signale la nouvelle version (via `version.json`, publié dans les deux modes) et ouvre la page de
+#   téléchargement. Ajouter les secrets suffit pour passer au mode signé, sans autre changement.
 # Modèle : DRFRrobin/pointo, .github/workflows/release.yml. Rouage utilise Slint et non Tauri :
 # la construction passe par cargo-packager au lieu de tauri-action, le reste est identique.
 #
@@ -77,13 +81,19 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Vérifier la clé de signature des mises à jour
+      - name: Choisir le mode (signé ou non)
+        id: signature
         shell: pwsh
         env:
-          CLE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CLE_PRIVEE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CLE_PUBLIQUE: ${{ secrets.ROUAGE_UPDATER_PUBKEY }}
         run: |
-          if (-not $env:CLE) {
-            throw "Secret CARGO_PACKAGER_SIGN_PRIVATE_KEY absent : sans lui, les mises à jour automatiques ne pourraient pas être vérifiées. Voir README.md, section Releases."
+          if ($env:CLE_PRIVEE -and $env:CLE_PUBLIQUE) {
+            "signe=true" >> $env:GITHUB_OUTPUT
+            Write-Host "Clé de signature présente : mise à jour automatique activée."
+          } else {
+            "signe=false" >> $env:GITHUB_OUTPUT
+            Write-Host "::warning::Pas de clé de signature : release non signée, la mise à jour se fera par téléchargement manuel. Voir README.md, section Releases."
           }
 
       - name: Installer cargo-packager
@@ -106,23 +116,34 @@ jobs:
           }
           $texte = ($notes -join "`n").Trim()
           if (-not $texte) { $texte = "_Pas de notes de version dans CHANGELOG.md pour $version._" }
-          $texte += "`n`n---`n`n**Installateur Windows non signé** (Setup.exe ou MSI) : Windows affichera un avertissement SmartScreen au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Si Rouage est déjà installé, il propose lui-même la mise à jour au lancement. **Version portable** : ``Rouage_${version}_x64_portable.exe`` seul, sans installation. Vos fichiers ``.rouage`` ne sont jamais touchés."
+          $texte += "`n`n---`n`n**Installateur Windows non signé** (Setup.exe ou MSI) : Windows affichera un avertissement SmartScreen au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Si Rouage est déjà installé, il signale lui-même la nouvelle version au lancement. **Version portable** : ``Rouage_${version}_x64_portable.exe`` seul, sans installation. Vos fichiers ``.rouage`` ne sont jamais touchés."
           "NOTES<<EOF_NOTES`n$texte`nEOF_NOTES" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       # cargo-packager lance `beforePackagingCommand` (cargo build --release -p rouage), puis produit
       # dist/rouage_<version>_x64-setup.exe (NSIS) et dist/rouage_<version>_x64_fr-FR.msi (WiX).
       # NSIS et WiX sont téléchargés par cargo-packager lui-même. Avec la clé privée fournie, il écrit
       # aussi une signature `.sig` à côté de chaque paquet.
-      - name: Construire et signer l'installateur (NSIS et MSI)
+      - name: Construire l'installateur (NSIS et MSI), signé si la clé existe
         shell: pwsh
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
-        run: cargo packager --release -p rouage --formats nsis,wix --out-dir dist
+          SIGNE: ${{ steps.signature.outputs.signe }}
+          CLE_PRIVEE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          MOT_DE_PASSE: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+          CLE_PUBLIQUE: ${{ secrets.ROUAGE_UPDATER_PUBKEY }}
+        run: |
+          # Les variables ne sont posées qu'en mode signé : une clé vide ferait échouer cargo-packager.
+          if ($env:SIGNE -eq 'true') {
+            $env:CARGO_PACKAGER_SIGN_PRIVATE_KEY = $env:CLE_PRIVEE
+            $env:CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD = $env:MOT_DE_PASSE
+            # Lue à la compilation par app/src/update.rs (option_env!).
+            $env:ROUAGE_UPDATER_PUBKEY = $env:CLE_PUBLIQUE.Trim()
+          }
+          cargo packager --release -p rouage --formats nsis,wix --out-dir dist
 
       # Manifeste lu par l'application à chaque lancement :
       # https://github.com/<dépôt>/releases/latest/download/latest.json
-      - name: Écrire latest.json (mise à jour automatique)
+      - name: Écrire latest.json (mise à jour automatique, mode signé)
+        if: steps.signature.outputs.signe == 'true'
         shell: pwsh
         run: |
           $version = $env:TAG.TrimStart('v')
@@ -142,6 +163,17 @@ jobs:
             }
           } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM latest.json
           Get-Content latest.json
+
+      # Publié dans les deux modes : l'application y lit la dernière version quand elle ne peut pas
+      # installer elle-même (pas de clé), et propose d'ouvrir la page de la release.
+      - name: Écrire version.json (signalement de nouvelle version)
+        shell: pwsh
+        run: |
+          @{
+            version = $env:TAG.TrimStart('v')
+            url     = "https://github.com/${{ github.repository }}/releases/tag/$env:TAG"
+          } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM version.json
+          Get-Content version.json
 
       - name: Créer la release en brouillon
         id: release
@@ -184,8 +216,9 @@ jobs:
             @{ source = $setup.FullName; nom = "Rouage_${version}_x64-setup.exe" },
             @{ source = $msi.FullName;   nom = "Rouage_${version}_x64.msi" },
             @{ source = "target/release/rouage.exe"; nom = "Rouage_${version}_x64_portable.exe" },
-            @{ source = "latest.json"; nom = "latest.json" }
+            @{ source = "version.json"; nom = "version.json" }
           )
+          if (Test-Path latest.json) { $fichiers += @{ source = "latest.json"; nom = "latest.json" } }
           # Fichiers déjà joints (relance manuelle) : remplacés plutôt que dupliqués.
           $deja = gh api "repos/${{ github.repository }}/releases/$env:RELEASE_ID/assets?per_page=100" | ConvertFrom-Json
           foreach ($f in $fichiers) {
