@@ -1173,3 +1173,36 @@ msgstr "Overdue"
 
 msgid "Échéance proche"
 msgstr "Due soon"
+
+msgid "Notifications au lancement"
+msgstr "Notifications at startup"
+
+msgid "Rappel le {} · "
+msgstr "Reminder on {} · "
+
+msgid "Plus tard"
+msgstr "Later"
+
+msgid "Réactiver"
+msgstr "Reactivate"
+
+msgid "dépassé"
+msgstr "overdue"
+
+msgid "bientôt"
+msgstr "soon"
+
+msgid "Rouage : {} échéance(s) proche(s)"
+msgstr "Rouage: {} item(s) due soon"
+
+msgid "Rouage : {} échéance(s) dépassée(s)"
+msgstr "Rouage: {} item(s) overdue"
+
+msgid "Rouage : {} échéance(s) dépassée(s), {} proche(s)"
+msgstr "Rouage: {} item(s) overdue, {} due soon"
+
+msgid "avant le {}"
+msgstr "by {}"
+
+msgid "… et {} autre(s)"
+msgstr "… and {} more"

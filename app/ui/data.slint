@@ -207,6 +207,7 @@ export struct AlertRow {
     over-km: string, // dépassement en km, vide si le seuil en km n'est pas atteint
     last: string, // date du dernier entretien de la catégorie, vide si inconnue
     active: bool,
+    snoozed-until: string, // « rappeler plus tard » : date de fin, vide si non
 }
 
 export struct RuleForm {

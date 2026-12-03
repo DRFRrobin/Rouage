@@ -230,9 +230,27 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     providers::install(ui, &ctx);
     inspections::install(ui, &ctx);
     alerts::install(ui, &ctx);
+    dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     safety::check(&ctx.state.borrow(), ui);
+    {
+        let st = ctx.state.borrow();
+        dashboard::purge_snoozes(&st);
+        alerts::refresh(&st, ui).ok();
+        ui.set_notifications_enabled(st.settings.notifications);
+        if st.settings.notifications {
+            dashboard::notify_due(&st);
+        }
+    }
+    let c = ctx.clone();
+    ui.on_notifications_changed(move |on| {
+        c.run(|st, _| {
+            st.settings.notifications = on;
+            st.settings.save();
+            Ok(None)
+        })
+    });
 }
 
 // ---------------------------------------------------------------------------------------------

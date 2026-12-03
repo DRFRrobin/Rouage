@@ -17,12 +17,24 @@ pub const OLD_EXTENSION: &str = "rouage";
 /// Nombre de fichiers gardés dans « Fichiers récents ».
 const MAX_RECENT: usize = 8;
 
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     /// Le plus récent en premier.
     pub recent: Vec<PathBuf>,
     /// 0 : comme le système, 1 : clair, 2 : sombre.
     pub theme: i32,
+    /// Notification des échéances au lancement.
+    pub notifications: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            recent: Vec::new(),
+            theme: 0,
+            notifications: true,
+        }
+    }
 }
 
 impl Settings {
@@ -60,7 +72,12 @@ impl Settings {
             .as_i64()
             .filter(|t| (0..=2).contains(t))
             .unwrap_or(0) as i32;
-        Self { recent, theme }
+        let notifications = v["notifications"].as_bool().unwrap_or(true);
+        Self {
+            recent,
+            theme,
+            notifications,
+        }
     }
 
     fn to_json(&self) -> String {
@@ -69,8 +86,12 @@ impl Settings {
             .iter()
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
-        serde_json::to_string_pretty(&json!({ "recent": recent, "theme": self.theme }))
-            .unwrap_or_default()
+        serde_json::to_string_pretty(&json!({
+            "recent": recent,
+            "theme": self.theme,
+            "notifications": self.notifications,
+        }))
+        .unwrap_or_default()
     }
 
     /// Place `path` en tête des fichiers récents.
@@ -136,6 +157,7 @@ mod tests {
     fn round_trip() {
         let mut s = Settings {
             theme: 2,
+            notifications: false,
             ..Default::default()
         };
         let a = std::env::temp_dir().join("garage.rge");

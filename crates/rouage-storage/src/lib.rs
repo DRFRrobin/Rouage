@@ -15,7 +15,7 @@ mod vehicles;
 
 use std::path::Path;
 
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 pub use attachments::{AttachmentInfo, NewAttachment};
 pub use photos::VehiclePhoto;
@@ -171,6 +171,40 @@ impl Store {
             problems.push(row?);
         }
         Ok(problems)
+    }
+
+    /// Réglage enregistré dans le fichier (table `setting`).
+    pub fn setting(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM setting WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()?)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO setting (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_setting(&self, key: &str) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM setting WHERE key = ?1", [key])?;
+        Ok(())
+    }
+
+    /// Réglages dont la clé commence par `prefix`.
+    pub fn settings_with_prefix(&self, prefix: &str) -> Result<Vec<(String, String)>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT key, value FROM setting WHERE substr(key, 1, length(?1)) = ?1")?;
+        let rows = stmt.query_map([prefix], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Compacte le fichier (récupère la place laissée par les photos et pièces jointes supprimées).
@@ -335,6 +369,22 @@ mod tests {
         };
         assert!(!healthy);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn settings_round_trip() {
+        let store = Store::open_in_memory().unwrap();
+        assert_eq!(store.setting("language").unwrap().as_deref(), Some("fr"));
+        store.set_setting("snooze:1:2", "2026-12-10").unwrap();
+        store.set_setting("snooze:1:2", "2026-12-11").unwrap();
+        store.set_setting("snooze:3:0", "2026-12-12").unwrap();
+        assert_eq!(store.settings_with_prefix("snooze:").unwrap().len(), 2);
+        assert_eq!(
+            store.setting("snooze:1:2").unwrap().as_deref(),
+            Some("2026-12-11")
+        );
+        store.remove_setting("snooze:1:2").unwrap();
+        assert_eq!(store.setting("snooze:1:2").unwrap(), None);
     }
 
     #[test]

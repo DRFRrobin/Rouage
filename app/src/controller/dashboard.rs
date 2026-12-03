@@ -1,18 +1,146 @@
 //! Tableau de bord « À venir » : échéances de tous les véhicules actifs, les plus urgentes d'abord,
 //! et pastille d'alerte de chaque véhicule dans la barre latérale.
 
-use super::{State, alerts};
-use crate::{AlertRow, AppWindow};
+use jiff::Span;
+use rouage_core::input::format_date;
+
+use super::{Ctx, State, alerts, today};
+use crate::i18n::{tr, trf};
+use crate::{AlertRow, AppWindow, notify};
+
+/// Durée de « Rappeler plus tard ».
+const SNOOZE_DAYS: i64 = 7;
+
+fn snooze_key(vehicle_id: i32, rule_id: i32) -> String {
+    format!("snooze:{vehicle_id}:{rule_id}")
+}
+
+/// Date jusqu'à laquelle l'alerte est mise en sourdine, si elle l'est encore.
+fn snoozed_until(st: &State, a: &AlertRow) -> Option<jiff::civil::Date> {
+    st.store
+        .setting(&snooze_key(a.vehicle_id, a.rule_id))
+        .ok()
+        .flatten()
+        .and_then(|s| s.parse().ok())
+        .filter(|d| *d >= today())
+}
+
+pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
+    let c = ctx.clone();
+    ui.on_snooze_alert(move |vehicle, rule| {
+        c.run(|st, ui| {
+            let until = today()
+                .checked_add(Span::new().days(SNOOZE_DAYS))
+                .unwrap_or_else(|_| today());
+            st.store
+                .set_setting(&snooze_key(vehicle, rule), &until.to_string())?;
+            super::alerts::refresh(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_unsnooze_alert(move |vehicle, rule| {
+        c.run(|st, ui| {
+            st.store.remove_setting(&snooze_key(vehicle, rule))?;
+            super::alerts::refresh(st, ui)?;
+            Ok(None)
+        })
+    });
+}
+
+/// Efface les mises en sourdine expirées (appelé à l'ouverture d'un fichier).
+pub(super) fn purge_snoozes(st: &State) {
+    let today = today();
+    for (key, value) in st.store.settings_with_prefix("snooze:").unwrap_or_default() {
+        let expired = value
+            .parse::<jiff::civil::Date>()
+            .map_or(true, |d| d < today);
+        if expired {
+            let _ = st.store.remove_setting(&key);
+        }
+    }
+}
+
+/// Notification de lancement : un résumé des échéances dépassées et proches non mises en sourdine.
+pub(super) fn notify_due(st: &State) {
+    let urgent: Vec<AlertRow> = upcoming(st)
+        .into_iter()
+        .filter(|a| (a.status == 1 || a.status == 2) && a.snoozed_until.is_empty())
+        .collect();
+    if urgent.is_empty() {
+        return;
+    }
+    let overdue = urgent.iter().filter(|a| a.status == 2).count();
+    let soon = urgent.len() - overdue;
+    let title = match (overdue, soon) {
+        (0, n) => trf("Rouage : {} échéance(s) proche(s)", &[&n.to_string()]),
+        (n, 0) => trf("Rouage : {} échéance(s) dépassée(s)", &[&n.to_string()]),
+        (o, n) => trf(
+            "Rouage : {} échéance(s) dépassée(s), {} proche(s)",
+            &[&o.to_string(), &n.to_string()],
+        ),
+    };
+    let mut lines: Vec<String> = urgent
+        .iter()
+        .take(4)
+        .map(|a| {
+            let what = if a.category < 0 {
+                tr("Contrôle technique")
+            } else if !a.label.is_empty() {
+                a.label.to_string()
+            } else {
+                category_name(a.category)
+            };
+            let state = if a.status == 2 {
+                tr("dépassé")
+            } else if a.due_date.is_empty() {
+                tr("bientôt")
+            } else {
+                trf("avant le {}", &[&a.due_date])
+            };
+            format!("{} : {what} ({state})", a.vehicle_name)
+        })
+        .collect();
+    if urgent.len() > 4 {
+        lines.push(trf("… et {} autre(s)", &[&(urgent.len() - 4).to_string()]));
+    }
+    notify::show(title, lines.join("\n"));
+}
+
+/// Nom d'une catégorie d'entretien (même ordre que `Labels.categories` d'app.slint).
+fn category_name(index: i32) -> String {
+    let names = [
+        tr("Vidange"),
+        tr("Filtre à huile"),
+        tr("Filtre à air"),
+        tr("Filtre d'habitacle"),
+        tr("Filtre à carburant"),
+        tr("Bougies"),
+        tr("Freins"),
+        tr("Liquide de frein"),
+        tr("Liquide de refroidissement"),
+        tr("Courroie de distribution"),
+        tr("Pneus"),
+        tr("Batterie"),
+        tr("Autre"),
+    ];
+    names
+        .get(usize::try_from(index).unwrap_or(0))
+        .cloned()
+        .unwrap_or_default()
+}
 
 /// Nombre maximal d'échéances « à jour » listées après les urgentes.
 const MAX_UP_TO_DATE: usize = 15;
 
-/// Rang de tri : dépassé, bientôt, à jour ; les inconnues ne sont pas listées.
-fn rank(status: i32) -> i32 {
-    match status {
+/// Rang de tri : dépassé, bientôt, en sourdine, à jour ; les inconnues ne sont pas listées.
+fn rank(a: &AlertRow) -> i32 {
+    match a.status {
+        _ if !a.snoozed_until.is_empty() => 2,
         2 => 0,
         1 => 1,
-        _ => 2,
+        _ => 3,
     }
 }
 
@@ -26,8 +154,15 @@ pub(super) fn upcoming(st: &State) -> Vec<AlertRow> {
         .filter_map(|v| v.id)
         .flat_map(|id| alerts::vehicle_alerts(st, id).unwrap_or_default())
         .filter(|a| a.active && a.status != 3)
+        .map(|mut a| {
+            if let Some(d) = snoozed_until(st, &a) {
+                a.snoozed_until = format_date(d).into();
+            }
+            a
+        })
         .collect();
-    rows.sort_by_key(|a| (rank(a.status), a.due_date.is_empty(), a.days));
+    // En sourdine : après les urgentes, avant les échéances à jour.
+    rows.sort_by_key(|a| (rank(a), a.due_date.is_empty(), a.days));
     let urgent = rows.iter().filter(|a| a.status != 0).count();
     rows.truncate(urgent + MAX_UP_TO_DATE);
     rows
@@ -38,7 +173,7 @@ pub(super) fn vehicle_level(st: &State, vehicle_id: i64) -> i32 {
     alerts::vehicle_alerts(st, vehicle_id)
         .unwrap_or_default()
         .iter()
-        .filter(|a| a.active && (a.status == 1 || a.status == 2))
+        .filter(|a| a.active && (a.status == 1 || a.status == 2) && snoozed_until(st, a).is_none())
         .map(|a| a.status)
         .max()
         .unwrap_or(0)
@@ -46,8 +181,13 @@ pub(super) fn vehicle_level(st: &State, vehicle_id: i64) -> i32 {
 
 pub(super) fn refresh(st: &State, ui: &AppWindow) {
     let rows = upcoming(st);
-    ui.set_upcoming_overdue(rows.iter().filter(|a| a.status == 2).count() as i32);
-    ui.set_upcoming_soon(rows.iter().filter(|a| a.status == 1).count() as i32);
+    let awake = |status| {
+        rows.iter()
+            .filter(|a| a.status == status && a.snoozed_until.is_empty())
+            .count() as i32
+    };
+    ui.set_upcoming_overdue(awake(2));
+    ui.set_upcoming_soon(awake(1));
     ui.set_active_vehicle_count(st.store.list_vehicles().map(|v| v.len()).unwrap_or(0) as i32);
     st.upcoming.set_vec(rows);
 }

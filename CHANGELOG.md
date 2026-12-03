@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.11] - 2026-12-03
+
+Notifications.
+
+### Ajouté
+
+- Notification système à l'ouverture d'un fichier : un résumé des échéances dépassées et proches (quatre au plus, puis « … et N autre(s) »).
+- Bouton **Plus tard** sur chaque échéance de la page À venir : elle passe en sourdine pendant 7 jours (ni pastille, ni compteur, ni notification), avec la date du rappel ; **Réactiver** annule. Les sourdines expirées sont effacées à l'ouverture.
+- Menu Affichage → **Notifications au lancement** pour les couper (réglage conservé entre les sessions).
+
 ## [0.1.10] - 2026-12-03
 
 Tableau de bord « À venir ».
