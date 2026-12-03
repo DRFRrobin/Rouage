@@ -1128,3 +1128,48 @@ msgstr "Due at {} · {} left."
 
 msgid "Échéance à {}."
 msgstr "Due at {}."
+
+msgid "Ajoutez des règles d'alerte dans l'onglet Alertes de chaque véhicule pour les voir ici."
+msgstr "Add alert rules in each vehicle's Alerts tab to see them here."
+
+msgid "Ajoutez un véhicule pour suivre ses entretiens et ses contrôles."
+msgstr "Add a vehicle to track its servicing and inspections."
+
+msgid "Aucun véhicule"
+msgstr "No vehicles"
+
+msgid "Aucune échéance"
+msgstr "No due dates"
+
+msgid "Aucune"
+msgstr "None"
+
+msgid "Dans le délai de préavis"
+msgstr "Within the warning period"
+
+msgid "Dépassées"
+msgstr "Overdue"
+
+msgid "Hors véhicules archivés"
+msgstr "Archived vehicles excluded"
+
+msgid "Les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord."
+msgstr "Overdue and upcoming due dates of all vehicles, most urgent first."
+
+msgid "Rien d'urgent : toutes les échéances connues sont à jour."
+msgstr "Nothing urgent: all known due dates are up to date."
+
+msgid "Véhicules suivis"
+msgstr "Vehicles tracked"
+
+msgid "À traiter sans attendre"
+msgstr "To be dealt with now"
+
+msgid "À venir"
+msgstr "Upcoming"
+
+msgid "Échéance dépassée"
+msgstr "Overdue"
+
+msgid "Échéance proche"
+msgstr "Due soon"

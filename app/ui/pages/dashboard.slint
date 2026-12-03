@@ -1,0 +1,164 @@
+// Tableau de bord « À venir » : toutes les échéances des véhicules du fichier, par urgence.
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AlertRow, Labels } from "../data.slint";
+import { Button, ButtonKind, EmptyState, Icon, Icons, StatCard } from "../widgets.slint";
+import { AlertText, StatusBadge } from "alerts.slint";
+
+export component DashboardPage inherits VerticalLayout {
+    in property <[AlertRow]> rows;
+    in property <int> overdue;
+    in property <int> soon;
+    in property <int> vehicle-count;
+    // Ouvre l'élément concerné : véhicule, puis onglet Alertes ou Contrôles techniques.
+    callback open-alert(int /* vehicle */, int /* rule, 0 : CT */);
+    callback new-vehicle();
+
+    // En-tête
+    Rectangle {
+        background: Theme.surface;
+        height: 84px;
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: @tr("À venir");
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: Theme.title-md;
+                }
+                Text {
+                    text: root.overdue + root.soon == 0 ? @tr("Rien d'urgent : toutes les échéances connues sont à jour.") : @tr("Les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord.");
+                    color: Theme.ink-muted;
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    VerticalLayout {
+        vertical-stretch: 1;
+        padding: 24px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            StatCard {
+                horizontal-stretch: 1;
+                icon: Icons.alert;
+                label: @tr("Dépassées");
+                value: root.overdue;
+                detail: root.overdue == 0 ? @tr("Aucune") : @tr("À traiter sans attendre");
+            }
+            StatCard {
+                horizontal-stretch: 1;
+                icon: Icons.calendar;
+                label: @tr("Bientôt");
+                value: root.soon;
+                detail: @tr("Dans le délai de préavis");
+            }
+            StatCard {
+                horizontal-stretch: 1;
+                icon: Icons.car;
+                label: @tr("Véhicules suivis");
+                value: root.vehicle-count;
+                detail: @tr("Hors véhicules archivés");
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+
+            if root.rows.length == 0: EmptyState {
+                icon: Icons.check-circle;
+                title: root.vehicle-count == 0 ? @tr("Aucun véhicule") : @tr("Aucune échéance");
+                text: root.vehicle-count == 0 ? @tr("Ajoutez un véhicule pour suivre ses entretiens et ses contrôles.") : @tr("Ajoutez des règles d'alerte dans l'onglet Alertes de chaque véhicule pour les voir ici.");
+                if root.vehicle-count == 0: Button {
+                    text: @tr("Ajouter un véhicule");
+                    icon: Icons.plus;
+                    kind: ButtonKind.primary;
+                    clicked => {
+                        root.new-vehicle();
+                    }
+                }
+            }
+
+            if root.rows.length > 0: ListView {
+                for a in root.rows: Rectangle {
+                    height: 60px;
+                    background: area.has-hover ? Theme.hover : transparent;
+                    area := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.open-alert(a.vehicle-id, a.rule-id);
+                        }
+                    }
+                    if a.status == 2 || a.status == 1: Rectangle {
+                        x: 0;
+                        width: 3px;
+                        background: a.status == 2 ? Theme.danger : Theme.warning;
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 14px;
+                        Text {
+                            width: 200px;
+                            text: a.vehicle-name;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: AlertText.title(a);
+                                color: Theme.ink;
+                                font-weight: Theme.weight-medium;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: AlertText.detail(a);
+                                color: Theme.ink-muted;
+                                font-size: Theme.text-sm;
+                                overflow: elide;
+                            }
+                        }
+                        StatusBadge {
+                            y: (parent.height - self.height) / 2;
+                            status: a.status;
+                        }
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            source: Icons.arrow-right;
+                            size: 15px;
+                            color: Theme.ink-faint;
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+            }
+        }
+    }
+}

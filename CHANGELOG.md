@@ -7,6 +7,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.10] - 2026-12-03
+
+Tableau de bord « À venir ».
+
+### Ajouté
+
+- Page **À venir** (barre latérale, menu Affichage ou Ctrl+D), affichée à l'ouverture d'un fichier qui contient des véhicules : échéances dépassées, proches puis à jour de tous les véhicules actifs, les plus urgentes d'abord, avec leur nombre. Un clic ouvre le véhicule sur l'onglet Alertes ou Contrôles techniques.
+- Pastille rouge (dépassé) ou orange (bientôt) à côté de chaque véhicule de la barre latérale, et compteur des échéances urgentes à côté de « À venir ».
+
 ## [0.1.9] - 2026-12-03
 
 Règles d'alerte.
