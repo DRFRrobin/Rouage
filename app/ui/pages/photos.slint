@@ -1,0 +1,175 @@
+// Photos du véhicule : galerie en grille.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PhotoRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, EmptyState, IconButton, Icons, TextField } from "../widgets.slint";
+
+export component PhotosPage inherits VerticalLayout {
+    in property <[PhotoRow]> photos;
+    callback add-photos();
+    callback move-photo(int /* id */, int /* décalage */);
+    callback set-main(int /* pièce jointe */);
+    callback caption-edited(int /* id */, string);
+    callback delete-photo(int /* id */);
+    callback open-attachment(int /* pièce jointe */);
+    callback export-attachment(int /* pièce jointe */);
+
+    property <length> card-width: 232px;
+    property <length> card-height: 250px;
+    property <length> gap: 16px;
+
+    padding: 24px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.photos.length == 0 ? "" : @tr("Photos : {}", root.photos.length);
+            color: Theme.ink-muted;
+            vertical-alignment: center;
+        }
+        Button {
+            text: @tr("Ajouter des photos…");
+            icon: Icons.plus;
+            kind: root.photos.length == 0 ? ButtonKind.secondary : ButtonKind.primary;
+            clicked => {
+                root.add-photos();
+            }
+        }
+    }
+
+    if root.photos.length == 0: Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        EmptyState {
+            icon: Icons.image;
+            title: @tr("Aucune photo");
+            text: @tr("Ajoutez des photos du véhicule (JPEG, PNG ou WebP). La photo principale s'affiche dans la liste des véhicules.");
+            Button {
+                text: @tr("Ajouter des photos…");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.add-photos();
+                }
+            }
+        }
+    }
+
+    if root.photos.length > 0: grid := ScrollView {
+        vertical-stretch: 1;
+        property <int> cols: max(1, floor((self.visible-width + root.gap) / (root.card-width + root.gap)));
+        content-height: ceil(root.photos.length / self.cols) * (root.card-height + root.gap);
+        content-width: self.visible-width;
+        for p[i] in root.photos: Rectangle {
+            x: mod(i, grid.cols) * (root.card-width + root.gap);
+            y: floor(i / grid.cols) * (root.card-height + root.gap);
+            width: root.card-width;
+            height: root.card-height;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: p.is-main ? Theme.accent : Theme.line;
+            clip: true;
+
+            Rectangle {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: 150px;
+                background: Theme.chrome;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: p.image;
+                    image-fit: cover;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    double-clicked => {
+                        root.open-attachment(p.attachment-id);
+                    }
+                }
+                if p.is-main: Badge {
+                    x: 8px;
+                    y: 8px;
+                    width: self.preferred-width;
+                    text: @tr("Photo principale");
+                    kind: BadgeKind.accent;
+                }
+            }
+
+            VerticalLayout {
+                y: 152px;
+                height: parent.height - 152px;
+                padding: 10px;
+                spacing: 8px;
+                TextField {
+                    text: p.caption;
+                    placeholder: @tr("Légende");
+                    edited(t) => {
+                        root.caption-edited(p.id, t);
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 2px;
+                    IconButton {
+                        icon: Icons.star;
+                        label: p.is-main ? @tr("Photo principale") : @tr("Choisir comme principale");
+                        active: p.is-main;
+                        enabled: !p.is-main;
+                        clicked => {
+                            root.set-main(p.attachment-id);
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.arrow-left;
+                        label: @tr("Avancer");
+                        enabled: i > 0;
+                        clicked => {
+                            root.move-photo(p.id, -1);
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.arrow-right;
+                        label: @tr("Reculer");
+                        enabled: i < root.photos.length - 1;
+                        clicked => {
+                            root.move-photo(p.id, 1);
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    IconButton {
+                        icon: Icons.external;
+                        label: @tr("Ouvrir");
+                        clicked => {
+                            root.open-attachment(p.attachment-id);
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.download;
+                        label: @tr("Exporter…");
+                        clicked => {
+                            root.export-attachment(p.attachment-id);
+                        }
+                    }
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Retirer");
+                        danger: true;
+                        clicked => {
+                            root.delete-photo(p.id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

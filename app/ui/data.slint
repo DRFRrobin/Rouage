@@ -1,0 +1,118 @@
+// Données échangées avec Rust et libellés traduits des listes.
+//
+// Les listes de libellés (types, énergies, catégories…) suivent l'ordre des `ALL`
+// de rouage-core : l'index échangé avec Rust est la position dans ces tableaux.
+
+export struct VehicleRow {
+    id: int,
+    name: string,
+    kind: int, // index dans kind-labels (ordre de VehicleKind::ALL)
+    plate: string,
+    photo: image,
+    has-photo: bool,
+    archived: bool,
+}
+
+export struct VehicleForm {
+    id: int, // 0 : nouveau véhicule
+    kind: int,
+    name: string,
+    make: string,
+    model: string,
+    plate: string,
+    vin: string,
+    energy: int, // 0 : non précisée, sinon Energy::ALL[energy - 1]
+    unit: int, // 0 : km, 1 : miles
+    purchase-date: string,
+    purchase-price: string,
+    purchase-km: string,
+    archived: bool,
+}
+
+export struct PhotoRow {
+    id: int,
+    attachment-id: int,
+    image: image,
+    caption: string,
+    is-main: bool,
+}
+
+export struct MaintenanceRow {
+    id: int,
+    date: string,
+    km: string,
+    kind: int,
+    garage: string,
+    total: string,
+    categories: [int],
+    notes: string,
+    invoice-id: int, // 0 : pas de facture
+}
+
+export struct MaintenanceForm {
+    id: int, // 0 : nouvel entretien
+    date: string,
+    km: string,
+    kind: int,
+    garage: string,
+    total: string,
+    notes: string,
+    invoice-id: int,
+    invoice-name: string,
+}
+
+export struct ItemRow {
+    category: int,
+    part: string,
+    price: string,
+}
+
+export struct ReadingRow {
+    id: int,
+    date: string,
+    km: string,
+    source: int, // 0 entretien, 1 plein, 2 CT, 3 saisie
+}
+
+export global Labels {
+    // Même ordre que VehicleKind::ALL.
+    out property <[string]> kinds: [@tr("Voiture"), @tr("Moto"), @tr("Utilitaire"), @tr("Camion"), @tr("Bus"), @tr("Remorque"), @tr("Autre")];
+    // Index 0 : non précisée, puis Energy::ALL.
+    out property <[string]> energies: [@tr("Non précisée"), @tr("Essence"), @tr("Diesel"), @tr("Électrique"), @tr("Hybride"), @tr("Hybride rechargeable"), @tr("GPL"), @tr("Autre")];
+    out property <[string]> units: [@tr("Kilomètres"), @tr("Miles")];
+    // Même ordre que MaintenanceKind::ALL.
+    out property <[string]> maintenance-kinds: [@tr("Révision"), @tr("Réparation"), @tr("Pneus"), @tr("Carrosserie"), @tr("Autre")];
+    // Même ordre que ItemCategory::ALL.
+    out property <[string]> categories: [
+        @tr("Vidange"),
+        @tr("Filtre à huile"),
+        @tr("Filtre à air"),
+        @tr("Filtre d'habitacle"),
+        @tr("Filtre à carburant"),
+        @tr("Bougies"),
+        @tr("Freins"),
+        @tr("Liquide de frein"),
+        @tr("Liquide de refroidissement"),
+        @tr("Courroie de distribution"),
+        @tr("Pneus"),
+        @tr("Batterie"),
+        @tr("Autre"),
+    ];
+    out property <[string]> sources: [@tr("Entretien"), @tr("Plein"), @tr("Contrôle technique"), @tr("Saisie")];
+}
+
+// Résumé affiché en tête de la page d'un véhicule.
+export struct VehicleSummary {
+    last-date: string, // vide : aucun entretien
+    last-kind: int,
+    last-garage: string,
+    spent: string,
+    count: int,
+}
+
+// Fichier récent du menu Fichier et de l'accueil.
+export struct RecentFile {
+    path: string,
+    name: string,
+    folder: string,
+}

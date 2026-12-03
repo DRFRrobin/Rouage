@@ -1,0 +1,214 @@
+// Accueil : affiché quand aucun véhicule n'est ouvert.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { RecentFile } from "../data.slint";
+import { Icon, Icons } from "../widgets.slint";
+
+component ActionTile inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    in property <string> shortcut;
+    in property <bool> emphasis: false;
+    callback clicked();
+    height: 124px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.emphasis ? Theme.accent : touch.has-hover ? Theme.line-strong : Theme.line;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    accessible-role: button;
+    accessible-label: root.title;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 6px;
+        HorizontalLayout {
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: Theme.radius-sm;
+                background: root.emphasis ? Theme.accent : Theme.chrome;
+                Icon {
+                    source: root.icon;
+                    size: 17px;
+                    color: root.emphasis ? Theme.on-accent : Theme.steel;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: root.shortcut;
+                color: Theme.ink-faint;
+                font-size: Theme.text-xs;
+            }
+        }
+        Text {
+            text: root.title;
+            color: Theme.ink;
+            font-weight: Theme.weight-semibold;
+        }
+        Text {
+            text: root.text;
+            color: Theme.ink-muted;
+            font-size: Theme.text-sm;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component WelcomePage inherits ScrollView {
+    in property <bool> has-vehicles;
+    in property <[RecentFile]> recent-files;
+    in property <string> file-path;
+    callback new-vehicle();
+    callback open-file();
+    callback new-file();
+    callback open-recent(string);
+
+    HorizontalLayout {
+        padding: 40px;
+        alignment: center;
+        VerticalLayout {
+            width: min(720px, root.visible-width - 80px);
+            spacing: 24px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 16px;
+                Image {
+                    width: 56px;
+                    height: 56px;
+                    source: Theme.dark ? Theme.logo-on-dark : Theme.logo;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: root.has-vehicles ? @tr("Choisissez un véhicule") : @tr("Bienvenue dans Rouage");
+                        color: Theme.ink;
+                        font-family: Theme.font-display;
+                        font-weight: Theme.weight-display;
+                        font-size: Theme.title-lg;
+                    }
+                    Text {
+                        text: root.has-vehicles ? @tr("Sélectionnez un véhicule dans la liste de gauche pour voir son carnet.") : @tr("Entretiens, contrôle technique, vidanges, carte grise : tout est rangé dans un seul fichier.");
+                        color: Theme.ink-muted;
+                        font-size: Theme.text-lg;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                ActionTile {
+                    icon: Icons.plus;
+                    title: @tr("Ajouter un véhicule");
+                    text: @tr("Voiture, moto, utilitaire, remorque…");
+                    shortcut: "Ctrl+Maj+N";
+                    emphasis: !root.has-vehicles;
+                    clicked => {
+                        root.new-vehicle();
+                    }
+                }
+                ActionTile {
+                    icon: Icons.folder-open;
+                    title: @tr("Ouvrir un fichier…");
+                    text: @tr("Un carnet Rouage existant (.rge).");
+                    shortcut: "Ctrl+O";
+                    clicked => {
+                        root.open-file();
+                    }
+                }
+                ActionTile {
+                    icon: Icons.file-plus;
+                    title: @tr("Nouveau fichier…");
+                    text: @tr("Un carnet vide, par exemple pour un autre foyer.");
+                    shortcut: "Ctrl+N";
+                    clicked => {
+                        root.new-file();
+                    }
+                }
+            }
+
+            if root.recent-files.length > 0: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("FICHIERS RÉCENTS");
+                    color: Theme.ink-muted;
+                    font-size: Theme.text-xs;
+                    font-weight: Theme.weight-semibold;
+                    letter-spacing: 0.6px;
+                }
+                Rectangle {
+                    background: Theme.surface;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
+                    VerticalLayout {
+                        for f[i] in root.recent-files: Rectangle {
+                            property <bool> current: f.path == root.file-path;
+                            height: 52px;
+                            background: rtouch.has-hover ? Theme.hover : transparent;
+                            rtouch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.open-recent(f.path);
+                                }
+                            }
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 12px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    source: Icons.file-text;
+                                    size: 18px;
+                                    color: current ? Theme.accent : Theme.ink-faint;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        text: f.name;
+                                        color: Theme.ink;
+                                        font-weight: Theme.weight-medium;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: f.folder;
+                                        color: Theme.ink-faint;
+                                        font-size: Theme.text-sm;
+                                        overflow: elide;
+                                    }
+                                }
+                                if current: Text {
+                                    text: @tr("ouvert");
+                                    color: Theme.ink-faint;
+                                    font-size: Theme.text-sm;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            if i > 0: Rectangle {
+                                y: 0;
+                                height: 1px;
+                                background: Theme.line;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,110 @@
+// Thème de Rouage : toutes les couleurs, polices, tailles et images de la charte sont ici.
+//
+// Charte appliquée : « Atelier » (blanc, graphite, rouille ; Archivo pour les titres, Inter pour le
+// texte), logo « Roue dentée ». Pour changer de charte, il suffit de modifier ce fichier (couleurs
+// des deux variantes, polices importées ci-dessous, images du logo) : les écrans n'utilisent jamais
+// de couleur ni de police en dur.
+//
+// Le thème sombre suit `Palette.color-scheme` (système, ou choix du menu Affichage).
+
+import { Palette } from "std-widgets.slint";
+
+// Polices embarquées dans l'exécutable (licence SIL OFL, voir fonts/).
+import "fonts/Inter-400.ttf";
+import "fonts/Inter-500.ttf";
+import "fonts/Inter-600.ttf";
+import "fonts/Inter-700.ttf";
+import "fonts/Archivo-700.ttf";
+import "fonts/Archivo-800.ttf";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+
+    // --- Polices
+    out property <string> font-body: "Inter";
+    out property <string> font-display: "Archivo";
+    out property <int> weight-regular: 400;
+    out property <int> weight-medium: 500;
+    out property <int> weight-semibold: 600;
+    out property <int> weight-bold: 700;
+    out property <int> weight-display: 800;
+
+    // --- Tailles de texte
+    out property <length> text-xs: 11px;
+    out property <length> text-sm: 12px;
+    out property <length> text-md: 13px;
+    out property <length> text-lg: 15px;
+    out property <length> title-sm: 17px;
+    out property <length> title-md: 22px;
+    out property <length> title-lg: 28px;
+
+    // --- Formes et espacements (rayons de 8 px, bordures fines, pas d'ombre)
+    out property <length> radius: 8px;
+    out property <length> radius-sm: 6px;
+    out property <length> radius-xs: 4px;
+    out property <length> control-height: 34px;
+    out property <length> control-height-sm: 28px;
+    out property <length> space-xs: 4px;
+    out property <length> space-sm: 8px;
+    out property <length> space-md: 12px;
+    out property <length> space-lg: 16px;
+    out property <length> space-xl: 24px;
+    out property <length> space-2xl: 32px;
+    out property <length> sidebar-width: 272px;
+
+    // --- Logo
+    out property <image> logo: @image-url("images/logo.svg");
+    // Variante aux branches claires, pour les fonds sombres (barre latérale).
+    out property <image> logo-on-dark: @image-url("images/logo-sur-fonce.svg");
+
+    // --- Couleurs de la charte
+    // Rouille : action principale et logo uniquement.
+    out property <color> accent: dark ? #E2553C : #CE422B;
+    out property <color> accent-hover: dark ? #EA6A52 : #B83A25;
+    out property <color> accent-pressed: dark ? #C8452E : #A1321F;
+    out property <color> on-accent: #FFFFFF;
+    out property <color> accent-soft: dark ? #3A231E : #FBEAE6;
+    // Acier : éléments secondaires (liens, informations).
+    out property <color> steel: dark ? #9FB2C8 : #3A4A5C;
+    out property <color> steel-soft: dark ? #232B35 : #E8ECF1;
+
+    // Fonds
+    out property <color> background: dark ? #15171A : #FFFFFF;
+    out property <color> surface: dark ? #1B1E22 : #FFFFFF;
+    out property <color> surface-alt: dark ? #202328 : #FBFAF9;
+    // Ciment : bandeaux, en-têtes de tableau, barre d'état.
+    out property <color> chrome: dark ? #111316 : #F3F1EF;
+    out property <color> hover: dark ? #262A30 : #F6F4F2;
+    out property <color> selected: dark ? #2B2F36 : #F0EDEA;
+
+    // Textes
+    out property <color> ink: dark ? #ECEAE7 : #1A1C20;
+    out property <color> ink-muted: dark ? #A3A9B3 : #5D6470;
+    out property <color> ink-faint: dark ? #6F7782 : #8E949D;
+    out property <color> ink-disabled: dark ? #50565F : #B5B9BF;
+
+    // Traits
+    out property <color> line: dark ? #2C3036 : #E6E2DE;
+    out property <color> line-strong: dark ? #3B4048 : #CFC9C3;
+    out property <color> focus: accent;
+
+    // Barre latérale graphite
+    out property <color> sidebar: dark ? #0F1113 : #1A1C20;
+    out property <color> sidebar-ink: #ECEAE7;
+    out property <color> sidebar-muted: #9198A2;
+    out property <color> sidebar-line: #2C2F35;
+    out property <color> sidebar-hover: #26292F;
+    out property <color> sidebar-field: #24272C;
+
+    // Statuts : vert, ambre, rouge doux (jamais rouille, pour ne pas confondre alerte et action).
+    out property <color> success: dark ? #6BD39C : #1F6B45;
+    out property <color> success-soft: dark ? #18322A : #E3F2E9;
+    out property <color> warning: dark ? #F2B45A : #8A4B00;
+    out property <color> warning-soft: dark ? #3A2E18 : #FDECCF;
+    out property <color> danger: dark ? #FF8A75 : #A3220F;
+    out property <color> danger-soft: dark ? #3D211C : #FBE1DC;
+    out property <color> danger-hover: dark ? #FF9F8D : #8A1C0C;
+
+    // Voile derrière les boîtes de dialogue
+    out property <color> scrim: dark ? #000000a0 : #1A1C2066;
+}

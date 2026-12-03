@@ -1,8 +1,11 @@
 // Écran de chargement : le logo Rouage, engrené avec une petite roue qui tourne en sens inverse.
 //
-// Changer de logo : remplacer images/logo.svg. Il doit rester un carré dont la roue est centrée,
+// Changer de logo : remplacer images/logo.svg (et images/logo-sur-fonce.svg, sa variante pour fond
+// sombre). Il doit rester un carré dont la roue est centrée,
 // avec 9 dents et un rayon primitif d'environ 27 sur 64 (voir images/petite-roue.svg).
 // Pour un logo qui n'est pas une roue, passer `logo-spins` à false : seule la petite roue tourne.
+
+import { Theme } from "theme.slint";
 
 export component Splash inherits Rectangle {
     // Temps d'affichage avant le fondu ; un clic le raccourcit.
@@ -21,7 +24,7 @@ export component Splash inherits Rectangle {
     property <angle> small-angle: 40deg - root.big-angle * 9 / 6;
     property <bool> fading;
 
-    background: #ffffff;
+    background: Theme.background;
     opacity: root.fading ? 0 : 1;
     animate opacity { duration: root.fade; easing: ease-in; }
 
@@ -64,7 +67,7 @@ export component Splash inherits Rectangle {
                 y: 0;
                 width: 64 * root.u;
                 height: 64 * root.u;
-                source: @image-url("images/logo.svg");
+                source: Theme.dark ? Theme.logo-on-dark : Theme.logo;
                 transform-rotation: root.big-angle;
             }
 
@@ -82,22 +85,23 @@ export component Splash inherits Rectangle {
         Text {
             text: "Rouage";
             font-size: 34px;
-            font-weight: 800;
-            color: #1A1C20;
+            font-family: Theme.font-display;
+            font-weight: Theme.weight-display;
+            color: Theme.ink;
             horizontal-alignment: center;
         }
 
         Text {
             text: @tr("Chargement…");
             font-size: 13px;
-            color: #5d6470;
+            color: Theme.ink-muted;
             horizontal-alignment: center;
         }
 
         Text {
             text: root.version == "" ? "" : "v" + root.version;
             font-size: 11px;
-            color: #999;
+            color: Theme.ink-faint;
             horizontal-alignment: center;
         }
     }

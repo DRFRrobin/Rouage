@@ -1,42 +1,60 @@
 // Pas de fenêtre console sous Windows en version release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-//! Exécutable Rouage : fenêtre Slint branchée sur le fichier `.rouage`.
+//! Exécutable Rouage : fenêtre Slint branchée sur le fichier Rouage (`.rge`).
 
 mod controller;
 mod files;
+mod settings;
 mod update;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use rouage_storage::Store;
+use settings::Settings;
 
 slint::include_modules!();
 
+/// Fichier créé au premier lancement. Celui des versions 0.1.x (`.rouage`) est repris s'il existe.
 fn default_file() -> PathBuf {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join("mes-vehicules.rouage")
+    let old = home.join("mes-vehicules.rouage");
+    if old.is_file() {
+        return old;
+    }
+    home.join("mes-vehicules.rge")
+}
+
+/// Fichier à ouvrir : celui passé en argument (double-clic sur un `.rge`), sinon le dernier
+/// ouvert, sinon le fichier par défaut.
+fn open_start_file(settings: &Settings) -> Result<(Store, PathBuf), rouage_storage::StorageError> {
+    if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
+        return Store::open(&path).map(|s| (s, path));
+    }
+    if let Some(last) = settings.recent.iter().find(|p| p.is_file())
+        && let Ok(store) = Store::open(last)
+    {
+        return Ok((store, last.clone()));
+    }
+    let path = default_file();
+    Store::open(&path).map(|s| (s, path))
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let path = std::env::args_os()
-        .nth(1)
-        .map(PathBuf::from)
-        .unwrap_or_else(default_file);
-    let store = Store::open(&path)?;
+    let settings = Settings::load();
+    let (store, path) = open_start_file(&settings)?;
 
     let ui = AppWindow::new()?;
     // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
     // la langue du système ; le français, langue source, se choisit avec une chaîne vide.
     let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| "fr".into());
     let _ = slint::select_bundled_translation(if lang == "fr" { "" } else { &lang });
-    ui.set_file_path(path.display().to_string().into());
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    controller::install(&ui, store);
+    controller::install(&ui, store, path, settings);
 
     start_update_check(&ui);
 
