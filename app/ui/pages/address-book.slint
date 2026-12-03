@@ -1,0 +1,292 @@
+// Carnet d'adresses : garages, centres de contrôle technique, assureurs, réutilisés partout.
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, ProviderForm, ProviderRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, EmptyState, FormField, Icon, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { ActionBar } from "vehicle-form.slint";
+
+export component AddressBookPage inherits VerticalLayout {
+    in property <[ProviderRow]> rows;
+    in-out property <ProviderForm> form;
+    in-out property <string> search-text;
+    // 0 : toutes les catégories, sinon ProviderKind::ALL[kind-filter - 1].
+    in-out property <int> kind-filter;
+    in property <bool> email-ok: true;
+    callback filter(string, int);
+    callback new-provider();
+    callback edit(int);
+    callback save();
+    callback cancel();
+    callback request-delete();
+
+    property <bool> editing: root.form.id >= 0;
+
+    // En-tête
+    Rectangle {
+        background: Theme.surface;
+        height: 84px;
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: @tr("Carnet d'adresses");
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: Theme.title-md;
+                }
+                Text {
+                    text: @tr("Garages, centres de contrôle technique et assureurs, communs à tous les véhicules du fichier.");
+                    color: Theme.ink-muted;
+                }
+            }
+            Button {
+                y: (parent.height - self.height) / 2;
+                text: @tr("Nouveau contact");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-provider();
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    HorizontalLayout {
+        vertical-stretch: 1;
+        padding: 24px;
+        spacing: 16px;
+
+        // Liste
+        VerticalLayout {
+            width: 360px;
+            spacing: 10px;
+            TextField {
+                icon: Icons.search;
+                placeholder: @tr("Rechercher (nom, ville, téléphone)…");
+                text <=> root.search-text;
+                edited(t) => {
+                    root.filter(t, root.kind-filter);
+                }
+            }
+            Select {
+                model: [@tr("Toutes les catégories"), Labels.provider-kinds[0], Labels.provider-kinds[1], Labels.provider-kinds[2], Labels.provider-kinds[3]];
+                current-index <=> root.kind-filter;
+                selected(i) => {
+                    root.filter(root.search-text, i);
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.surface;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+
+                if root.rows.length == 0: EmptyState {
+                    icon: Icons.id-card;
+                    title: root.search-text == "" && root.kind-filter == 0 ? @tr("Carnet vide") : @tr("Aucun résultat");
+                    text: root.search-text == "" && root.kind-filter == 0 ? @tr("Les garages saisis dans les entretiens s'ajoutent ici automatiquement.") : @tr("Aucun contact ne correspond à cette recherche.");
+                }
+                if root.rows.length > 0: ListView {
+                    for p in root.rows: Rectangle {
+                        property <bool> on: p.id == root.form.id;
+                        height: 58px;
+                        background: on ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: list-item;
+                        accessible-label: p.name;
+                        accessible-item-selected: self.on;
+                        touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.edit(p.id);
+                            }
+                        }
+                        if on: Rectangle {
+                            x: 0;
+                            width: 3px;
+                            background: Theme.accent;
+                        }
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: p.name;
+                                    color: Theme.ink;
+                                    font-weight: Theme.weight-semibold;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: p.detail == "" ? Labels.provider-kinds[p.kind] : Labels.provider-kinds[p.kind] + " · " + p.detail;
+                                    color: Theme.ink-muted;
+                                    font-size: Theme.text-sm;
+                                    overflow: elide;
+                                }
+                            }
+                            if p.uses > 0: Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: p.uses;
+                                kind: BadgeKind.steel;
+                            }
+                        }
+                        Rectangle {
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fiche
+        Rectangle {
+            horizontal-stretch: 1;
+
+            if !root.editing: Rectangle {
+                background: Theme.surface;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.line;
+                EmptyState {
+                    icon: Icons.id-card;
+                    title: @tr("Choisissez un contact");
+                    text: @tr("Sélectionnez un contact dans la liste pour voir ou modifier sa fiche, ou créez-en un nouveau.");
+                    Button {
+                        text: @tr("Nouveau contact");
+                        icon: Icons.plus;
+                        kind: ButtonKind.primary;
+                        clicked => {
+                            root.new-provider();
+                        }
+                    }
+                }
+            }
+
+            if root.editing: VerticalLayout {
+                keys := FocusScope {
+                    vertical-stretch: 1;
+                    key-pressed(event) => {
+                        if event.text == Key.Escape {
+                            root.cancel();
+                            return accept;
+                        }
+                        reject
+                    }
+                    sv := ScrollView {
+                        VerticalLayout {
+                            spacing: 16px;
+                            alignment: start;
+                            width: sv.visible-width;
+                            Section {
+                                title: root.form.id == 0 ? @tr("Nouveau contact") : root.form.name;
+                                subtitle: root.form.id == 0 ? "" : root.form.uses == 0 ? @tr("Cité dans aucune fiche pour l'instant.") : @tr("Cité dans {} fiche(s) : entretiens, contrôles techniques, contrats.", root.form.uses);
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    FormField {
+                                        horizontal-stretch: 2;
+                                        label: @tr("Nom");
+                                        required: true;
+                                        TextField {
+                                            text <=> root.form.name;
+                                            placeholder: @tr("Ex. : Garage du Centre");
+                                        }
+                                    }
+                                    FormField {
+                                        horizontal-stretch: 1;
+                                        label: @tr("Catégorie");
+                                        Select {
+                                            model: Labels.provider-kinds;
+                                            current-index <=> root.form.kind;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    FormField {
+                                        horizontal-stretch: 1;
+                                        label: @tr("Téléphone");
+                                        TextField {
+                                            text <=> root.form.phone;
+                                            placeholder: "02 00 00 00 00";
+                                            input-type: InputType.text;
+                                        }
+                                    }
+                                    FormField {
+                                        horizontal-stretch: 1;
+                                        label: @tr("E-mail");
+                                        error: root.email-ok ? "" : @tr("Adresse e-mail incomplète.");
+                                        TextField {
+                                            text <=> root.form.email;
+                                            placeholder: @tr("contact@exemple.fr");
+                                            error: !root.email-ok;
+                                        }
+                                    }
+                                }
+                                FormField {
+                                    label: @tr("Adresse");
+                                    TextArea {
+                                        min-height: 64px;
+                                        text <=> root.form.address;
+                                        placeholder: @tr("Rue, code postal, ville");
+                                    }
+                                }
+                                FormField {
+                                    label: @tr("Notes");
+                                    TextArea {
+                                        text <=> root.form.notes;
+                                        placeholder: @tr("Horaires, interlocuteur, numéro de client…");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                ActionBar {
+                    note: @tr("Échap pour annuler.");
+                    if root.form.id > 0: Button {
+                        text: @tr("Supprimer");
+                        icon: Icons.trash;
+                        kind: ButtonKind.danger-ghost;
+                        clicked => {
+                            root.request-delete();
+                        }
+                    }
+                    Button {
+                        text: @tr("Annuler");
+                        kind: ButtonKind.ghost;
+                        clicked => {
+                            root.cancel();
+                        }
+                    }
+                    Button {
+                        text: @tr("Enregistrer");
+                        icon: Icons.check;
+                        kind: ButtonKind.primary;
+                        enabled: root.form.name != "" && root.email-ok;
+                        clicked => {
+                            root.save();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

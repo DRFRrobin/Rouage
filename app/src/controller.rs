@@ -18,11 +18,13 @@ use rouage_core::{
 use rouage_storage::{NewAttachment, StorageError, Store};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
+mod providers;
+
 use crate::files;
 use crate::settings::{self, Settings};
 use crate::{
-    AppWindow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ReadingRow, RecentFile,
-    VehicleForm, VehicleRow, VehicleSummary,
+    AppWindow, ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow,
+    RecentFile, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -54,6 +56,8 @@ enum Msg {
     FileMissing = 24,
     FileOpenFailed = 25,
     AlreadyOpen = 26,
+    ProviderSaved = 27,
+    ProviderDeleted = 28,
 }
 
 /// Un message à afficher (succès ou erreur) et ses deux arguments.
@@ -102,6 +106,10 @@ struct State {
     maintenance: Rc<VecModel<MaintenanceRow>>,
     items: Rc<VecModel<ItemRow>>,
     readings: Rc<VecModel<ReadingRow>>,
+    providers: Rc<VecModel<ProviderRow>>,
+    provider_search: String,
+    /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
+    provider_kind: Option<rouage_core::ProviderKind>,
 }
 
 #[derive(Clone)]
@@ -155,12 +163,17 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         maintenance: Rc::new(VecModel::default()),
         items: Rc::new(VecModel::default()),
         readings: Rc::new(VecModel::default()),
+        providers: Rc::new(VecModel::default()),
+        provider_search: String::new(),
+        provider_kind: None,
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
     ui.set_maintenance(ModelRc::from(state.maintenance.clone()));
     ui.set_maintenance_items(ModelRc::from(state.items.clone()));
     ui.set_readings(ModelRc::from(state.readings.clone()));
+    ui.set_providers(ModelRc::from(state.providers.clone()));
+    providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
     refresh_vehicles(&state);
@@ -179,6 +192,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     install_photos(ui, &ctx);
     install_maintenance(ui, &ctx);
     install_odometer(ui, &ctx);
+    providers::install(ui, &ctx);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -319,6 +333,8 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
     st.vehicle_filter.clear();
     ui.set_vehicle_filter(SharedString::default());
     ui.set_maintenance_editing(false);
+    ui.set_section(0);
+    providers::reset(st, ui);
     show_file(st, ui);
     refresh_vehicles(st);
     select_first(st, ui)
@@ -382,6 +398,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_select_vehicle(move |id| {
         c.run(|st, ui| {
+            ui.set_section(0);
             select(st, ui, i64::from(id))?;
             Ok(None)
         })
@@ -390,6 +407,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_new_vehicle(move || {
         c.run(|st, ui| {
+            ui.set_section(0);
             st.selected = 0;
             ui.set_selected_id(0);
             ui.set_vehicle_form(form_from_vehicle(&Vehicle::new(VehicleKind::Car, "")));
@@ -882,6 +900,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
             ui.set_maintenance_editing(false);
             refresh_maintenance(st, ui)?;
             refresh_readings(st, ui)?;
+            providers::refresh_names(st, ui);
             done(Msg::MaintenanceSaved)
         })
     });

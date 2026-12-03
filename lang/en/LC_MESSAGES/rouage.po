@@ -711,3 +711,90 @@ msgstr "open"
 
 msgid "Chargement…"
 msgstr "Loading…"
+
+msgid "Choisir dans la liste"
+msgstr "Choose from the list"
+
+msgid "Centre de contrôle technique"
+msgstr "Inspection centre"
+
+msgid "Assureur"
+msgstr "Insurer"
+
+msgid "Contact enregistré."
+msgstr "Contact saved."
+
+msgid "Contact supprimé."
+msgstr "Contact deleted."
+
+msgid "Carnet d'adresses"
+msgstr "Address book"
+
+msgid "Le contact sera retiré du carnet d'adresses."
+msgstr "The contact will be removed from the address book."
+
+msgid "Le contact sera retiré du carnet d'adresses. Les {} fiche(s) qui le citent seront conservées, sans garage ni centre indiqué."
+msgstr "The contact will be removed from the address book. The {} record(s) that mention it will be kept, without a garage or centre."
+
+msgid "Garages, centres de contrôle technique et assureurs, communs à tous les véhicules du fichier."
+msgstr "Garages, inspection centres and insurers, shared by all vehicles in the file."
+
+msgid "Nouveau contact"
+msgstr "New contact"
+
+msgid "Rechercher (nom, ville, téléphone)…"
+msgstr "Search (name, town, phone)…"
+
+msgid "Toutes les catégories"
+msgstr "All categories"
+
+msgid "Carnet vide"
+msgstr "Empty address book"
+
+msgid "Les garages saisis dans les entretiens s'ajoutent ici automatiquement."
+msgstr "Garages entered in servicing records are added here automatically."
+
+msgid "Aucun contact ne correspond à cette recherche."
+msgstr "No contact matches this search."
+
+msgid "Choisissez un contact"
+msgstr "Choose a contact"
+
+msgid "Sélectionnez un contact dans la liste pour voir ou modifier sa fiche, ou créez-en un nouveau."
+msgstr "Select a contact in the list to view or edit it, or create a new one."
+
+msgid "Cité dans aucune fiche pour l'instant."
+msgstr "Not mentioned in any record yet."
+
+msgid "Cité dans {} fiche(s) : entretiens, contrôles techniques, contrats."
+msgstr "Mentioned in {} record(s): servicing, inspections, policies."
+
+msgid "Catégorie"
+msgstr "Category"
+
+msgid "Téléphone"
+msgstr "Phone"
+
+msgid "E-mail"
+msgstr "Email"
+
+msgid "Adresse e-mail incomplète."
+msgstr "Incomplete email address."
+
+msgid "contact@exemple.fr"
+msgstr "contact@example.com"
+
+msgid "Adresse"
+msgstr "Address"
+
+msgid "Rue, code postal, ville"
+msgstr "Street, postcode, town"
+
+msgid "Horaires, interlocuteur, numéro de client…"
+msgstr "Opening hours, contact person, customer number…"
+
+msgid "Échap pour annuler."
+msgstr "Press Esc to cancel."
+
+msgid "Choisir dans le carnet d'adresses"
+msgstr "Choose from the address book"

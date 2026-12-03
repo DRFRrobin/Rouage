@@ -7,7 +7,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.5] - 2026-12-03
+
+Nouvelle interface et carnet d'adresses.
+
 ### Ajouté
+
+- Carnet d'adresses (barre latérale, menu Affichage ou Ctrl+G) : garages, centres de contrôle technique, assureurs et autres contacts, avec téléphone, e-mail, adresse et notes ; recherche sans tenir compte des accents, filtre par catégorie, nombre de fiches qui citent chaque contact. Supprimer un contact conserve les entretiens qui le citaient.
+- Saisie d'un entretien : le garage se choisit dans le carnet d'adresses (flèche du champ) ou se tape librement ; un nouveau nom est ajouté au carnet.
 
 - Nouvelle interface aux couleurs de la charte « Atelier » (graphite, rouille, polices Archivo et Inter embarquées) : barre latérale des véhicules avec recherche, page véhicule avec chiffres clés (kilométrage, dernier entretien, dépenses, photos) et onglets, tableaux d'entretiens et de relevés, galerie de photos en grille, formulaires en sections, états vides explicites et confirmations dans des fenêtres dédiées.
 - Barre de menus : **Fichier** (nouveau, ouvrir, fichiers récents, enregistrer, enregistrer sous, afficher dans le dossier, quitter), **Véhicule**, **Affichage** et **Aide** (raccourcis clavier, à propos).

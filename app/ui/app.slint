@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { ItemRow, Labels, MaintenanceForm, MaintenanceRow, PhotoRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { ItemRow, Labels, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -14,10 +14,11 @@ import { VehicleFormPage } from "pages/vehicle-form.slint";
 import { MaintenanceEditor, MaintenanceTable } from "pages/maintenance.slint";
 import { OdometerPage } from "pages/odometer.slint";
 import { PhotosPage } from "pages/photos.slint";
+import { AddressBookPage } from "pages/address-book.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
-export { ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
+export { ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
 
 // Onglets de la page d'un véhicule.
 enum Page { maintenance, odometer, photos, details }
@@ -119,6 +120,22 @@ export component AppWindow inherits Window {
     callback attach-invoice();
     callback detach-invoice();
 
+    // --- Carnet d'adresses
+    in property <[ProviderRow]> providers;
+    in-out property <ProviderForm> provider-form: { id: -1 };
+    in-out property <string> provider-search;
+    in-out property <int> provider-kind-filter;
+    // Noms des garages du carnet, proposés dans la saisie des entretiens.
+    in property <[string]> garage-names;
+    pure callback email-ok(string) -> bool;
+    callback show-address-book();
+    callback filter-providers(string, int);
+    callback new-provider();
+    callback edit-provider(int);
+    callback save-provider();
+    callback cancel-provider();
+    callback delete-provider();
+
     // --- Kilométrage
     in property <[ReadingRow]> readings;
     in property <string> current-km;
@@ -172,6 +189,8 @@ export component AppWindow inherits Window {
         if status-code == 24 { return @tr("Le fichier « {} » est introuvable ; il a été retiré des fichiers récents.", status-a); }
         if status-code == 25 { return @tr("Impossible d'ouvrir « {} » : {}", status-a, status-b); }
         if status-code == 26 { return @tr("Ce fichier est déjà ouvert."); }
+        if status-code == 27 { return @tr("Contact enregistré."); }
+        if status-code == 28 { return @tr("Contact supprimé."); }
         return status-text;
     }
     function status-is-error() -> bool {
@@ -179,9 +198,12 @@ export component AppWindow inherits Window {
     }
 
     // --- État de l'interface
+    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses.
+    in-out property <int> section: 0;
     property <int> page: 0;
     property <int> odometer-focus;
-    // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien.
+    // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien,
+    // 3 suppression d'un contact.
     property <int> confirm: 0;
     property <bool> show-shortcuts;
     property <bool> show-about;
@@ -189,24 +211,31 @@ export component AppWindow inherits Window {
 
     function go-to(p: int) {
         if root.has-vehicle && !root.maintenance-editing {
+            root.section = 0;
             root.page = p;
         }
     }
     function start-maintenance() {
         if root.has-vehicle {
+            root.section = 0;
             root.page = 0;
             root.new-maintenance();
         }
     }
     function note-km() {
         if root.has-vehicle && !root.maintenance-editing {
+            root.section = 0;
             root.page = 1;
             root.odometer-focus += 1;
         }
     }
     // Ctrl+S : enregistre le formulaire affiché ; sinon rappelle que tout est déjà enregistré.
     function save-current() {
-        if root.maintenance-editing {
+        if root.section == 1 {
+            if root.provider-form.id >= 0 && root.provider-form.name != "" && root.email-ok(root.provider-form.email) {
+                root.save-provider();
+            }
+        } else if root.maintenance-editing {
             if root.maintenance-form.date != "" {
                 root.save-maintenance();
             }
@@ -370,6 +399,13 @@ export component AppWindow inherits Window {
         Menu {
             title: @tr("Affichage");
             MenuItem {
+                title: @tr("Carnet d'adresses");
+                shortcut: @keys(Control + G);
+                activated => {
+                    root.show-address-book();
+                }
+            }
+            MenuItem {
                 title: @tr("Rechercher un véhicule");
                 shortcut: @keys(Control + F);
                 activated => {
@@ -482,8 +518,12 @@ export component AppWindow inherits Window {
                 file-name: root.file-name;
                 show-archived <=> root.show-archived;
                 filter <=> root.vehicle-filter;
+                section: root.section;
                 select-vehicle(id) => {
                     root.select-vehicle(id);
+                }
+                show-address-book => {
+                    root.show-address-book();
                 }
                 new-vehicle => {
                     root.new-vehicle();
@@ -500,7 +540,7 @@ export component AppWindow inherits Window {
                 horizontal-stretch: 1;
                 background: Theme.surface-alt;
 
-                if root.selected-id == -1: WelcomePage {
+                if root.section == 0 && root.selected-id == -1: WelcomePage {
                     has-vehicles: root.vehicles.length > 0;
                     recent-files: root.recent-files;
                     file-path: root.file-path;
@@ -519,7 +559,7 @@ export component AppWindow inherits Window {
                 }
 
                 // Nouveau véhicule
-                if root.selected-id == 0: VerticalLayout {
+                if root.section == 0 && root.selected-id == 0: VerticalLayout {
                     Rectangle {
                         background: Theme.surface;
                         height: 84px;
@@ -562,11 +602,38 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                if root.section == 1: AddressBookPage {
+                    rows: root.providers;
+                    form <=> root.provider-form;
+                    search-text <=> root.provider-search;
+                    kind-filter <=> root.provider-kind-filter;
+                    email-ok: root.email-ok(root.provider-form.email);
+                    filter(t, k) => {
+                        root.filter-providers(t, k);
+                    }
+                    new-provider => {
+                        root.new-provider();
+                    }
+                    edit(id) => {
+                        root.edit-provider(id);
+                    }
+                    save => {
+                        root.save-provider();
+                    }
+                    cancel => {
+                        root.cancel-provider();
+                    }
+                    request-delete => {
+                        root.confirm = 3;
+                    }
+                }
+
                 // Saisie d'un entretien : page entière, sans les onglets.
-                if root.has-vehicle && root.maintenance-editing: MaintenanceEditor {
+                if root.section == 0 && root.has-vehicle && root.maintenance-editing: MaintenanceEditor {
                     form <=> root.maintenance-form;
                     items: root.maintenance-items;
                     unit: root.distance-unit;
+                    garage-names: root.garage-names;
                     save => {
                         root.save-maintenance();
                     }
@@ -597,7 +664,7 @@ export component AppWindow inherits Window {
                 }
 
                 // Page d'un véhicule
-                if root.has-vehicle && !root.maintenance-editing: VerticalLayout {
+                if root.section == 0 && root.has-vehicle && !root.maintenance-editing: VerticalLayout {
                     Rectangle {
                         background: Theme.surface;
                         VerticalLayout {
@@ -889,6 +956,18 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-maintenance();
+        }
+    }
+    if root.confirm == 3: ConfirmDialog {
+        title: @tr("Supprimer « {} » ?", root.provider-form.name);
+        message: root.provider-form.uses == 0 ? @tr("Le contact sera retiré du carnet d'adresses.") : @tr("Le contact sera retiré du carnet d'adresses. Les {} fiche(s) qui le citent seront conservées, sans garage ni centre indiqué.", root.provider-form.uses);
+        confirm-text: @tr("Supprimer");
+        close => {
+            root.confirm = 0;
+        }
+        confirmed => {
+            root.confirm = 0;
+            root.delete-provider();
         }
     }
     if root.show-shortcuts: ShortcutsDialog {
