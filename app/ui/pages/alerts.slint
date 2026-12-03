@@ -15,6 +15,9 @@ export component StatusBadge inherits Badge {
 export global AlertText {
     // Libellé d'une alerte : contrôle technique, libellé libre ou catégorie.
     public pure function title(a: AlertRow) -> string {
+        if a.category == -4 {
+            return a.label == "" ? @tr("Pneus") : @tr("Pneus · {}", a.label);
+        }
         if a.category == -3 {
             return a.label == "" ? @tr("Amende à payer") : @tr("Amende · {}", a.label);
         }
@@ -26,6 +29,9 @@ export global AlertText {
 
     // Explication de l'échéance d'une alerte.
     public pure function detail(a: AlertRow) -> string {
+        if a.note != "" {
+            return a.note;
+        }
         if a.status == 3 {
             return a.category == -2 ? @tr("Aucune date d'échéance saisie.") : a.category < 0 ? @tr("Saisissez le dernier contrôle ou la date de 1re mise en circulation.") : @tr("Aucun entretien de cette catégorie, ni date d'achat : saisissez le dernier entretien.");
         }
@@ -46,6 +52,9 @@ export global AlertText {
 
     // Périodicité d'une règle.
     public pure function interval(a: AlertRow) -> string {
+        if a.category == -4 {
+            return @tr("Usure et âge");
+        }
         if a.category == -3 {
             return @tr("Avant majoration");
         }
@@ -73,6 +82,7 @@ export component AlertsPage inherits VerticalLayout {
     callback show-inspections();
     callback show-insurance();
     callback show-fines();
+    callback show-tires();
 
     padding: 24px;
     spacing: 14px;
@@ -127,6 +137,8 @@ export component AlertsPage inherits VerticalLayout {
                             root.show-inspections();
                         } else if a.rule-id == -1 {
                             root.show-insurance();
+                        } else if a.rule-id <= -200000 {
+                            root.show-tires();
                         } else if a.rule-id <= -100000 {
                             root.show-fines();
                         } else {
@@ -145,7 +157,7 @@ export component AlertsPage inherits VerticalLayout {
                         border-radius: 18px;
                         background: a.status == 2 ? Theme.danger-soft : a.status == 1 ? Theme.warning-soft : a.status == 0 ? Theme.success-soft : Theme.chrome;
                         Icon {
-                            source: a.category == -3 ? Icons.euro : a.category == -2 ? Icons.id-card : a.category < 0 ? Icons.check-circle : Icons.wrench;
+                            source: a.category == -4 ? Icons.tire : a.category == -3 ? Icons.euro : a.category == -2 ? Icons.id-card : a.category < 0 ? Icons.check-circle : Icons.wrench;
                             size: 18px;
                             color: a.status == 2 ? Theme.danger : a.status == 1 ? Theme.warning : a.status == 0 ? Theme.success : Theme.ink-faint;
                         }

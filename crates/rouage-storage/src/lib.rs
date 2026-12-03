@@ -15,6 +15,7 @@ mod photos;
 mod providers;
 mod registration;
 mod reminders;
+mod tires;
 mod vehicles;
 
 use std::path::Path;
@@ -32,6 +33,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_initial.sql"),
     include_str!("../migrations/002_odometer_maintenance_link.sql"),
     include_str!("../migrations/003_inspection_fuel_links.sql"),
+    include_str!("../migrations/004_tire_set.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

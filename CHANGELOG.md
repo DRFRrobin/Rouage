@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.17] - 2026-12-03
+
+Pneus.
+
+### Ajouté
+
+- Vue **Pneus** dans l'onglet Entretiens (à côté de l'historique) : chaque jeu avec dimension, saison (été, hiver, 4 saisons), marque, modèle, code DOT, date et compteur de montage et de démontage, prix, profondeur mesurée et notes. Les jeux montés passent en premier, avec la distance parcourue et l'âge lu dans le code DOT.
+- Un nouveau jeu monté démonte automatiquement celui qui l'était, au même jour et au même compteur (changement été / hiver).
+- Alerte **Pneus** dans À venir et la notification pour le jeu monté : sous 3 mm de profondeur (bientôt), à 1,6 mm, le minimum légal (dépassé), à partir de 6 ans (contrôle conseillé) et de 10 ans (remplacement) ; un clic ouvre la vue Pneus.
+
 ## [0.1.16] - 2026-12-03
 
 Amendes et autres frais.

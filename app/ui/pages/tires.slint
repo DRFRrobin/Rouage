@@ -1,0 +1,315 @@
+// Pneus : jeux montés ou stockés, usure et âge surveillés.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, TireForm, TireRow } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icons, Modal, Segmented, Select, TextField } from "../widgets.slint";
+import { DialogActions } from "costs.slint";
+
+export component TiresPage inherits VerticalLayout {
+    in property <[TireRow]> rows;
+    in-out property <int> view; // 0 historique d'entretien, 1 pneus
+    callback new-tires();
+    callback edit(int);
+
+    padding: 24px;
+    padding-top: 20px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 10px;
+        Segmented {
+            items: [@tr("Historique"), @tr("Pneus")];
+            current <=> root.view;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: @tr("Nouveau jeu de pneus");
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            clicked => {
+                root.new-tires();
+            }
+        }
+    }
+
+    if root.rows.length == 0: Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        EmptyState {
+            icon: Icons.tire;
+            title: @tr("Aucun jeu de pneus");
+            text: @tr("Notez la dimension, la marque, le code DOT et la profondeur mesurée : Rouage prévient sous 3 mm, à 1,6 mm (minimum légal) et quand les pneus vieillissent.");
+            Button {
+                text: @tr("Ajouter les pneus montés");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-tires();
+                }
+            }
+        }
+    }
+
+    if root.rows.length > 0: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 12px;
+            padding-right: 12px;
+            alignment: start;
+            for t in root.rows: Rectangle {
+                background: area.has-hover ? Theme.hover : Theme.surface;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: t.mounted ? (t.state == 2 ? Theme.danger : t.state == 1 ? Theme.warning : Theme.accent) : Theme.line;
+                area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.edit(t.id);
+                    }
+                }
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: t.title == "" ? @tr("Marque non précisée") : t.title;
+                                color: Theme.ink;
+                                font-size: Theme.text-lg;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: Labels.tire-seasons[t.season];
+                                kind: BadgeKind.steel;
+                            }
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                text: t.mounted ? @tr("Montés") : @tr("Stockés");
+                                kind: t.mounted ? BadgeKind.success : BadgeKind.neutral;
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        Text {
+                            text: t.dimension == "" ? t.period : t.dimension + " · " + t.period;
+                            color: Theme.ink-muted;
+                        }
+                        if t.distance != "" || t.price != "": Text {
+                            text: t.price == "" ? @tr("{} parcourus", t.distance) : t.distance == "" ? @tr("Achat {}", t.price) : @tr("{} parcourus · achat {}", t.distance, t.price);
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 6px;
+                            Text {
+                                text: @tr("Usure");
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-sm;
+                                vertical-alignment: center;
+                            }
+                            Badge {
+                                text: t.tread == "" ? @tr("Non mesurée") : t.tread;
+                                kind: t.tread == "" ? BadgeKind.neutral : t.tread-state == 2 ? BadgeKind.danger : t.tread-state == 1 ? BadgeKind.warning : BadgeKind.success;
+                            }
+                        }
+                        if t.tread-date != "": Text {
+                            text: @tr("Mesurée le {}", t.tread-date);
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            horizontal-alignment: right;
+                        }
+                        if t.age != "": HorizontalLayout {
+                            alignment: end;
+                            spacing: 6px;
+                            Text {
+                                text: @tr("Âge");
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-sm;
+                                vertical-alignment: center;
+                            }
+                            Badge {
+                                text: t.age;
+                                kind: t.age-state == 2 ? BadgeKind.danger : t.age-state == 1 ? BadgeKind.warning : BadgeKind.neutral;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component TireDialog inherits Modal {
+    in-out property <TireForm> form;
+    in property <[string]> dimensions;
+    in property <[string]> brands;
+    callback save();
+    callback request-delete();
+
+    title: root.form.id == 0 ? @tr("Nouveau jeu de pneus") : @tr("Modifier le jeu de pneus");
+    card-width: 620px;
+
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 2;
+            label: @tr("Dimension");
+            ComboField {
+                text <=> root.form.dimension;
+                suggestions: root.dimensions;
+                placeholder: "205/55 R16 91V";
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Saison");
+            Select {
+                model: Labels.tire-seasons;
+                current-index <=> root.form.season;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Marque");
+            ComboField {
+                text <=> root.form.brand;
+                suggestions: root.brands;
+                placeholder: @tr("Michelin, Continental…");
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Modèle");
+            TextField {
+                text <=> root.form.model;
+            }
+        }
+        FormField {
+            width: 120px;
+            label: @tr("Code DOT");
+            hint: @tr("Semaine et année");
+            TextField {
+                text <=> root.form.dot;
+                placeholder: "2321";
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Monté le");
+            required: true;
+            TextField {
+                text <=> root.form.mounted-date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Compteur au montage");
+            TextField {
+                text <=> root.form.mounted-km;
+                placeholder: "0";
+                alignment: right;
+                icon: Icons.gauge;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Prix du jeu");
+            TextField {
+                text <=> root.form.price;
+                placeholder: "0,00";
+                alignment: right;
+                icon: Icons.euro;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Démonté le");
+            hint: @tr("Vide tant qu'ils sont montés.");
+            TextField {
+                text <=> root.form.removed-date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Compteur au démontage");
+            TextField {
+                text <=> root.form.removed-km;
+                placeholder: "0";
+                alignment: right;
+                icon: Icons.gauge;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Profondeur mesurée (mm)");
+            hint: @tr("La plus faible des quatre ; minimum légal 1,6 mm.");
+            TextField {
+                text <=> root.form.tread;
+                placeholder: "0,0";
+                alignment: right;
+            }
+        }
+        FormField {
+            horizontal-stretch: 1;
+            label: @tr("Mesurée le");
+            TextField {
+                text <=> root.form.tread-date;
+                placeholder: @tr("JJ/MM/AAAA");
+                icon: Icons.calendar;
+            }
+        }
+    }
+    FormField {
+        label: @tr("Notes");
+        TextField {
+            text <=> root.form.notes;
+            placeholder: @tr("Pression, permutation, lieu de stockage…");
+        }
+    }
+    DialogActions {
+        can-delete: root.form.id > 0;
+        can-save: root.form.mounted-date != "";
+        delete => {
+            root.request-delete();
+        }
+        cancel => {
+            root.close();
+        }
+        save => {
+            root.save();
+        }
+    }
+}

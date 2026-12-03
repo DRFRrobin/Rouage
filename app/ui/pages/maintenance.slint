@@ -3,13 +3,14 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, TextArea, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
 
 export component MaintenanceTable inherits VerticalLayout {
     in property <[MaintenanceRow]> rows;
     in property <string> total-text;
     in-out property <string> search-text;
+    in-out property <int> view; // 0 historique, 1 pneus
     callback new-maintenance();
     callback edit(int);
     callback search(string);
@@ -22,10 +23,15 @@ export component MaintenanceTable inherits VerticalLayout {
     property <length> col-invoice: 64px;
 
     padding: 24px;
+    padding-top: 20px;
     spacing: 14px;
 
     HorizontalLayout {
         spacing: 10px;
+        Segmented {
+            items: [@tr("Historique"), @tr("Pneus")];
+            current <=> root.view;
+        }
         TextField {
             width: 320px;
             icon: Icons.search;
