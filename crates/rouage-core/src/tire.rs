@@ -182,12 +182,12 @@ pub fn parse_tread(s: &str) -> Result<Option<f64>, crate::input::InvalidInput> {
 
 /// Profondeur à la française : « 4,5 mm ».
 pub fn format_tread(mm: f64) -> String {
-    format!("{mm:.1} mm").replace('.', ",")
+    crate::input::decimal(format!("{mm:.1} mm"))
 }
 
 /// Profondeur pour un champ de saisie : « 4,5 ».
 pub fn tread_for_input(mm: f64) -> String {
-    format!("{mm:.1}").replace('.', ",")
+    crate::input::decimal(format!("{mm:.1}"))
 }
 
 #[cfg(test)]

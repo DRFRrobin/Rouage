@@ -128,9 +128,11 @@ pub fn to_slint_image(bytes: &[u8]) -> Option<Image> {
 pub fn human_size(bytes: i64) -> String {
     let b = bytes.max(0) as f64;
     if b >= 1024.0 * 1024.0 {
-        format!("{:.1} Mo", b / 1024.0 / 1024.0).replace('.', ",")
+        let n = rouage_core::input::decimal(format!("{:.1}", b / 1024.0 / 1024.0));
+        crate::i18n::trf("{} Mo", &[&n])
     } else {
-        format!("{} Ko", (b / 1024.0).ceil() as i64)
+        let n = ((b / 1024.0).ceil() as i64).to_string();
+        crate::i18n::trf("{} Ko", &[&n])
     }
 }
 

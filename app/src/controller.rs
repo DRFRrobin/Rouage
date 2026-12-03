@@ -312,6 +312,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         dashboard::purge_snoozes(&st);
         alerts::refresh(&st, ui).ok();
         ui.set_notifications_enabled(st.settings.notifications);
+        ui.set_language(lang_code().into());
         if st.settings.notifications {
             dashboard::notify_due(&st);
         }
@@ -430,6 +431,28 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
     });
 
     let c = ctx.clone();
+    ui.on_language_changed(move |lang| {
+        c.run(|st, ui| {
+            if lang == lang_code() {
+                return Ok(None);
+            }
+            st.settings.language = lang.to_string();
+            st.settings.save();
+            crate::i18n::set_language(&lang);
+            ui.set_language(lang);
+            // Les textes produits en Rust (listes, montants, échéances) suivent la langue.
+            refresh_vehicles(st);
+            providers::refresh(st, ui);
+            let editor = ui.get_editor();
+            select(st, ui, st.selected)?;
+            ui.set_editor(editor);
+            dashboard::refresh(st, ui);
+            stats::refresh(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
     ui.on_theme_changed(move |mode| {
         c.run(|st, _| {
             st.settings.theme = mode;
@@ -437,6 +460,15 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
             Ok(None)
         })
     });
+}
+
+/// Langue en cours : `"en"` ou `"fr"`.
+fn lang_code() -> &'static str {
+    if crate::i18n::is_english() {
+        "en"
+    } else {
+        "fr"
+    }
 }
 
 /// Ouvre un fichier existant à la place du fichier courant.

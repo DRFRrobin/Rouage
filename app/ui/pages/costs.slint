@@ -361,7 +361,7 @@ export component FineDialog inherits Modal {
             label: @tr("Montant");
             TextField {
                 text <=> root.form.amount;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }
@@ -458,7 +458,7 @@ export component ExpenseDialog inherits Modal {
             required: true;
             TextField {
                 text <=> root.form.amount;
-                placeholder: "0,00";
+                placeholder: @tr("0,00");
                 alignment: right;
                 icon: Icons.euro;
             }

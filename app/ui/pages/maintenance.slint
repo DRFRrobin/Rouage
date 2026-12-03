@@ -378,7 +378,7 @@ export component MaintenanceEditor inherits VerticalLayout {
                                 hint: @tr("Vide : somme des lignes.");
                                 TextField {
                                     text <=> root.form.total;
-                                    placeholder: "0,00";
+                                    placeholder: @tr("0,00");
                                     alignment: right;
                                     icon: Icons.euro;
                                 }
@@ -424,7 +424,7 @@ export component MaintenanceEditor inherits VerticalLayout {
                                 TextField {
                                     width: 120px;
                                     text <=> item.price;
-                                    placeholder: "0,00";
+                                    placeholder: @tr("0,00");
                                     alignment: right;
                                 }
                                 IconButton {

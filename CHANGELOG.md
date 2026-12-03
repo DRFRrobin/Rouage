@@ -7,6 +7,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.20] - 2026-12-03
+
+Interface en anglais.
+
+### Ajouté
+
+- **Affichage → Langue** : Français ou English. Le changement est immédiat, sans redémarrer, et retenu pour les lancements suivants. Les menus, les listes, les échéances, les notifications et les exports suivent la langue choisie.
+- En anglais, les nombres et les montants s'écrivent à l'anglaise (« €1,234.50 », « 98,010 km », « 5.4 l/100 km ») et la saisie accepte le point décimal et la virgule des milliers. Les dates restent au format jour/mois/année.
+
 ## [0.1.19] - 2026-12-03
 
 Exports CSV et PDF.

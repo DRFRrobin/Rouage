@@ -2109,3 +2109,27 @@ msgstr "Bought on"
 
 msgid "Carnet du véhicule, édité le {} avec Rouage"
 msgstr "Vehicle logbook, printed on {} with Rouage"
+
+msgid "Langue"
+msgstr "Language"
+
+msgid "42,5"
+msgstr "42.5"
+
+msgid "0,00"
+msgstr "0.00"
+
+msgid "0,0"
+msgstr "0.0"
+
+msgid "15 000"
+msgstr "15,000"
+
+msgid "1 000"
+msgstr "1,000"
+
+msgid "{} Mo"
+msgstr "{} MB"
+
+msgid "{} Ko"
+msgstr "{} KB"

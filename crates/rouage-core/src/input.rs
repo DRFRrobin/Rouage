@@ -1,10 +1,29 @@
 //! Lecture et affichage des valeurs saisies dans les formulaires : montants, dates, kilométrages.
-//! Les formats suivent l'usage français (« 1 234,56 », « 03/12/2026 ») ; les formats
-//! techniques (« 1234.56 », « 2026-12-03 ») sont acceptés aussi.
+//! Les formats suivent l'usage français (« 1 234,56 € », « 03/12/2026 ») ou, interface en
+//! anglais, l'usage britannique (« €1,234.56 », « 03/12/2026 ») ; les formats techniques
+//! (« 1234.56 », « 2026-12-03 ») sont acceptés aussi.
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use jiff::civil::Date;
 
 use crate::{Cents, Km};
+
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+/// Choisit les formats anglais (`true`) ou français (`false`, par défaut).
+pub fn set_english(english: bool) {
+    ENGLISH.store(english, Ordering::Relaxed);
+}
+
+fn english() -> bool {
+    ENGLISH.load(Ordering::Relaxed)
+}
+
+/// Nombre décimal affiché avec le séparateur de la langue (« 4,5 » ou « 4.5 »).
+pub fn decimal(s: String) -> String {
+    if english() { s } else { s.replace('.', ",") }
+}
 
 /// La saisie ne correspond pas au format attendu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,6 +32,10 @@ pub struct InvalidInput;
 /// Lit un montant en euros (« 89,90 », « 1 234.5 », « 12 € ») et renvoie des centimes.
 /// Chaîne vide : `Ok(None)`.
 pub fn parse_amount(raw: &str) -> Result<Option<Cents>, InvalidInput> {
+    parse_amount_in(raw, english())
+}
+
+fn parse_amount_in(raw: &str, en: bool) -> Result<Option<Cents>, InvalidInput> {
     let s: String = raw
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '€' && *c != '\u{a0}')
@@ -20,7 +43,11 @@ pub fn parse_amount(raw: &str) -> Result<Option<Cents>, InvalidInput> {
     if s.is_empty() {
         return Ok(None);
     }
-    let s = s.replace(',', ".");
+    let s = if en && is_thousands_comma(&s) {
+        s.replace(',', "")
+    } else {
+        s.replace(',', ".")
+    };
     let (neg, s) = match s.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, s.as_str()),
@@ -50,25 +77,42 @@ pub fn parse_amount(raw: &str) -> Result<Option<Cents>, InvalidInput> {
     Ok(Some(if neg { -total } else { total }))
 }
 
-/// « 1 234,56 € » (espace insécable comme séparateur de milliers).
-pub fn format_amount(cents: Cents) -> String {
-    let sign = if cents < 0 { "-" } else { "" };
-    let abs = cents.unsigned_abs();
-    format!("{sign}{},{:02} €", group_thousands(abs / 100), abs % 100)
+/// En anglais, « 1,234 » ou « 1,234.5 » : virgules de milliers (suivies de 3 chiffres).
+fn is_thousands_comma(s: &str) -> bool {
+    s.contains('.')
+        || s.split(',')
+            .skip(1)
+            .all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Montant tel qu'il doit réapparaître dans un champ de saisie (« 1234,56 »).
+/// « 1 234,56 € » (espace insécable comme séparateur de milliers) ; en anglais « €1,234.56 ».
+pub fn format_amount(cents: Cents) -> String {
+    amount_in(cents, english())
+}
+
+fn amount_in(cents: Cents, en: bool) -> String {
+    let sign = if cents < 0 { "-" } else { "" };
+    let abs = cents.unsigned_abs();
+    if en {
+        format!("{sign}€{}.{:02}", thousands_in(abs / 100, en), abs % 100)
+    } else {
+        format!("{sign}{},{:02} €", thousands_in(abs / 100, en), abs % 100)
+    }
+}
+
+/// Montant tel qu'il doit réapparaître dans un champ de saisie (« 1234,56 » ou « 1234.56 »).
 pub fn amount_for_input(cents: Cents) -> String {
     let sign = if cents < 0 { "-" } else { "" };
     let abs = cents.unsigned_abs();
-    format!("{sign}{},{:02}", abs / 100, abs % 100)
+    let sep = if english() { '.' } else { ',' };
+    format!("{sign}{}{sep}{:02}", abs / 100, abs % 100)
 }
 
 /// Lit un kilométrage (« 123 456 », « 123456 »). Chaîne vide : `Ok(None)`.
 pub fn parse_km(raw: &str) -> Result<Option<Km>, InvalidInput> {
     let s: String = raw
         .chars()
-        .filter(|c| !c.is_whitespace() && *c != '.' && *c != '\u{a0}')
+        .filter(|c| !c.is_whitespace() && *c != '.' && *c != ',' && *c != '\u{a0}')
         .collect();
     let s = s
         .strip_suffix("km")
@@ -83,9 +127,9 @@ pub fn parse_km(raw: &str) -> Result<Option<Km>, InvalidInput> {
     s.parse().map(Some).map_err(|_| InvalidInput)
 }
 
-/// « 123 456 » (espace insécable).
+/// « 123 456 » (espace insécable) ; en anglais « 123,456 ».
 pub fn format_km(km: Km) -> String {
-    group_thousands(u64::from(km))
+    thousands_in(u64::from(km), english())
 }
 
 /// Lit une date « JJ/MM/AAAA » (aussi « JJ-MM-AAAA », « JJ.MM.AAAA ») ou ISO « AAAA-MM-JJ ».
@@ -126,12 +170,12 @@ pub fn format_date(d: Date) -> String {
     d.strftime("%d/%m/%Y").to_string()
 }
 
-fn group_thousands(n: u64) -> String {
+fn thousands_in(n: u64, en: bool) -> String {
     let digits = n.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3 * 3);
     for (i, c) in digits.chars().enumerate() {
         if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push('\u{a0}');
+            out.push(if en { ',' } else { '\u{a0}' });
         }
         out.push(c);
     }
@@ -147,6 +191,18 @@ pub fn non_empty(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn english_formats() {
+        assert_eq!(amount_in(123_450, true), "€1,234.50");
+        assert_eq!(amount_in(-5, true), "-€0.05");
+        assert_eq!(parse_amount_in("1,234.50", true), Ok(Some(123_450)));
+        assert_eq!(parse_amount_in("1,234", true), Ok(Some(123_400)));
+        assert_eq!(parse_amount_in("12,5", true), Ok(Some(1_250)));
+        assert_eq!(parse_amount_in("12.5", false), Ok(Some(1_250)));
+        assert_eq!(thousands_in(1_234_567, true), "1,234,567");
+        assert_eq!(parse_km("123,456"), Ok(Some(123_456)));
+    }
     use jiff::civil::date;
 
     #[test]
