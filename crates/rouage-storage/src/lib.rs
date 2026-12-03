@@ -7,6 +7,7 @@
 mod attachments;
 mod fuel;
 mod inspections;
+mod insurance;
 mod maintenance;
 mod odometer;
 mod photos;

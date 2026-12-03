@@ -6,8 +6,8 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, StatCard, TabBar, TabItem } from "widgets.slint";
+import { AlertRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
 import { VehicleFormPage } from "pages/vehicle-form.slint";
@@ -20,6 +20,7 @@ import { AlertsPage, RuleDialog } from "pages/alerts.slint";
 import { DashboardPage } from "pages/dashboard.slint";
 import { RegistrationPage } from "pages/registration.slint";
 import { FuelDialog, FuelPage } from "pages/fuel.slint";
+import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
 import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
@@ -158,6 +159,18 @@ export component AppWindow inherits Window {
     callback edit-fuel(int);
     callback save-fuel();
     callback delete-fuel();
+
+    // --- Assurance
+    in property <[InsuranceRow]> insurance-rows;
+    in-out property <InsuranceForm> insurance-form: { id: -1 };
+    in property <[string]> insurer-names;
+    callback new-insurance();
+    callback edit-insurance(int);
+    callback save-insurance();
+    callback delete-insurance();
+    callback attach-insurance-certificate();
+    // Onglet Papiers : 0 carte grise, 1 assurance.
+    in-out property <int> papers-view: 0;
 
     // --- Carte grise
     in property <RegistrationView> registration;
@@ -298,6 +311,8 @@ export component AppWindow inherits Window {
         if status-code == 51 { return @tr("Plein enregistré."); }
         if status-code == 52 { return @tr("Plein supprimé."); }
         if status-code == 53 { return @tr("Quantité invalide : « {} ».", status-a); }
+        if status-code == 54 { return @tr("Contrat d'assurance enregistré."); }
+        if status-code == 55 { return @tr("Contrat d'assurance supprimé."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -543,6 +558,15 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + "7");
                 enabled: root.has-vehicle;
                 activated => {
+                    root.papers-view = 0;
+                    root.go-to(Tab.registration);
+                }
+            }
+            MenuItem {
+                title: @tr("Assurance");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.papers-view = 1;
                     root.go-to(Tab.registration);
                 }
             }
@@ -812,7 +836,8 @@ export component AppWindow inherits Window {
                     }
                     open-alert(v, r) => {
                         root.select-vehicle(v);
-                        root.page = r == 0 ? Tab.inspections : Tab.alerts;
+                        root.papers-view = r == -1 ? 1 : root.papers-view;
+                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : Tab.alerts;
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -1034,7 +1059,7 @@ export component AppWindow inherits Window {
                                     { label: @tr("Alertes"), icon: Icons.alert },
                                     { label: @tr("Kilométrage"), icon: Icons.gauge },
                                     { label: @tr("Photos"), icon: Icons.image },
-                                    { label: @tr("Carte grise"), icon: Icons.scan },
+                                    { label: @tr("Papiers"), icon: Icons.scan },
                                     { label: @tr("Fiche"), icon: Icons.id-card },
                                 ];
                             }
@@ -1102,6 +1127,10 @@ export component AppWindow inherits Window {
                         show-inspections => {
                             root.page = Tab.inspections;
                         }
+                        show-insurance => {
+                            root.papers-view = 1;
+                            root.page = Tab.registration;
+                        }
                     }
                     if root.page == Tab.odometer: OdometerPage {
                         vertical-stretch: 1;
@@ -1141,8 +1170,45 @@ export component AppWindow inherits Window {
                             root.export-attachment(id);
                         }
                     }
-                    if root.page == Tab.registration: RegistrationPage {
+                    if root.page == Tab.registration: HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        padding-top: 20px;
+                        spacing: 10px;
+                        Segmented {
+                            items: [@tr("Carte grise"), @tr("Assurance")];
+                            current <=> root.papers-view;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                        if root.papers-view == 1: Button {
+                            text: @tr("Nouveau contrat");
+                            icon: Icons.plus;
+                            kind: ButtonKind.primary;
+                            clicked => {
+                                root.new-insurance();
+                            }
+                        }
+                    }
+                    if root.page == Tab.registration && root.papers-view == 1: InsurancePage {
                         vertical-stretch: 1;
+                        padding: 24px;
+                        padding-top: 14px;
+                        rows: root.insurance-rows;
+                        new-policy => {
+                            root.new-insurance();
+                        }
+                        edit(id) => {
+                            root.edit-insurance(id);
+                        }
+                        open-attachment(id) => {
+                            root.open-attachment(id);
+                        }
+                    }
+                    if root.page == Tab.registration && root.papers-view == 0: RegistrationPage {
+                        vertical-stretch: 1;
+                        padding-top: 14px;
                         view: root.registration;
                         sections: root.registration-sections;
                         ocr-state: root.ocr-state;
@@ -1321,6 +1387,28 @@ export component AppWindow inherits Window {
         }
         request-delete => {
             root.delete-fuel();
+        }
+    }
+    if root.insurance-form.id >= 0: InsuranceDialog {
+        form <=> root.insurance-form;
+        insurers: root.insurer-names;
+        close => {
+            root.insurance-form.id = -1;
+        }
+        save => {
+            root.save-insurance();
+        }
+        request-delete => {
+            root.delete-insurance();
+        }
+        attach => {
+            root.attach-insurance-certificate();
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export-attachment(id) => {
+            root.export-attachment(id);
         }
     }
     if root.ocr-offer: ConfirmDialog {

@@ -7,6 +7,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.15] - 2026-12-03
+
+Assurance.
+
+### Ajouté
+
+- L'onglet Carte grise devient **Papiers**, avec deux vues : Carte grise et **Assurance** (aussi dans le menu Véhicule → Assurance). Chaque contrat garde l'assureur (repris du carnet d'adresses), le numéro, la formule, les dates, la prime, la franchise et l'attestation jointe ; il est marqué à venir, en cours ou terminé.
+- Un nouveau contrat prend la suite du dernier : même assureur et même formule, début le lendemain de la fin du précédent, pour un an.
+- Alerte **Fin de l'assurance** dans À venir et dans la notification, 30 jours avant la fin du dernier contrat ; un clic ouvre la vue Assurance.
+
 ## [0.1.14] - 2026-12-03
 
 Pleins et consommation.

@@ -1521,3 +1521,117 @@ msgstr "Full fill-up (tank filled or battery fully charged)"
 
 msgid "La consommation se calcule d'un plein complet au suivant ; les pleins partiels entre les deux sont additionnés."
 msgstr "Consumption is worked out from one full fill-up to the next; partial fill-ups in between are added up."
+
+msgid "Fin de l'assurance"
+msgstr "Insurance renewal"
+
+msgid "Contrat d'assurance enregistré."
+msgstr "Insurance policy saved."
+
+msgid "Contrat d'assurance supprimé."
+msgstr "Insurance policy deleted."
+
+msgid "Assurance"
+msgstr "Insurance"
+
+msgid "Papiers"
+msgstr "Papers"
+
+msgid "Nouveau contrat"
+msgstr "New policy"
+
+msgid "Aucun contrat d'assurance"
+msgstr "No insurance policy"
+
+msgid "Notez l'assureur, la formule, la prime et la date d'échéance, et joignez l'attestation : Rouage prévient avant la fin du contrat."
+msgstr "Record the insurer, cover, premium and renewal date, and attach the certificate: Rouage warns you before the policy ends."
+
+msgid "Ajouter un contrat"
+msgstr "Add a policy"
+
+msgid "Assureur non précisé"
+msgstr "Insurer not specified"
+
+msgid "En cours"
+msgstr "Active"
+
+msgid "Terminé"
+msgstr "Ended"
+
+msgid "Depuis le {}"
+msgstr "Since {}"
+
+msgid "Du {} au {}"
+msgstr "From {} to {}"
+
+msgid "Contrat n° {}"
+msgstr "Policy no. {}"
+
+msgid "{} · contrat n° {}"
+msgstr "{} · policy no. {}"
+
+msgid "{} / an"
+msgstr "{} / year"
+
+msgid "Franchise {}"
+msgstr "Excess {}"
+
+msgid "Ouvrir l'attestation"
+msgstr "Open certificate"
+
+msgid "Nouveau contrat d'assurance"
+msgstr "New insurance policy"
+
+msgid "Modifier le contrat"
+msgstr "Edit policy"
+
+msgid "MAIF, AXA…"
+msgstr "AXA, Allianz…"
+
+msgid "N° de contrat"
+msgstr "Policy number"
+
+msgid "Formule"
+msgstr "Cover"
+
+msgid "Au tiers"
+msgstr "Third party"
+
+msgid "Tiers étendu"
+msgstr "Third party, fire and theft"
+
+msgid "Tous risques"
+msgstr "Comprehensive"
+
+msgid "Prime annuelle"
+msgstr "Annual premium"
+
+msgid "Franchise"
+msgstr "Excess"
+
+msgid "Début"
+msgstr "Start"
+
+msgid "Échéance ou fin"
+msgstr "Renewal or end date"
+
+msgid "Rouage prévient 30 jours avant."
+msgstr "Rouage warns you 30 days before."
+
+msgid "Attestation ou conditions particulières"
+msgstr "Certificate or policy schedule"
+
+msgid "Joindre l'attestation…"
+msgstr "Attach certificate…"
+
+msgid "Retirer l'attestation"
+msgstr "Remove certificate"
+
+msgid "Fin de l'assurance · {}"
+msgstr "Insurance renewal · {}"
+
+msgid "Aucune date d'échéance saisie."
+msgstr "No renewal date entered."
+
+msgid "Échéance du contrat"
+msgstr "Policy renewal date"
