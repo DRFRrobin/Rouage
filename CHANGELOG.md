@@ -19,6 +19,15 @@ _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute
 
 - L'interface anglaise (`ROUAGE_LANG=en`) s'affiche réellement en anglais ; un test vérifie que chaque libellé a sa traduction.
 
+## [0.1.1] - 2026-12-03
+
+Première release publiée.
+
+### Modifié
+
+- La release est publiée même sans clé de signature. Dans ce cas, Rouage signale la nouvelle version au lancement et ouvre la page de téléchargement ; l'installation reste manuelle.
+- Dès que les secrets de signature sont ajoutés au dépôt, la release suivante est signée et Rouage installe lui-même ses mises à jour, sans autre changement. La clé publique est intégrée à la compilation (secret `ROUAGE_UPDATER_PUBKEY`) au lieu du fichier `app/updater.pub`.
+
 ## [0.1.0] - 2026-12-03
 
 Première version : squelette de Rouage et chaîne de release Windows.

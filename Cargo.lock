@@ -4281,7 +4281,7 @@ dependencies = [
 
 [[package]]
 name = "rouage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cargo-packager-updater",
  "image",
@@ -4290,20 +4290,21 @@ dependencies = [
  "rfd",
  "rouage-core",
  "rouage-storage",
+ "serde_json",
  "slint",
  "slint-build",
 ]
 
 [[package]]
 name = "rouage-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "rouage-ocr"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "rouage-core",
@@ -4312,7 +4313,7 @@ dependencies = [
 
 [[package]]
 name = "rouage-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "rouage-core",

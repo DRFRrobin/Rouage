@@ -58,6 +58,9 @@ msgstr "Trailer"
 msgid "Autre"
 msgstr "Other"
 
+msgid "Ouvrir la page de téléchargement"
+msgstr "Open the download page"
+
 # Véhicules, photos, entretiens et kilométrage.
 
 msgid "Non précisée"
