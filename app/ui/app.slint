@@ -25,6 +25,7 @@ import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
 import { StatsPage } from "pages/stats.slint";
 import { AboutDialog, ConfirmDialog, PasswordDialog, ShortcutsDialog } from "pages/dialogs.slint";
+import { HelpDialog } from "pages/help.slint";
 import { Splash } from "splash.slint";
 
 export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
@@ -406,6 +407,7 @@ export component AppWindow inherits Window {
     // 3 suppression d'un contact.
     property <int> confirm: 0;
     property <bool> show-shortcuts;
+    property <bool> show-help;
     property <bool> show-about;
     property <bool> has-vehicle: root.selected-id > 0;
 
@@ -822,8 +824,14 @@ export component AppWindow inherits Window {
         Menu {
             title: @tr("Aide");
             MenuItem {
-                title: @tr("Raccourcis clavier");
+                title: @tr("Guide d'utilisation");
                 shortcut: @keys(F1);
+                activated => {
+                    root.show-help = true;
+                }
+            }
+            MenuItem {
+                title: @tr("Raccourcis clavier");
                 activated => {
                     root.show-shortcuts = true;
                 }
@@ -1772,6 +1780,15 @@ export component AppWindow inherits Window {
                     root.restore-backup();
                 }
             }
+        }
+    }
+    if root.show-help: HelpDialog {
+        show-shortcuts => {
+            root.show-help = false;
+            root.show-shortcuts = true;
+        }
+        close => {
+            root.show-help = false;
         }
     }
     if root.show-shortcuts: ShortcutsDialog {
