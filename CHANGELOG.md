@@ -7,6 +7,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.21] - 2026-12-03
+
+Mot de passe du fichier.
+
+### Ajouté
+
+- **Fichier → Sécurité du fichier → Protéger par mot de passe…** : tout le fichier est chiffré (SQLCipher, AES-256), photos, factures et cartes grises comprises. Le mot de passe est demandé à chaque ouverture, au lancement comme depuis Ouvrir, les fichiers récents ou un glisser-déposer.
+- **Changer le mot de passe…** et **Retirer le mot de passe…**, après saisie du mot de passe actuel.
+- Le fichier est réécrit à côté, vérifié, puis mis à la place de l'original : un échec laisse l'original intact, et aucune copie en clair ne reste sur le disque. Les copies de sécurité d'un fichier protégé sont chiffrées elles aussi.
+- 8 caractères au moins, saisi deux fois ; la boîte de dialogue prévient qu'un mot de passe oublié ne se récupère pas et demande de confirmer qu'il est noté.
+
 ## [0.1.20] - 2026-12-03
 
 Interface en anglais.

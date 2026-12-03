@@ -26,6 +26,7 @@ mod export;
 mod fuel;
 mod inspections;
 mod insurance;
+mod password;
 mod providers;
 mod registration;
 mod safety;
@@ -107,6 +108,10 @@ enum Msg {
     TiresDeleted = 62,
     BadTread = 63,
     BadDot = 64,
+    PasswordAsked = 65,
+    PasswordSet = 66,
+    PasswordChanged = 67,
+    PasswordRemoved = 68,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -186,6 +191,11 @@ struct State {
     stats_vehicle_ids: Vec<i64>,
     /// Dernière date limite proposée pour l'amende en cours de saisie.
     fine_deadline_proposed: String,
+    /// Fichier protégé dont on attend le mot de passe.
+    unlock_path: Option<PathBuf>,
+    /// Au lancement, le fichier à ouvrir était protégé : `store` n'est qu'une base vide en
+    /// mémoire en attendant le mot de passe.
+    placeholder: bool,
 }
 
 #[derive(Clone)]
@@ -219,7 +229,9 @@ fn today() -> Date {
     jiff::ZonedDateTime::now().date()
 }
 
-pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settings) {
+/// `locked` : le fichier `path` est protégé par mot de passe ; `store` est alors une base vide en
+/// mémoire, remplacée dès que le bon mot de passe est saisi.
+pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settings, locked: bool) {
     // Pièces jointes laissées par une saisie abandonnée lors d'un lancement précédent.
     let _ = store.purge_orphan_attachments();
     settings.push_recent(&path);
@@ -257,6 +269,8 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         stats_year: None,
         stats_vehicle_ids: Vec::new(),
         fine_deadline_proposed: String::new(),
+        unlock_path: None,
+        placeholder: locked,
     };
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
@@ -306,15 +320,17 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     dashboard::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
-    safety::check(&ctx.state.borrow(), ui);
+    password::install(ui, &ctx);
     {
-        let st = ctx.state.borrow();
-        dashboard::purge_snoozes(&st);
-        alerts::refresh(&st, ui).ok();
+        let mut st = ctx.state.borrow_mut();
         ui.set_notifications_enabled(st.settings.notifications);
         ui.set_language(lang_code().into());
-        if st.settings.notifications {
-            dashboard::notify_due(&st);
+        if locked {
+            let path = st.path.clone();
+            password::ask(&mut st, ui, &path);
+        } else {
+            safety::check(&st, ui);
+            on_file_ready(&st, ui);
         }
     }
     let c = ctx.clone();
@@ -462,6 +478,15 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Au lancement, une fois le fichier ouvert : échéances et notification.
+fn on_file_ready(st: &State, ui: &AppWindow) {
+    dashboard::purge_snoozes(st);
+    alerts::refresh(st, ui).ok();
+    if st.settings.notifications {
+        dashboard::notify_due(st);
+    }
+}
+
 /// Langue en cours : `"en"` ou `"fr"`.
 fn lang_code() -> &'static str {
     if crate::i18n::is_english() {
@@ -473,7 +498,7 @@ fn lang_code() -> &'static str {
 
 /// Ouvre un fichier existant à la place du fichier courant.
 fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
-    if same_file(path, &st.path) {
+    if !st.placeholder && same_file(path, &st.path) {
         return Err(Notice::new(Msg::AlreadyOpen, ""));
     }
     switch_to(st, ui, path)?;
@@ -481,14 +506,39 @@ fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
 }
 
 /// Remplace le fichier ouvert ; en cas d'échec, le fichier courant reste ouvert.
+/// Un fichier protégé par mot de passe ouvre la demande de mot de passe (sauf s'il a le même
+/// mot de passe que le fichier courant, comme une copie « Enregistrer sous »).
 fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> {
-    let store = Store::open(path)
-        .map_err(|e| Notice(Msg::FileOpenFailed, file_label(path), e.to_string()))?;
+    let store = match Store::open(path) {
+        Err(StorageError::PasswordRequired) => {
+            match st
+                .store
+                .password()
+                .and_then(|p| Store::open_with_password(path, p).ok())
+            {
+                Some(store) => store,
+                None => {
+                    password::ask(st, ui, path);
+                    return Err(Notice::new(Msg::PasswordAsked, file_label(path)));
+                }
+            }
+        }
+        r => r.map_err(|e| Notice(Msg::FileOpenFailed, file_label(path), e.to_string()))?,
+    };
+    use_store(st, ui, store, path)
+}
+
+/// Fait de `store` (ouvert depuis `path`) le fichier courant.
+fn use_store(st: &mut State, ui: &AppWindow, store: Store, path: &Path) -> Result<(), Notice> {
     // Facture jointe à une saisie abandonnée dans l'ancien fichier.
     let _ = st.store.purge_orphan_attachments();
     let _ = store.purge_orphan_attachments();
     st.store = store;
+    let was_placeholder = std::mem::replace(&mut st.placeholder, false);
+    st.unlock_path = None;
+    ui.set_password_mode(0);
     st.path = settings::absolute(path);
+    ui.set_file_protected(st.store.is_protected());
     st.settings.push_recent(path);
     st.settings.save();
     st.vehicle_filter.clear();
@@ -501,6 +551,9 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
     safety::check(st, ui);
     select_first(st, ui)?;
     show_home(st, ui);
+    if was_placeholder {
+        on_file_ready(st, ui);
+    }
     Ok(())
 }
 

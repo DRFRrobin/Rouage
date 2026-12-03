@@ -24,7 +24,7 @@ import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
 import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
 import { StatsPage } from "pages/stats.slint";
-import { AboutDialog, ConfirmDialog, ShortcutsDialog } from "pages/dialogs.slint";
+import { AboutDialog, ConfirmDialog, PasswordDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { Splash } from "splash.slint";
 
 export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
@@ -251,6 +251,16 @@ export component AppWindow inherits Window {
     callback unsnooze-alert(int, int);
     in-out property <bool> notifications-enabled;
     callback notifications-changed(bool);
+    // --- Mot de passe du fichier. `password-mode` : 0 fermé, 1 ouvrir un fichier protégé,
+    // 2 protéger, 3 changer, 4 retirer.
+    in property <bool> file-protected;
+    in-out property <int> password-mode;
+    in property <string> password-file;
+    in property <string> password-error;
+    in property <bool> password-startup;
+    callback password-open(int);
+    callback password-submit(string, string, string);
+    callback password-cancel();
     // --- Langue de l'interface : "fr" ou "en" (enregistrée par Rust dans les réglages).
     in property <string> language: "fr";
     callback language-changed(string);
@@ -370,6 +380,10 @@ export component AppWindow inherits Window {
         if status-code == 62 { return @tr("Jeu de pneus supprimé."); }
         if status-code == 63 { return @tr("Profondeur invalide : « {} » (en mm, par exemple 4,5).", status-a); }
         if status-code == 64 { return @tr("Code DOT invalide : « {} » (4 chiffres, semaine puis année).", status-a); }
+        if status-code == 65 { return @tr("« {} » est protégé : saisissez son mot de passe.", status-a); }
+        if status-code == 66 { return @tr("Fichier protégé par mot de passe et chiffré."); }
+        if status-code == 67 { return @tr("Mot de passe changé."); }
+        if status-code == 68 { return @tr("Mot de passe retiré : le fichier est de nouveau en clair."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
@@ -505,6 +519,25 @@ export component AppWindow inherits Window {
             }
             Menu {
                 title: @tr("Sécurité du fichier");
+                if !root.file-protected: MenuItem {
+                    title: @tr("Protéger par mot de passe…");
+                    activated => {
+                        root.password-open(2);
+                    }
+                }
+                if root.file-protected: MenuItem {
+                    title: @tr("Changer le mot de passe…");
+                    activated => {
+                        root.password-open(3);
+                    }
+                }
+                if root.file-protected: MenuItem {
+                    title: @tr("Retirer le mot de passe…");
+                    activated => {
+                        root.password-open(4);
+                    }
+                }
+                MenuSeparator { }
                 MenuItem {
                     title: @tr("Vérifier le fichier");
                     activated => {
@@ -1441,8 +1474,8 @@ export component AppWindow inherits Window {
                 if root.status-message() != "": Icon {
                     y: (parent.height - self.height) / 2;
                     size: 14px;
-                    source: root.status-is-error() ? Icons.alert : root.status-code == 20 ? Icons.info : Icons.check-circle;
-                    color: root.status-is-error() ? Theme.danger : root.status-code == 20 ? Theme.steel : Theme.success;
+                    source: root.status-is-error() ? Icons.alert : root.status-code == 20 || root.status-code == 65 ? Icons.info : Icons.check-circle;
+                    color: root.status-is-error() ? Theme.danger : root.status-code == 20 || root.status-code == 65 ? Theme.steel : Theme.success;
                 }
                 Text {
                     horizontal-stretch: 1;
@@ -1730,6 +1763,27 @@ export component AppWindow inherits Window {
     if root.show-shortcuts: ShortcutsDialog {
         close => {
             root.show-shortcuts = false;
+        }
+    }
+    if root.password-mode > 0: PasswordDialog {
+        mode: root.password-mode;
+        file-name: root.password-file;
+        error: root.password-error;
+        startup: root.password-startup;
+        submit(a, b, c) => {
+            root.password-submit(a, b, c);
+        }
+        open-other => {
+            root.open-file();
+        }
+        quit => {
+            root.quit();
+        }
+        // Au lancement, Échap ou un clic à côté ne ferment pas : aucun fichier n'est ouvert.
+        close => {
+            if !root.password-startup {
+                root.password-cancel();
+            }
         }
     }
     if root.show-about: AboutDialog {

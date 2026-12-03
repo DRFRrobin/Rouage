@@ -1,7 +1,7 @@
 // Boîtes de dialogue : confirmation, raccourcis clavier, à propos.
 
 import { Theme } from "../theme.slint";
-import { Button, ButtonKind, Icons, Modal } from "../widgets.slint";
+import { Button, ButtonKind, FormField, Icons, Modal, Switch, TextField } from "../widgets.slint";
 
 export component ConfirmDialog inherits Modal {
     in property <string> message;
@@ -229,6 +229,155 @@ export component AboutDialog inherits Modal {
             kind: ButtonKind.primary;
             clicked => {
                 root.close();
+            }
+        }
+    }
+}
+
+// Mot de passe du fichier. `mode` : 1 ouvrir un fichier protégé, 2 protéger, 3 changer,
+// 4 retirer la protection.
+export component PasswordDialog inherits Modal {
+    in property <int> mode;
+    in property <string> file-name;
+    in property <string> error;
+    // Au lancement, renoncer ferme Rouage (aucun autre fichier n'est ouvert).
+    in property <bool> startup;
+    callback submit(string /* mot de passe (actuel) */, string /* nouveau */, string /* confirmation */);
+    callback open-other();
+    // « Quitter », au lancement.
+    callback quit();
+    property <string> current;
+    property <string> new-password;
+    property <string> confirmation;
+    property <bool> noted;
+    property <bool> can-submit: root.mode == 2 ? root.new-password != "" && root.confirmation != "" && root.noted
+        : root.mode == 3 ? root.current != "" && root.new-password != "" && root.confirmation != ""
+        : root.current != "";
+    title: root.mode == 1 ? @tr("Fichier protégé")
+        : root.mode == 2 ? @tr("Protéger par mot de passe")
+        : root.mode == 3 ? @tr("Changer le mot de passe")
+        : @tr("Retirer le mot de passe");
+    card-width: 480px;
+
+    function send() {
+        if root.can-submit {
+            root.submit(root.current, root.new-password, root.confirmation);
+        }
+    }
+
+    Text {
+        text: root.mode == 1 ? @tr("« {} » est protégé par un mot de passe.", root.file-name)
+            : root.mode == 2 ? @tr("Tout le fichier sera chiffré : véhicules, factures, photos et cartes grises. Il faudra le mot de passe à chaque ouverture, y compris pour les copies de sécurité.")
+            : root.mode == 3 ? @tr("Le fichier sera chiffré avec le nouveau mot de passe. Les copies de sécurité déjà faites gardent l'ancien.")
+            : @tr("Le fichier sera de nouveau enregistré en clair : toute personne qui l'obtient pourra le lire.");
+        color: Theme.ink-muted;
+        font-size: Theme.text-md;
+        wrap: word-wrap;
+    }
+    if root.mode != 2: FormField {
+        label: root.mode == 1 ? @tr("Mot de passe") : @tr("Mot de passe actuel");
+        error: root.mode == 1 || root.mode == 4 ? root.error : "";
+        TextField {
+            input-type: InputType.password;
+            text <=> root.current;
+            error: root.error != "" && (root.mode == 1 || root.mode == 4);
+            accepted => {
+                root.send();
+            }
+            init => {
+                self.focus();
+            }
+        }
+    }
+    if root.mode == 2 || root.mode == 3: FormField {
+        label: root.mode == 2 ? @tr("Mot de passe") : @tr("Nouveau mot de passe");
+        hint: @tr("8 caractères au moins. Une phrase de quelques mots est facile à retenir et difficile à deviner.");
+        TextField {
+            input-type: InputType.password;
+            text <=> root.new-password;
+            accepted => {
+                root.send();
+            }
+            init => {
+                if root.mode == 2 {
+                    self.focus();
+                }
+            }
+        }
+    }
+    if root.mode == 2 || root.mode == 3: FormField {
+        label: @tr("Confirmation");
+        error: root.error;
+        TextField {
+            input-type: InputType.password;
+            text <=> root.confirmation;
+            error: root.error != "";
+            accepted => {
+                root.send();
+            }
+        }
+    }
+    if root.mode == 2: Rectangle {
+        border-radius: Theme.radius-sm;
+        background: Theme.warning-soft;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 10px;
+            Image {
+                y: 2px;
+                width: 16px;
+                height: 16px;
+                source: Icons.alert;
+                colorize: Theme.warning;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Un mot de passe oublié ne peut pas être récupéré : sans lui, le fichier est perdu, pour vous aussi. Notez-le en lieu sûr avant de continuer.");
+                color: Theme.ink;
+                font-size: Theme.text-sm;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if root.mode == 2: Switch {
+        text: @tr("J'ai noté mon mot de passe en lieu sûr");
+        checked <=> root.noted;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 8px;
+        if root.mode == 1: Button {
+            text: @tr("Ouvrir un autre fichier…");
+            icon: Icons.folder-open;
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.open-other();
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: root.startup ? @tr("Quitter") : @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                if root.startup {
+                    root.quit();
+                } else {
+                    root.close();
+                }
+            }
+        }
+        Button {
+            text: root.mode == 1 ? @tr("Ouvrir")
+                : root.mode == 2 ? @tr("Protéger")
+                : root.mode == 3 ? @tr("Changer")
+                : @tr("Retirer la protection");
+            icon: root.mode == 4 ? Icons.check : Icons.lock;
+            kind: root.mode == 4 ? ButtonKind.danger : ButtonKind.primary;
+            enabled: root.can-submit;
+            clicked => {
+                root.send();
             }
         }
     }
