@@ -2439,3 +2439,48 @@ msgstr "Statistics (Ctrl+T): spending for the year, for one vehicle or all of th
 
 msgid "fichier introuvable"
 msgstr "file not found"
+
+msgid "Confirmer la suppression"
+msgstr "Confirm deletion"
+
+msgid "Onglet suivant"
+msgstr "Next tab"
+
+msgid "Onglet précédent"
+msgstr "Previous tab"
+
+msgid "Supprimer ce relevé ?"
+msgstr "Delete this reading?"
+
+msgid "Le relevé du compteur sera effacé de l'historique. Cette action est définitive."
+msgstr "The odometer reading will be removed from the history. This cannot be undone."
+
+msgid "Retirer cette photo ?"
+msgstr "Remove this photo?"
+
+msgid "La photo sera effacée du fichier. Cette action est définitive ; pensez à l'enregistrer ailleurs si vous voulez la garder."
+msgstr "The photo will be deleted from the file. This cannot be undone; save a copy elsewhere if you want to keep it."
+
+msgid "Ctrl+Maj+S"
+msgstr "Ctrl+Shift+S"
+
+msgid "Ctrl+Maj+N"
+msgstr "Ctrl+Shift+N"
+
+msgid "Ctrl+Page suiv. / préc."
+msgstr "Ctrl+PgDn / PgUp"
+
+msgid "Onglet suivant ou précédent"
+msgstr "Next or previous tab"
+
+msgid "Entrée"
+msgstr "Enter"
+
+msgid "Ctrl+Entrée"
+msgstr "Ctrl+Enter"
+
+msgid "Enregistrer la fenêtre de saisie"
+msgstr "Save the open form"
+
+msgid "Échap"
+msgstr "Esc"

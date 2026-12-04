@@ -3,7 +3,7 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { AlertRow, Labels, RuleForm } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, EmptyState, FormField, Icon, IconButton, Icons, Modal, Select, Switch, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, EmptyState, FormField, Icon, IconButton, Icons, Modal, Select, Switch, TextField } from "../widgets.slint";
 
 // Pastille d'état d'une alerte.
 export component StatusBadge inherits Badge {
@@ -242,6 +242,11 @@ export component RuleDialog inherits Modal {
     callback request-delete();
     callback category-changed(int);
 
+    is-form: true;
+    form-ready: root.form.months != "" || root.form.km != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouvelle règle d'alerte") : @tr("Modifier la règle");
     card-width: 560px;
 
@@ -262,6 +267,10 @@ export component RuleDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Libellé (facultatif)");
             TextField {
+                init => {
+                    self.focus();
+                    self.select-all();
+                }
                 text <=> root.form.label;
                 placeholder: Labels.categories[root.form.category];
             }
@@ -323,11 +332,8 @@ export component RuleDialog inherits Modal {
     }
     HorizontalLayout {
         spacing: 8px;
-        if root.form.id > 0: Button {
-            text: @tr("Supprimer");
-            icon: Icons.trash;
-            kind: ButtonKind.danger-ghost;
-            clicked => {
+        if root.form.id > 0: DeleteButton {
+            confirmed => {
                 root.request-delete();
             }
         }

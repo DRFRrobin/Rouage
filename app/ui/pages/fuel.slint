@@ -3,7 +3,7 @@
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { FuelForm, FuelRow, FuelSummaryView, Labels } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, TextField } from "../widgets.slint";
 
 export component FuelPage inherits VerticalLayout {
     in property <[FuelRow]> rows;
@@ -218,6 +218,11 @@ export component FuelDialog inherits Modal {
     callback save();
     callback request-delete();
 
+    is-form: true;
+    form-ready: root.form.date != "" && root.form.km != "" && root.form.quantity != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouveau plein") : @tr("Modifier le plein");
     card-width: 560px;
 
@@ -239,6 +244,10 @@ export component FuelDialog inherits Modal {
             required: true;
             hint: root.form.km-hint == "" ? "" : @tr("Dernier relevé : {}", root.form.km-hint);
             TextField {
+                init => {
+                    self.focus();
+                    self.select-all();
+                }
                 text <=> root.form.km;
                 alignment: right;
                 icon: Icons.gauge;
@@ -298,11 +307,8 @@ export component FuelDialog inherits Modal {
     }
     HorizontalLayout {
         spacing: 8px;
-        if root.form.id > 0: Button {
-            text: @tr("Supprimer");
-            icon: Icons.trash;
-            kind: ButtonKind.danger-ghost;
-            clicked => {
+        if root.form.id > 0: DeleteButton {
+            confirmed => {
                 root.request-delete();
             }
         }

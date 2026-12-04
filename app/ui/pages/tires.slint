@@ -169,6 +169,11 @@ export component TireDialog inherits Modal {
     callback save();
     callback request-delete();
 
+    is-form: true;
+    form-ready: root.form.mounted-date != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouveau jeu de pneus") : @tr("Modifier le jeu de pneus");
     card-width: 620px;
 
@@ -178,6 +183,9 @@ export component TireDialog inherits Modal {
             horizontal-stretch: 2;
             label: @tr("Dimension");
             ComboField {
+                init => {
+                    self.focus();
+                }
                 text <=> root.form.dimension;
                 suggestions: root.dimensions;
                 placeholder: "205/55 R16 91V";

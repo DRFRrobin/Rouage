@@ -696,13 +696,31 @@ export component TabBar inherits Rectangle {
     in-out property <int> current;
     callback changed-tab(int);
     height: 42px;
+    // Largeur des libellés seuls (mesurée hors écran) : quand les onglets complets ne tiennent
+    // pas, les icônes disparaissent et les marges se resserrent pour que tous restent visibles.
+    measure := HorizontalLayout {
+        x: 0;
+        y: -1000px;
+        visible: false;
+        for tab in root.tabs: Text {
+            text: tab.label;
+            font-size: Theme.text-md;
+            font-weight: Theme.weight-semibold;
+        }
+    }
+    // Serré : marges réduites, icônes gardées ; compact : libellés seuls.
+    property <bool> tight: measure.preferred-width + root.tabs.length * (24px + 8px + 16px + 4px) > root.width;
+    property <bool> compact: measure.preferred-width + root.tabs.length * (16px + 8px + 16px) > root.width;
+    // Fenêtre très étroite : marges minimes et texte un peu plus petit.
+    property <bool> tiny: measure.preferred-width + root.tabs.length * 16px > root.width;
+    property <length> pad: root.tiny ? 5px : root.tight ? 8px : 12px;
     Rectangle {
         y: parent.height - 1px;
         height: 1px;
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 4px;
+        spacing: root.tight ? 0px : 4px;
         alignment: start;
         for tab[i] in root.tabs: Rectangle {
             property <bool> on: i == root.current;
@@ -717,10 +735,10 @@ export component TabBar inherits Rectangle {
                 }
             }
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
+                padding-left: root.pad;
+                padding-right: root.pad;
                 spacing: 8px;
-                Icon {
+                if !root.compact: Icon {
                     y: (parent.height - self.height) / 2;
                     source: tab.icon;
                     size: 16px;
@@ -731,7 +749,7 @@ export component TabBar inherits Rectangle {
                     text: tab.label;
                     color: on || tab-touch.has-hover ? Theme.ink : Theme.ink-muted;
                     animate color { duration: Motion.fast; }
-                    font-size: Theme.text-md;
+                    font-size: root.tiny ? Theme.text-sm : Theme.text-md;
                     font-weight: on ? Theme.weight-semibold : Theme.weight-medium;
                     vertical-alignment: center;
                 }
@@ -812,7 +830,19 @@ export component ColumnHeader inherits Text {
 export component Modal inherits Rectangle {
     in property <string> title;
     in property <length> card-width: 460px;
+    // Formulaires : enregistrement au clavier (Ctrl+Entrée, ou Ctrl+S via `submit-request`)
+    // quand `form-ready` est vrai, et pas de fermeture par un clic à côté (saisie perdue).
+    in property <bool> form-ready: false;
+    in property <bool> is-form: false;
+    // Incrémenté par la fenêtre (Ctrl+S du menu) pour enregistrer le formulaire affiché.
+    in property <int> submit-request;
     callback close();
+    callback submit-form();
+    changed submit-request => {
+        if root.form-ready {
+            root.submit-form();
+        }
+    }
     background: Theme.scrim;
     property <bool> shown: false;
     opacity: self.shown ? 1 : 0;
@@ -825,13 +855,26 @@ export component Modal inherits Rectangle {
             root.shown = true;
         }
     }
-    // Bloque les clics vers l'arrière-plan ; un clic sur le voile ferme.
+    // Bloque les clics vers l'arrière-plan ; un clic sur le voile ferme (sauf un formulaire).
     TouchArea {
         clicked => {
-            root.close();
+            if !root.is-form {
+                root.close();
+            }
         }
     }
+    // Contient la carte : Échap et Ctrl+Entrée remontent ici depuis n'importe quel champ.
     fs := FocusScope {
+        focus-on-click: false;
+        capture-key-pressed(event) => {
+            if event.text == Key.Return && (event.modifiers.control || event.modifiers.meta) {
+                if root.form-ready {
+                    root.submit-form();
+                }
+                return accept;
+            }
+            reject
+        }
         key-pressed(event) => {
             if event.text == Key.Escape {
                 root.close();
@@ -839,50 +882,76 @@ export component Modal inherits Rectangle {
             }
             reject
         }
+        card := Rectangle {
+            // Pas de rôle « boîte de dialogue » dans Slint : un groupe nommé par le titre.
+            accessible-role: groupbox;
+            accessible-label: root.title;
+            width: min(root.card-width, root.width - 48px);
+            height: min(self.preferred-height, root.height - 48px);
+            y: (root.height - self.height) / 2 + (root.shown ? 0px : Motion.shift * 2);
+            animate y { duration: Motion.normal; easing: ease-out; }
+            background: Theme.surface;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000040;
+            TouchArea { }
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.title;
+                        color: Theme.ink;
+                        font-family: Theme.font-display;
+                        font-weight: Theme.weight-bold;
+                        font-size: Theme.title-sm;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                    IconButton {
+                        icon: Icons.close;
+                        label: @tr("Fermer");
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+                @children
+            }
+        }
     }
     init => {
         fs.focus();
     }
-    card := Rectangle {
-        // Pas de rôle « boîte de dialogue » dans Slint : un groupe nommé par le titre.
-        accessible-role: groupbox;
-        accessible-label: root.title;
-        width: min(root.card-width, root.width - 48px);
-        height: min(self.preferred-height, root.height - 48px);
-        y: (root.height - self.height) / 2 + (root.shown ? 0px : Motion.shift * 2);
-        animate y { duration: Motion.normal; easing: ease-out; }
-        background: Theme.surface;
-        border-radius: 10px;
-        border-width: 1px;
-        border-color: Theme.line;
-        drop-shadow-blur: 24px;
-        drop-shadow-offset-y: 8px;
-        drop-shadow-color: #00000040;
-        TouchArea { }
-        VerticalLayout {
-            padding: 24px;
-            spacing: 14px;
-            HorizontalLayout {
-                spacing: 12px;
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.title;
-                    color: Theme.ink;
-                    font-family: Theme.font-display;
-                    font-weight: Theme.weight-bold;
-                    font-size: Theme.title-sm;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                }
-                IconButton {
-                    icon: Icons.close;
-                    label: @tr("Fermer");
-                    clicked => {
-                        root.close();
-                    }
-                }
-            }
-            @children
+}
+
+// Bouton « Supprimer » des formulaires : un premier clic l'arme (« Confirmer la suppression »),
+// un second, dans les 4 secondes, supprime. Évite une suppression définitive par erreur.
+export component DeleteButton inherits Button {
+    in property <string> label: @tr("Supprimer");
+    callback confirmed();
+    property <bool> armed: false;
+    text: self.armed ? @tr("Confirmer la suppression") : root.label;
+    icon: Icons.trash;
+    kind: self.armed ? ButtonKind.danger : ButtonKind.danger-ghost;
+    clicked => {
+        if self.armed {
+            self.armed = false;
+            root.confirmed();
+        } else {
+            self.armed = true;
+        }
+    }
+    Timer {
+        interval: 4s;
+        running: root.armed;
+        triggered => {
+            root.armed = false;
         }
     }
 }

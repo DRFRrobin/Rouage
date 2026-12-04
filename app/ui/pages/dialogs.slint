@@ -105,7 +105,7 @@ export component ShortcutsDialog inherits Modal {
                     action: @tr("Enregistrer le formulaire");
                 }
                 ShortcutRow {
-                    keys: "Ctrl+Maj+S";
+                    keys: @tr("Ctrl+Maj+S");
                     action: @tr("Enregistrer sous");
                 }
                 ShortcutRow {
@@ -118,6 +118,10 @@ export component ShortcutsDialog inherits Modal {
                 ShortcutRow {
                     keys: "Ctrl+F";
                     action: @tr("Rechercher un véhicule");
+                }
+                ShortcutRow {
+                    keys: "Ctrl+D";
+                    action: @tr("À venir");
                 }
                 ShortcutRow {
                     keys: "Ctrl+G";
@@ -139,7 +143,7 @@ export component ShortcutsDialog inherits Modal {
             ShortcutGroup {
                 title: @tr("VÉHICULE");
                 ShortcutRow {
-                    keys: "Ctrl+Maj+N";
+                    keys: @tr("Ctrl+Maj+N");
                     action: @tr("Nouveau véhicule");
                 }
                 ShortcutRow {
@@ -158,6 +162,10 @@ export component ShortcutsDialog inherits Modal {
                     keys: "Ctrl+0 … 9";
                     action: @tr("Changer d'onglet");
                 }
+                ShortcutRow {
+                    keys: @tr("Ctrl+Page suiv. / préc.");
+                    action: @tr("Onglet suivant ou précédent");
+                }
             }
             ShortcutGroup {
                 title: @tr("FORMULAIRES");
@@ -166,11 +174,15 @@ export component ShortcutsDialog inherits Modal {
                     action: @tr("Champ suivant");
                 }
                 ShortcutRow {
-                    keys: "Entrée";
+                    keys: @tr("Entrée");
                     action: @tr("Valider le relevé");
                 }
                 ShortcutRow {
-                    keys: "Échap";
+                    keys: @tr("Ctrl+Entrée");
+                    action: @tr("Enregistrer la fenêtre de saisie");
+                }
+                ShortcutRow {
+                    keys: @tr("Échap");
                     action: @tr("Annuler ou fermer");
                 }
             }
