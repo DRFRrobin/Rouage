@@ -133,7 +133,7 @@ fn refresh_stations(st: &State, ui: &AppWindow) {
     ui.set_fuel_stations(ModelRc::new(VecModel::from(names)));
 }
 
-fn unit_symbol(u: FuelUnit) -> &'static str {
+pub(super) fn unit_symbol(u: FuelUnit) -> &'static str {
     match u {
         FuelUnit::Litre => "l",
         FuelUnit::Kwh => "kWh",

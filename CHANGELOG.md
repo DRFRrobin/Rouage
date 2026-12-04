@@ -7,6 +7,22 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.25] - 2026-12-04
+
+Logo, onglet Récap, statistiques enrichies, graphique du kilométrage et ouverture des fichiers par double-clic.
+
+### Ajouté
+
+- **Onglet « Récap »** (premier onglet du véhicule, Ctrl+0) : le tableau de bord de la voiture. Dépenses totales depuis le début, coût moyen par mois et par an, coût au kilomètre et aux 100 km, distance moyenne par an et par mois, dépenses de l'année comparées à la même période de l'année précédente, consommation moyenne et coût du carburant aux 100 km, plus grosse dépense, répartition par poste et par année (avec la distance de chaque année).
+- **Graphique de l'évolution du kilométrage** : courbe de tous les relevés du compteur (entretiens, pleins, contrôles techniques, saisies, kilométrage à l'achat), graduations rondes, date et compteur au survol. Dans l'onglet Récap et, pour un véhicule, dans la page Statistiques.
+- **Statistiques** : comparaison avec l'année précédente (à la même date pour l'année en cours), consommation moyenne de l'année avec le nombre de pleins et le prix moyen du litre, plus grosse dépense de l'année, dépenses et distance de chaque année (« D'une année sur l'autre »).
+- **Double-clic sur un fichier `.rge`** : si Rouage est déjà ouvert, le fichier s'ouvre dans la fenêtre existante, qui passe au premier plan, au lieu d'ouvrir une seconde fenêtre. Un fichier protégé demande son mot de passe comme depuis Ouvrir. Si le fichier double-cliqué est introuvable ou illisible, Rouage s'ouvre sur le dernier fichier et le signale.
+
+### Modifié
+
+- **Logo « Roue dentée »** de la charte partout : icône de `rouage.exe` (Explorateur, barre des tâches, raccourcis, fichiers `.rge`), de la fenêtre, du Setup.exe ; images des pages de l'installateur (NSIS et MSI). L'ancienne icône bleue disparaît. Pour rester lisible sur une barre des tâches sombre, l'icône a le centre de la roue en blanc.
+- Raccourcis : Ctrl+0 ouvre le Récap, Ctrl+1 à 9 les autres onglets comme avant.
+
 ## [0.1.24] - 2026-12-03
 
 Accessibilité et finitions : version 1.

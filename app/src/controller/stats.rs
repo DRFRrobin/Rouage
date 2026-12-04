@@ -1,15 +1,21 @@
-//! Statistiques : dépenses par mois et par poste, coût au kilomètre, comparaison des véhicules.
+//! Statistiques : dépenses par mois et par poste, coût au kilomètre, consommation, comparaison
+//! avec l'année précédente, des années et des véhicules, courbe du compteur d'un véhicule.
 
+use rouage_core::fuel::{format_consumption, summarize};
 use rouage_core::input::{format_amount, format_km};
 use rouage_core::stats::{
-    CostCategory, Spend, cost_per_100km, cost_per_km, distance_in_year, year_stats, years,
+    Spend, change_percent, cost_per_100km, cost_per_km, distance_in_year, largest, year_stats,
+    year_totals, years,
 };
-use rouage_core::{DistanceUnit, Km};
+use rouage_core::{DistanceUnit, FuelEntry, FuelUnit, Km};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
+use super::recap::{
+    category_bars, km_chart, largest_detail, percent_change, ratio, vehicle_series,
+};
 use super::{Ctx, Editor, Notice, State, today};
-use crate::i18n::tr;
-use crate::{AppWindow, StatBar, StatsView, VehicleCost};
+use crate::i18n::{tr, trf};
+use crate::{AppWindow, KmChart, StatBar, StatsView, VehicleCost, YearRow};
 
 /// Section « Statistiques » (propriété `section` d'app.slint).
 const SECTION: i32 = 3;
@@ -65,22 +71,6 @@ fn nice_top(max: i64) -> i64 {
         }
         step *= 10;
     }
-}
-
-fn ratio(v: i64, top: i64) -> f32 {
-    if top <= 0 {
-        0.0
-    } else {
-        (v as f64 / top as f64).clamp(0.0, 1.0) as f32
-    }
-}
-
-fn percent(v: i64, total: i64) -> String {
-    if total <= 0 {
-        return String::new();
-    }
-    let p = (v as f64 * 100.0 / total as f64).round() as i64;
-    format!("{p} %")
 }
 
 fn unit(st: &State, id: i64) -> &'static str {
@@ -180,21 +170,7 @@ pub(super) fn refresh(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
         })
         .collect();
 
-    let cat_max = ys.by_category.iter().copied().max().unwrap_or(0);
-    let mut categories: Vec<StatBar> = CostCategory::ALL
-        .iter()
-        .map(|c| {
-            let v = ys.by_category[c.index()];
-            StatBar {
-                index: c.index() as i32,
-                value: format_amount(v).into(),
-                ratio: ratio(v, cat_max),
-                share: percent(v, ys.total).into(),
-            }
-        })
-        .filter(|b| b.ratio > 0.0)
-        .collect();
-    categories.sort_by(|a, b| b.ratio.total_cmp(&a.ratio));
+    let categories = category_bars(&ys.by_category);
 
     vehicle_rows.sort_by_key(|v| std::cmp::Reverse(v.1));
     let veh_max = vehicle_rows.first().map_or(0, |v| v.1);
@@ -208,8 +184,135 @@ pub(super) fn refresh(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
         })
         .collect();
 
+    // Comparaison avec l'année précédente : à la même date pour l'année en cours.
+    let now = today();
+    let previous: i64 = all
+        .iter()
+        .filter(|s| {
+            s.date.year() == year - 1
+                && (year != now.year()
+                    || (s.date.month(), s.date.day()) <= (now.month(), now.day()))
+        })
+        .map(|s| s.amount)
+        .sum();
+    let change = change_percent(ys.total, previous);
+    let change_detail = if previous <= 0 {
+        String::new()
+    } else if year == now.year() {
+        trf(
+            "{} à la même date en {}",
+            &[&format_amount(previous), &(year - 1).to_string()],
+        )
+    } else {
+        trf(
+            "{} en {}",
+            &[&format_amount(previous), &(year - 1).to_string()],
+        )
+    };
+
+    let in_year: Vec<Spend> = all
+        .iter()
+        .filter(|s| s.date.year() == year)
+        .copied()
+        .collect();
+    let biggest = largest(&in_year);
+
+    // Consommation de l'année (pleins en litres), moyenne des véhicules pondérée par la
+    // distance de chacun, et prix moyen du litre.
+    let mut fuel_dist = 0f64;
+    let mut fuel_weighted = 0f64;
+    let (mut fills, mut paid, mut paid_qty) = (0usize, 0i64, 0f64);
+    for (id, _) in &per_vehicle {
+        let list: Vec<FuelEntry> = st
+            .store
+            .list_fuel(*id)?
+            .into_iter()
+            .filter(|f| f.date.year() == year && f.unit == FuelUnit::Litre)
+            .collect();
+        fills += list.len();
+        for f in &list {
+            if let Some(p) = f.price {
+                paid += p;
+                paid_qty += f.quantity;
+            }
+        }
+        let s = summarize(&list);
+        if let Some(a) = s.average {
+            let d = f64::from(s.distance.max(1));
+            fuel_dist += d;
+            fuel_weighted += a * d;
+        }
+    }
+    let consumption = (fuel_dist > 0.0).then(|| {
+        format!(
+            "{} l/100 {unit_label}",
+            format_consumption(fuel_weighted / fuel_dist)
+        )
+    });
+    let consumption_detail = match (fills, paid_qty > 0.0) {
+        (0, _) => String::new(),
+        (n, true) => trf(
+            "{} pleins · {} le litre en moyenne",
+            &[
+                &n.to_string(),
+                &rouage_core::input::decimal(format!("{:.3} €", paid as f64 / 100.0 / paid_qty)),
+            ],
+        ),
+        (n, false) => trf("{} pleins", &[&n.to_string()]),
+    };
+
+    // Toutes les années, pour comparer.
+    let totals = year_totals(&all);
+    let year_max = totals.iter().map(|y| y.1).max().unwrap_or(0);
+    let mut year_rows = Vec::new();
+    for (y, t) in &totals {
+        let mut dist: Km = 0;
+        let mut cost = 0i64;
+        for (id, spends) in &per_vehicle {
+            if let Some(d) = distance_in_year(&st.store.list_odometer_readings(*id)?, *y) {
+                dist += d;
+                cost += year_stats(spends, *y).total;
+            }
+        }
+        let detail = match cost_per_km(cost, dist) {
+            Some(c) if dist > 0 => format!(
+                "{} {unit_label} · {}",
+                format_km(dist),
+                trf("{} / km", &[&format_amount(c)])
+            ),
+            _ => String::new(),
+        };
+        year_rows.push(YearRow {
+            year: y.to_string().into(),
+            total: format_amount(*t).into(),
+            ratio: ratio(*t, year_max),
+            detail: detail.into(),
+        });
+    }
+
+    // Courbe du compteur quand un seul véhicule est affiché.
+    let chart = match st.stats_vehicle {
+        Some(id) => km_chart(&vehicle_series(st, id)?, unit_label),
+        None => KmChart::default(),
+    };
+
     ui.set_stats(StatsView {
         has_data: !all.is_empty(),
+        consumption: consumption.unwrap_or_default().into(),
+        consumption_detail: consumption_detail.into(),
+        change: change.map(percent_change).unwrap_or_default().into(),
+        change_detail: change_detail.into(),
+        largest: biggest
+            .map(|s| format_amount(s.amount))
+            .unwrap_or_default()
+            .into(),
+        largest_detail: biggest
+            .map(|s| largest_detail(&s))
+            .unwrap_or_default()
+            .into(),
+        years: ModelRc::new(VecModel::from(year_rows)),
+        chart,
+        chart_title: tr("Évolution du kilométrage").into(),
         total: format_amount(ys.total).into(),
         per_month: format_amount(ys.total / months_elapsed.max(1)).into(),
         distance: if distance > 0 {

@@ -1,0 +1,146 @@
+// Onglet Récap d'un véhicule : le tableau de bord de la voiture. Ce qu'elle coûte depuis le début
+// (par mois, par an, au kilomètre), combien elle roule, sa consommation, l'année en cours comparée
+// à la précédente, la courbe du compteur, et la répartition par poste et par année.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Labels, RecapView } from "../data.slint";
+import { EmptyState, Icons, StatCard } from "../widgets.slint";
+import { Panel, ShareRow } from "stats.slint";
+import { KmChartView } from "km-chart.slint";
+
+export component RecapPage inherits VerticalLayout {
+    in property <RecapView> view;
+
+    property <bool> has-chart: root.view.chart.points.length >= 2;
+
+    if !root.view.has-spends && !root.has-chart: Rectangle {
+        vertical-stretch: 1;
+        EmptyState {
+            icon: Icons.chart;
+            title: @tr("Rien à résumer pour l'instant");
+            text: @tr("Le récapitulatif se remplit avec les entretiens, les pleins, les frais et les relevés du compteur de ce véhicule.");
+        }
+    }
+
+    if root.view.has-spends || root.has-chart: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 20px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.euro;
+                    label: @tr("Dépenses totales");
+                    value: root.view.total == "" ? "—" : root.view.total;
+                    detail: root.view.since == "" ? "" : @tr("depuis le {}", root.view.since);
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.calendar;
+                    label: @tr("Coût moyen par mois");
+                    value: root.view.per-month == "" ? "—" : root.view.per-month;
+                    detail: root.view.per-year == "" ? "" : @tr("{} par an", root.view.per-year);
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.chart;
+                    label: @tr("Coût au kilomètre");
+                    value: root.view.per-km == "" ? "—" : root.view.per-km;
+                    detail: root.view.per-100 == "" ? @tr("Relevés du compteur insuffisants") : @tr("{} aux 100 km", root.view.per-100);
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.gauge;
+                    label: @tr("Distance par an");
+                    value: root.view.km-per-year == "" ? "—" : root.view.km-per-year;
+                    detail: root.view.km-per-month == "" ? @tr("Relevés du compteur insuffisants") : @tr("{} par mois", root.view.km-per-month);
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.calendar;
+                    label: @tr("Dépenses en {}", root.view.this-year-label);
+                    value: root.view.this-year;
+                    detail: root.view.year-change;
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.fuel;
+                    label: @tr("Consommation moyenne");
+                    value: root.view.consumption == "" ? "—" : root.view.consumption;
+                    detail: root.view.fuel-per-100 == "" ? (root.view.consumption == "" ? @tr("Deux pleins complets au moins") : "") : @tr("Carburant : {}", root.view.fuel-per-100);
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.wrench;
+                    label: @tr("Plus grosse dépense");
+                    value: root.view.largest == "" ? "—" : root.view.largest;
+                    detail: root.view.largest-detail;
+                }
+            }
+
+            Panel {
+                title: @tr("Évolution du kilométrage");
+                subtitle: @tr("Tous les relevés du compteur : entretiens, pleins, contrôles techniques et saisies.");
+                if root.has-chart: KmChartView {
+                    height: 260px;
+                    chart: root.view.chart;
+                    description: @tr("Évolution du kilométrage") + " : " + root.view.chart.points[0].date + ", " + root.view.chart.points[0].km + " ; " + root.view.chart.points[root.view.chart.points.length - 1].date + ", " + root.view.chart.points[root.view.chart.points.length - 1].km;
+                }
+                if !root.has-chart: Text {
+                    text: @tr("Il faut au moins deux relevés du compteur, à des dates différentes, pour tracer la courbe.");
+                    color: Theme.ink-muted;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.view.has-spends: HorizontalLayout {
+                spacing: 16px;
+                alignment: stretch;
+                Panel {
+                    horizontal-stretch: 1;
+                    title: @tr("Répartition par poste");
+                    subtitle: @tr("Depuis le début.");
+                    VerticalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        for c in root.view.categories: ShareRow {
+                            label-width: 130px;
+                            detail-width: 44px;
+                            label: Labels.cost-categories[c.index];
+                            value: c.value;
+                            share: c.share;
+                            ratio: c.ratio;
+                        }
+                    }
+                }
+                Panel {
+                    horizontal-stretch: 1;
+                    title: @tr("Par année");
+                    subtitle: @tr("Dépenses et distance parcourue.");
+                    VerticalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        for y in root.view.years: ShareRow {
+                            label-width: 44px;
+                            detail-width: 80px;
+                            label: y.year;
+                            value: y.total;
+                            ratio: y.ratio;
+                            detail: y.detail;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

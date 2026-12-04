@@ -1,0 +1,142 @@
+// Graphique de l'évolution du compteur : courbe des relevés (entretiens, pleins, contrôles
+// techniques, saisies) dans le temps, aire teintée, graduations rondes, relevé au survol.
+// Charte Atelier : trait rouille, grille fine, pas d'ombre.
+
+import { Theme } from "../theme.slint";
+import { ChartPoint, KmChart, Labels } from "../data.slint";
+
+export component KmChartView inherits Rectangle {
+    in property <KmChart> chart;
+    // Résumé lu par les lecteurs d'écran (premier et dernier relevé).
+    in property <string> description;
+    property <length> axis-width: 86px;
+    property <length> label-height: 24px;
+    property <length> pad-top: 12px;
+    property <length> pad-right: 16px;
+    property <length> plot-w: self.width - self.axis-width - self.pad-right;
+    property <length> plot-h: self.height - self.label-height - self.pad-top;
+    property <int> hovered: -1;
+    // Au-delà, les points ne sont dessinés qu'au survol : la courbe suffit.
+    property <bool> dots: root.chart.points.length <= 60;
+    min-height: 200px;
+    accessible-role: text;
+    accessible-label: root.description;
+
+    // Grille horizontale et échelle des kilomètres.
+    for t in root.chart.y-ticks: Rectangle {
+        x: root.axis-width;
+        y: root.pad-top + root.plot-h * (1 - t.ratio);
+        width: root.plot-w;
+        height: 1px;
+        background: t.ratio == 0 ? Theme.line-strong : Theme.line;
+    }
+    for t in root.chart.y-ticks: Text {
+        x: 0;
+        width: root.axis-width - 10px;
+        y: root.pad-top + root.plot-h * (1 - t.ratio) - self.height / 2;
+        text: t.text;
+        color: Theme.ink-faint;
+        font-size: Theme.text-xs;
+        horizontal-alignment: right;
+    }
+
+    // Axe du temps : un repère par année ou par mois.
+    for t in root.chart.x-ticks: Rectangle {
+        x: root.axis-width + root.plot-w * t.ratio;
+        y: root.pad-top + root.plot-h;
+        width: 1px;
+        height: 5px;
+        background: Theme.line-strong;
+    }
+    for t in root.chart.x-ticks: Text {
+        property <length> w: 80px;
+        x: clamp(root.axis-width + root.plot-w * t.ratio - self.w / 2, 0, root.width - self.w);
+        y: root.pad-top + root.plot-h + 7px;
+        width: self.w;
+        text: t.month >= 0 ? (t.text == "" ? Labels.months-short[t.month] : Labels.months-short[t.month] + " " + t.text) : t.text;
+        color: Theme.ink-faint;
+        font-size: Theme.text-xs;
+        horizontal-alignment: center;
+    }
+
+    // Aire sous la courbe, puis la courbe.
+    Path {
+        x: root.axis-width;
+        y: root.pad-top;
+        width: root.plot-w;
+        height: root.plot-h;
+        viewbox-width: 1000;
+        viewbox-height: 1000;
+        commands: root.chart.area;
+        // Étiré sur toute la zone (par défaut, Slint garde les proportions du carré).
+        fit: fill;
+        fill: Theme.accent-soft;
+        stroke-width: 0px;
+    }
+    // Slint retire l'épaisseur du trait de la zone de tracé : elle est rendue ici.
+    Path {
+        x: root.axis-width - self.stroke-width / 2;
+        y: root.pad-top - self.stroke-width / 2;
+        width: root.plot-w + self.stroke-width;
+        height: root.plot-h + self.stroke-width;
+        viewbox-width: 1000;
+        viewbox-height: 1000;
+        fit: fill;
+        commands: root.chart.line;
+        fill: transparent;
+        stroke: Theme.accent;
+        stroke-width: 2.5px;
+    }
+
+    // Repère vertical du relevé survolé.
+    if root.hovered >= 0: Rectangle {
+        x: root.axis-width + root.plot-w * root.chart.points[root.hovered].x;
+        y: root.pad-top;
+        width: 1px;
+        height: root.plot-h;
+        background: Theme.line-strong;
+    }
+
+    for p[i] in root.chart.points: Rectangle {
+        property <length> size: root.hovered == i ? 11px : 7px;
+        visible: root.dots || root.hovered == i || root.chart.points.length == 1;
+        x: root.axis-width + root.plot-w * p.x - self.size / 2;
+        y: root.pad-top + root.plot-h * (1 - p.y) - self.size / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        background: root.hovered == i ? Theme.accent : Theme.surface;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+
+    // Zones de survol : chaque relevé occupe la bande à mi-chemin de ses voisins.
+    for p[i] in root.chart.points: TouchArea {
+        x: root.axis-width + root.plot-w * p.x0;
+        y: 0;
+        width: max(1px, root.plot-w * (p.x1 - p.x0));
+        height: root.height;
+        changed has-hover => {
+            root.hovered = self.has-hover ? i : (root.hovered == i ? -1 : root.hovered);
+        }
+    }
+
+    // Infobulle : date et compteur.
+    if root.hovered >= 0: tip-box := Rectangle {
+        property <ChartPoint> p: root.chart.points[root.hovered];
+        width: tip.preferred-width + 20px;
+        height: 28px;
+        x: clamp(root.axis-width + root.plot-w * self.p.x - self.width / 2, 0, root.width - self.width);
+        y: max(0px, root.pad-top + root.plot-h * (1 - self.p.y) - self.height - 10px);
+        background: Theme.ink;
+        border-radius: Theme.radius-sm;
+        tip := Text {
+            text: tip-box.p.date + " · " + tip-box.p.km;
+            color: Theme.surface;
+            font-size: Theme.text-sm;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

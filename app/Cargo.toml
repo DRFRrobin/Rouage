@@ -13,6 +13,9 @@ path = "src/main.rs"
 [dependencies]
 cargo-packager-updater = "0.2.3"
 image.workspace = true
+# Canal local entre instances (tube nommé sous Windows) : un double-clic sur un .rge alors que
+# Rouage est ouvert fait ouvrir le fichier par la fenêtre existante.
+interprocess = "2.4"
 jiff.workspace = true
 # Notifications du système au lancement (échéances dépassées ou proches).
 notify-rust = "4.19"
@@ -30,9 +33,15 @@ slint.workspace = true
 # Lancement au démarrage (clé Run du registre de l'utilisateur).
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.101"
+# AllowSetForegroundWindow : la fenêtre déjà ouverte peut passer au premier plan.
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build.workspace = true
+
+# Icône (logo « Roue dentée ») et propriétés du fichier intégrées à rouage.exe.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
 
 # cargo-packager refuse les clés inconnues : garder le camelCase. Chemins relatifs à app/.
 [package.metadata.packager]
@@ -46,7 +55,7 @@ longDescription = "Rouage : logiciel local pour suivre entretiens, contrôles te
 category = "Utility"
 copyright = "Damien"
 beforePackagingCommand = "cargo build --release -p rouage"
-icons = ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"]
+icons = ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png", "icons/icon.ico"]
 # .rge : extension des fichiers Rouage ; .rouage (versions 0.1.x) reste associé pour les anciens fichiers.
 fileAssociations = [
   { extensions = ["rge", "rouage"], name = "Rouage.Fichier", description = "Carnet de véhicules Rouage", role = "editor", mimeType = "application/x-rouage" },
@@ -56,6 +65,12 @@ fileAssociations = [
 installMode = "currentUser"
 languages = ["French"]
 customLanguageFiles = { French = "../packaging/windows/French.nsh" }
+# Logo « Roue dentée » : icône du Setup.exe, bandeau des pages d'accueil et de fin, en-tête des autres.
+installerIcon = "icons/icon.ico"
+sidebarImage = "../packaging/windows/nsis-sidebar.bmp"
+headerImage = "../packaging/windows/nsis-header.bmp"
 
 [package.metadata.packager.wix]
 languages = ["fr-FR"]
+bannerPath = "../packaging/windows/wix-banner.bmp"
+dialogImagePath = "../packaging/windows/wix-dialog.bmp"
