@@ -116,7 +116,7 @@ export component WelcomePage inherits ScrollView {
                     icon: Icons.plus;
                     title: @tr("Ajouter un véhicule");
                     text: @tr("Voiture, moto, utilitaire, remorque…");
-                    shortcut: "Ctrl+Maj+N";
+                    shortcut: @tr("Ctrl+Maj+N");
                     emphasis: !root.has-vehicles;
                     clicked => {
                         root.new-vehicle();

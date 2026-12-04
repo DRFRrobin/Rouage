@@ -3,7 +3,7 @@
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, Labels } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
 
 export component CostsPage inherits VerticalLayout {
@@ -273,11 +273,8 @@ export component DialogActions inherits HorizontalLayout {
     callback cancel();
     callback save();
     spacing: 8px;
-    if root.can-delete: Button {
-        text: @tr("Supprimer");
-        icon: Icons.trash;
-        kind: ButtonKind.danger-ghost;
-        clicked => {
+    if root.can-delete: DeleteButton {
+        confirmed => {
             root.delete();
         }
     }
@@ -312,6 +309,11 @@ export component FineDialog inherits Modal {
     callback export-attachment(int);
     callback date-edited(string);
 
+    is-form: true;
+    form-ready: root.form.date != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouvelle amende") : @tr("Modifier l'amende");
     card-width: 600px;
 
@@ -322,6 +324,10 @@ export component FineDialog inherits Modal {
             label: @tr("Date de l'infraction");
             required: true;
             TextField {
+                init => {
+                    self.focus();
+                    self.select-all();
+                }
                 text <=> root.form.date;
                 placeholder: @tr("JJ/MM/AAAA");
                 icon: Icons.calendar;
@@ -442,6 +448,11 @@ export component ExpenseDialog inherits Modal {
     callback open-attachment(int);
     callback export-attachment(int);
 
+    is-form: true;
+    form-ready: root.form.date != "" && root.form.amount != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouvelle dépense") : @tr("Modifier la dépense");
     card-width: 560px;
 
@@ -480,6 +491,10 @@ export component ExpenseDialog inherits Modal {
     FormField {
         label: @tr("Détail");
         TextField {
+            init => {
+                self.focus();
+                self.select-all();
+            }
             label: @tr("Détail");
             text <=> root.form.notes;
             placeholder: @tr("Trajet, lieu…");

@@ -17,6 +17,15 @@ export component OdometerPage inherits HorizontalLayout {
     changed focus-request => {
         km-input.focus();
     }
+    // Page ouverte (onglet, Ctrl+K depuis un autre onglet) : prêt à saisir le compteur.
+    init => {
+        km-input.focus();
+    }
+    // Relevé enregistré (la liste change) : le champ est vidé pour la saisie suivante.
+    property <int> reading-count: root.readings.length;
+    changed reading-count => {
+        km-input.text = "";
+    }
 
     padding: 24px;
     spacing: 16px;

@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { InsuranceForm, InsuranceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
 
 export component InsurancePage inherits VerticalLayout {
@@ -131,6 +131,11 @@ export component InsuranceDialog inherits Modal {
     callback open-attachment(int);
     callback export-attachment(int);
 
+    is-form: true;
+    form-ready: root.form.start != "";
+    submit-form => {
+        root.save();
+    }
     title: root.form.id == 0 ? @tr("Nouveau contrat d'assurance") : @tr("Modifier le contrat");
     card-width: 600px;
 
@@ -140,6 +145,9 @@ export component InsuranceDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Assureur");
             ComboField {
+                init => {
+                    self.focus();
+                }
                 text <=> root.form.insurer;
                 suggestions: root.insurers;
                 placeholder: @tr("MAIF, AXA…");
@@ -231,11 +239,8 @@ export component InsuranceDialog inherits Modal {
     }
     HorizontalLayout {
         spacing: 8px;
-        if root.form.id > 0: Button {
-            text: @tr("Supprimer");
-            icon: Icons.trash;
-            kind: ButtonKind.danger-ghost;
-            clicked => {
+        if root.form.id > 0: DeleteButton {
+            confirmed => {
                 root.request-delete();
             }
         }

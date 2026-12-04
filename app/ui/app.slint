@@ -422,12 +422,18 @@ export component AppWindow inherits Window {
     }
     property <int> odometer-focus;
     // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien,
-    // 3 suppression d'un contact.
+    // 3 suppression d'un contact, 4 d'un contrôle technique, 5 de la carte grise, 6 d'un relevé
+    // kilométrique, 7 d'une photo.
     property <int> confirm: 0;
     property <bool> show-shortcuts;
     property <bool> show-help;
     property <bool> show-about;
     property <bool> has-vehicle: root.selected-id > 0;
+    // Dialogue de saisie ouvert (plein, amende, pneus…) : Ctrl+S l'enregistre via `submit-request`.
+    property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0;
+    property <int> submit-request;
+    // Relevé ou photo dont la suppression attend confirmation.
+    property <int> pending-delete-id;
 
     function go-to(p: int) {
         if root.has-vehicle && !root.editing {
@@ -451,7 +457,9 @@ export component AppWindow inherits Window {
     }
     // Ctrl+S : enregistre le formulaire affiché ; sinon rappelle que tout est déjà enregistré.
     function save-current() {
-        if root.section == 1 {
+        if root.form-dialog-open {
+            root.submit-request += 1;
+        } else if root.section == 1 {
             if root.provider-form.id >= 0 && root.provider-form.name != "" && root.email-ok(root.provider-form.email) {
                 root.save-provider();
             }
@@ -478,6 +486,7 @@ export component AppWindow inherits Window {
             title: @tr("Fichier");
             MenuItem {
                 title: @tr("Nouveau fichier…");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + N);
                 activated => {
                     root.new-file();
@@ -485,6 +494,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Ouvrir…");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + O);
                 activated => {
                     root.open-file();
@@ -517,6 +527,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Enregistrer sous…");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + Shift + S);
                 activated => {
                     root.save-as();
@@ -525,14 +536,14 @@ export component AppWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Exporter le journal (CSV)…");
-                enabled: root.file-name != "";
+                enabled: root.file-name != "" && !root.modal-open;
                 activated => {
                     root.export-csv();
                 }
             }
             MenuItem {
                 title: @tr("Exporter le carnet du véhicule (PDF)…");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.export-pdf();
                 }
@@ -548,18 +559,21 @@ export component AppWindow inherits Window {
                 title: @tr("Sécurité du fichier");
                 if !root.file-protected: MenuItem {
                     title: @tr("Protéger par mot de passe…");
+                    enabled: !root.modal-open;
                     activated => {
                         root.password-open(2);
                     }
                 }
                 if root.file-protected: MenuItem {
                     title: @tr("Changer le mot de passe…");
+                    enabled: !root.modal-open;
                     activated => {
                         root.password-open(3);
                     }
                 }
                 if root.file-protected: MenuItem {
                     title: @tr("Retirer le mot de passe…");
+                    enabled: !root.modal-open;
                     activated => {
                         root.password-open(4);
                     }
@@ -567,18 +581,21 @@ export component AppWindow inherits Window {
                 MenuSeparator { }
                 MenuItem {
                     title: @tr("Vérifier le fichier");
+                    enabled: !root.modal-open;
                     activated => {
                         root.check-file();
                     }
                 }
                 MenuItem {
                     title: @tr("Copies de sécurité…");
+                    enabled: !root.modal-open;
                     activated => {
                         root.open-backups();
                     }
                 }
                 MenuItem {
                     title: @tr("Compacter le fichier");
+                    enabled: !root.modal-open;
                     activated => {
                         root.compact-file();
                     }
@@ -597,6 +614,7 @@ export component AppWindow inherits Window {
             title: @tr("Véhicule");
             MenuItem {
                 title: @tr("Nouveau véhicule");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + Shift + N);
                 activated => {
                     root.new-vehicle();
@@ -606,7 +624,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Nouvel entretien");
                 shortcut: @keys(Control + E);
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.start-maintenance();
                 }
@@ -614,7 +632,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Nouveau plein…");
                 shortcut: @keys(Control + L);
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.fuel);
                     root.new-fuel();
@@ -623,14 +641,14 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Noter le kilométrage");
                 shortcut: @keys(Control + K);
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.note-km();
                 }
             }
             MenuItem {
                 title: @tr("Ajouter des photos…");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.photos);
                     root.add-photos();
@@ -640,7 +658,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Récap");
                 shortcut: @keys(Control + "0");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.recap);
                 }
@@ -648,7 +666,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Entretiens");
                 shortcut: @keys(Control + "1");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.maintenance);
                 }
@@ -656,7 +674,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Contrôles techniques");
                 shortcut: @keys(Control + "2");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.inspections);
                 }
@@ -664,7 +682,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Carburant");
                 shortcut: @keys(Control + "3");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.fuel);
                 }
@@ -672,7 +690,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Frais");
                 shortcut: @keys(Control + "4");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.costs);
                 }
@@ -680,7 +698,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Alertes");
                 shortcut: @keys(Control + "5");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.alerts);
                 }
@@ -688,7 +706,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Kilométrage");
                 shortcut: @keys(Control + "6");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.odometer);
                 }
@@ -696,7 +714,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Photos");
                 shortcut: @keys(Control + "7");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.photos);
                 }
@@ -704,7 +722,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Carte grise");
                 shortcut: @keys(Control + "8");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.papers-view = 0;
                     root.go-to(Tab.registration);
@@ -712,7 +730,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Assurance");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.papers-view = 1;
                     root.go-to(Tab.registration);
@@ -721,22 +739,39 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: @tr("Fiche");
                 shortcut: @keys(Control + "9");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.go-to(Tab.details);
                 }
             }
             MenuSeparator { }
             MenuItem {
+                title: @tr("Onglet suivant");
+                shortcut: @keys(Control + PageDown);
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.go-to(Math.mod(root.page + 1, Tab.count));
+                }
+            }
+            MenuItem {
+                title: @tr("Onglet précédent");
+                shortcut: @keys(Control + PageUp);
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.go-to(Math.mod(root.page + Tab.count - 1, Tab.count));
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
                 title: root.vehicle-form.archived ? @tr("Désarchiver") : @tr("Archiver");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.archive-vehicle(!root.vehicle-form.archived);
                 }
             }
             MenuItem {
                 title: @tr("Supprimer le véhicule…");
-                enabled: root.has-vehicle;
+                enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.confirm = 1;
                 }
@@ -746,6 +781,7 @@ export component AppWindow inherits Window {
             title: @tr("Affichage");
             MenuItem {
                 title: @tr("À venir");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + D);
                 activated => {
                     root.editor = 0;
@@ -754,6 +790,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Carnet d'adresses");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + G);
                 activated => {
                     root.show-address-book();
@@ -761,6 +798,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Statistiques");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + T);
                 activated => {
                     root.show-stats();
@@ -768,6 +806,7 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Rechercher un véhicule");
+                enabled: !root.modal-open;
                 shortcut: @keys(Control + F);
                 activated => {
                     sidebar.focus-search();
@@ -1299,6 +1338,16 @@ export component AppWindow inherits Window {
                         if root.page == Tab.recap: RecapPage {
                             vertical-stretch: 1;
                             view: root.recap;
+                            new-maintenance => {
+                                root.start-maintenance();
+                            }
+                            new-fuel => {
+                                root.go-to(Tab.fuel);
+                                root.new-fuel();
+                            }
+                            note-km => {
+                                root.note-km();
+                            }
                         }
                         if root.page == Tab.maintenance && root.maintenance-view == 1: TiresPage {
                             vertical-stretch: 1;
@@ -1418,7 +1467,8 @@ export component AppWindow inherits Window {
                                 root.add-reading(d, k);
                             }
                             delete-reading(id) => {
-                                root.delete-reading(id);
+                                root.pending-delete-id = id;
+                                root.confirm = 6;
                             }
                         }
                         if root.page == Tab.photos: PhotosPage {
@@ -1437,7 +1487,8 @@ export component AppWindow inherits Window {
                                 root.photo-caption-edited(id, t);
                             }
                             delete-photo(id) => {
-                                root.delete-photo(id);
+                                root.pending-delete-id = id;
+                                root.confirm = 7;
                             }
                             open-attachment(id) => {
                                 root.open-attachment(id);
@@ -1674,6 +1725,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.rule-form.id >= 0: RuleDialog {
+        submit-request: root.submit-request;
         form <=> root.rule-form;
         close => {
             root.rule-form.id = -1;
@@ -1701,6 +1753,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.fuel-form.id >= 0: FuelDialog {
+        submit-request: root.submit-request;
         form <=> root.fuel-form;
         stations: root.fuel-stations;
         close => {
@@ -1714,6 +1767,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.fine-form.id >= 0: FineDialog {
+        submit-request: root.submit-request;
         form <=> root.fine-form;
         drivers: root.fine-drivers;
         close => {
@@ -1739,6 +1793,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.tire-form.id >= 0: TireDialog {
+        submit-request: root.submit-request;
         form <=> root.tire-form;
         dimensions: root.tire-dimensions;
         brands: root.tire-brands;
@@ -1753,6 +1808,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.expense-form.id >= 0: ExpenseDialog {
+        submit-request: root.submit-request;
         form <=> root.expense-form;
         close => {
             root.expense-form.id = -1;
@@ -1774,6 +1830,7 @@ export component AppWindow inherits Window {
         }
     }
     if root.insurance-form.id >= 0: InsuranceDialog {
+        submit-request: root.submit-request;
         form <=> root.insurance-form;
         insurers: root.insurer-names;
         close => {
@@ -1818,6 +1875,30 @@ export component AppWindow inherits Window {
         confirmed => {
             root.confirm = 0;
             root.delete-registration();
+        }
+    }
+    if root.confirm == 6: ConfirmDialog {
+        title: @tr("Supprimer ce relevé ?");
+        message: @tr("Le relevé du compteur sera effacé de l'historique. Cette action est définitive.");
+        confirm-text: @tr("Supprimer");
+        close => {
+            root.confirm = 0;
+        }
+        confirmed => {
+            root.confirm = 0;
+            root.delete-reading(root.pending-delete-id);
+        }
+    }
+    if root.confirm == 7: ConfirmDialog {
+        title: @tr("Retirer cette photo ?");
+        message: @tr("La photo sera effacée du fichier. Cette action est définitive ; pensez à l'enregistrer ailleurs si vous voulez la garder.");
+        confirm-text: @tr("Retirer");
+        close => {
+            root.confirm = 0;
+        }
+        confirmed => {
+            root.confirm = 0;
+            root.delete-photo(root.pending-delete-id);
         }
     }
     if root.confirm == 3: ConfirmDialog {

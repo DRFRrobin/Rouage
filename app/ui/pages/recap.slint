@@ -5,12 +5,16 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { Labels, RecapView } from "../data.slint";
-import { EmptyState, Icons, StatCard } from "../widgets.slint";
+import { Button, ButtonKind, EmptyState, Icons, StatCard } from "../widgets.slint";
 import { Panel, ShareRow } from "stats.slint";
 import { KmChartView } from "km-chart.slint";
 
 export component RecapPage inherits VerticalLayout {
     in property <RecapView> view;
+    // Raccourcis de l'état vide : premières saisies d'un véhicule.
+    callback new-maintenance();
+    callback new-fuel();
+    callback note-km();
 
     property <bool> has-chart: root.view.chart.points.length >= 2;
 
@@ -20,6 +24,32 @@ export component RecapPage inherits VerticalLayout {
             icon: Icons.chart;
             title: @tr("Rien à résumer pour l'instant");
             text: @tr("Le récapitulatif se remplit avec les entretiens, les pleins, les frais et les relevés du compteur de ce véhicule.");
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Button {
+                    text: @tr("Nouvel entretien");
+                    icon: Icons.plus;
+                    kind: ButtonKind.primary;
+                    clicked => {
+                        root.new-maintenance();
+                    }
+                }
+                Button {
+                    text: @tr("Nouveau plein");
+                    icon: Icons.fuel;
+                    clicked => {
+                        root.new-fuel();
+                    }
+                }
+                Button {
+                    text: @tr("Noter le kilométrage");
+                    icon: Icons.gauge;
+                    clicked => {
+                        root.note-km();
+                    }
+                }
+            }
         }
     }
 

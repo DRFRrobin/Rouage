@@ -7,6 +7,30 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.27] - 2026-12-04
+
+Ergonomie : saisie plus rapide au clavier, suppressions protégées, onglets toujours visibles.
+
+### Ajouté
+
+- **Ctrl+S et Ctrl+Entrée enregistrent les fenêtres de saisie** (plein, amende, dépense, pneus, assurance, règle d'alerte), comme les formulaires en pleine page.
+- **Onglet suivant / précédent** : Ctrl+Page suivante et Ctrl+Page précédente (menu Véhicule).
+- **Récap vide** : boutons « Nouvel entretien », « Nouveau plein » et « Noter le kilométrage » pour commencer.
+- Liste des raccourcis : Ctrl+D (À venir), Ctrl+Entrée, Ctrl+Page suivante / précédente.
+
+### Modifié
+
+- **Fenêtres de saisie** : le curseur est placé dans le premier champ utile (le compteur pour un plein, la date déjà remplie), contenu sélectionné ; un clic à côté de la fenêtre ne la ferme plus et ne fait plus perdre la saisie.
+- **Suppressions** : dans les fenêtres de saisie, « Supprimer » demande un second clic (« Confirmer la suppression », 4 secondes) ; supprimer un relevé de kilométrage ou retirer une photo demande une confirmation.
+- **Onglets du véhicule** : quand la fenêtre est trop étroite pour les afficher tous (dès 1280 px en français), les marges se resserrent puis les icônes disparaissent ; « Papiers » et « Fiche » ne sont plus coupés.
+- **Kilométrage** : le champ du compteur reçoit le curseur à l'ouverture de l'onglet (et avec Ctrl+K depuis un autre onglet), puis se vide après chaque relevé noté.
+- Les touches affichées (Maj, Entrée, Échap) sont traduites dans l'interface anglaise (Shift, Enter, Esc).
+
+### Corrigé
+
+- Échap ne fermait pas une fenêtre de saisie quand le curseur était dans un champ.
+- Les raccourcis (Ctrl+1…9, Ctrl+K, Ctrl+L…) changeaient la page derrière une fenêtre ouverte : ils sont inactifs tant qu'elle est ouverte.
+
 ## [0.1.26] - 2026-12-04
 
 Animations de l'interface : courtes, sobres, dans la charte Atelier.
