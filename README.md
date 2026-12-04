@@ -25,7 +25,7 @@ anglais. Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
   en a une.
 - Copies de sécurité quotidiennes, vérification du fichier, protection par mot de passe
   (chiffrement SQLCipher).
-- Thème clair ou sombre, interface en français ou en anglais.
+- Thème clair ou sombre, interface en français ou en anglais, animations discrètes (désactivables dans Affichage).
 
 ## Organisation du code
 

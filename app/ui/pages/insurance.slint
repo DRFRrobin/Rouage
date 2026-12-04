@@ -1,7 +1,7 @@
 // Assurance : contrats successifs du véhicule, attestation jointe, fin de contrat surveillée.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { InsuranceForm, InsuranceRow } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
@@ -47,7 +47,8 @@ export component InsurancePage inherits VerticalLayout {
                 accessible-action-default => {
                     area.clicked();
                 }
-                background: area.has-hover ? Theme.hover : Theme.surface;
+                background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : Theme.surface;
+                animate background { duration: Motion.fast; }
                 border-radius: Theme.radius;
                 border-width: 1px;
                 border-color: p.state == 1 ? Theme.accent : Theme.line;

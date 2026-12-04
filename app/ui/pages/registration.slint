@@ -1,7 +1,7 @@
 // Carte grise : le scan d'origine à gauche, les rubriques à droite pour les vérifier côte à côte.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, RegField, RegSection, RegistrationView } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, EmptyState, Icon, IconButton, Icons, TextField } from "../widgets.slint";
 
@@ -147,6 +147,7 @@ export component RegistrationPage inherits VerticalLayout {
 
             if root.view.scan-id == 0: Rectangle {
                 background: drop-area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Motion.fast; }
                 drop-area := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {

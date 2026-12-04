@@ -1,7 +1,7 @@
 // Kilométrage : relevé actuel, saisie rapide et historique.
 
 import { ListView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, ReadingRow } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, IconButton, Icons, Section, TextField } from "../widgets.slint";
 
@@ -153,7 +153,8 @@ export component OdometerPage inherits HorizontalLayout {
                     accessible-role: list-item;
                     accessible-label: r.date + " " + r.km;
                     height: 44px;
-                    background: hover.has-hover ? Theme.hover : transparent;
+                    background: hover.pressed ? Theme.selected : hover.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     hover := TouchArea { }
                     HorizontalLayout {
                         padding-left: 16px;

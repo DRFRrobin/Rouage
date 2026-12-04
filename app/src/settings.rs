@@ -27,6 +27,8 @@ pub struct Settings {
     pub notifications: bool,
     /// Langue de l'interface : `"fr"` ou `"en"`.
     pub language: String,
+    /// Animations de l'interface (Affichage → Animations).
+    pub animations: bool,
 }
 
 impl Default for Settings {
@@ -36,6 +38,7 @@ impl Default for Settings {
             theme: 0,
             notifications: true,
             language: "fr".into(),
+            animations: true,
         }
     }
 }
@@ -76,6 +79,7 @@ impl Settings {
             .filter(|t| (0..=2).contains(t))
             .unwrap_or(0) as i32;
         let notifications = v["notifications"].as_bool().unwrap_or(true);
+        let animations = v["animations"].as_bool().unwrap_or(true);
         let language = match v["language"].as_str() {
             Some("en") => "en",
             _ => "fr",
@@ -86,6 +90,7 @@ impl Settings {
             theme,
             notifications,
             language,
+            animations,
         }
     }
 
@@ -100,6 +105,7 @@ impl Settings {
             "theme": self.theme,
             "notifications": self.notifications,
             "language": self.language,
+            "animations": self.animations,
         }))
         .unwrap_or_default()
     }
@@ -169,6 +175,7 @@ mod tests {
             theme: 2,
             notifications: false,
             language: "en".into(),
+            animations: false,
             ..Default::default()
         };
         let a = std::env::temp_dir().join("garage.rge");

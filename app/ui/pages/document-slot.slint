@@ -1,7 +1,7 @@
 // Emplacement d'un document joint (procès-verbal, attestation, avis…) : bouton d'ajout quand il est
 // vide, puis nom du fichier avec ouvrir, exporter, remplacer et retirer.
 
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Button, ButtonKind, Icon, IconButton, Icons } from "../widgets.slint";
 
 export component DocumentSlot inherits VerticalLayout {
@@ -20,7 +20,8 @@ export component DocumentSlot inherits VerticalLayout {
         border-radius: Theme.radius;
         border-width: 1px;
         border-color: Theme.line-strong;
-        background: area.has-hover ? Theme.hover : Theme.surface-alt;
+        background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : Theme.surface-alt;
+        animate background { duration: Motion.fast; }
         area := TouchArea {
             mouse-cursor: pointer;
             clicked => {

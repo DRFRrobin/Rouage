@@ -1174,6 +1174,9 @@ msgstr "Due soon"
 msgid "Notifications au lancement"
 msgstr "Notifications at startup"
 
+msgid "Animations"
+msgstr "Animations"
+
 msgid "Rappel le {} · "
 msgstr "Reminder on {} · "
 
@@ -2337,6 +2340,9 @@ msgstr "Startup reminders cannot read a protected file, since they do not know t
 
 msgid "Affichage → Thème : clair, sombre ou comme le système. Affichage → Langue : français ou anglais, sans redémarrer."
 msgstr "View → Theme: light, dark or system. View → Language: French or English, without restarting."
+
+msgid "Affichage → Animations : décochez pour un affichage sans transitions. Si les effets d'animation de Windows sont désactivés, Rouage n'en joue aucune."
+msgstr "View → Animations: uncheck for a display without transitions. If Windows animation effects are turned off, Rouage plays none."
 
 msgid "Rouage vérifie au lancement s'il existe une nouvelle version et propose de l'installer ; rien d'autre ne quitte votre ordinateur."
 msgstr "At launch, Rouage checks for a new version and offers to install it; nothing else leaves your computer."

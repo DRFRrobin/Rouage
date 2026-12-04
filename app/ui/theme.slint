@@ -108,3 +108,19 @@ export global Theme {
     // Voile derrière les boîtes de dialogue
     out property <color> scrim: dark ? #000000a0 : #1A1C2066;
 }
+
+// Animations de l'interface : courtes (100 à 300 ms), fondus et glissements discrets, jamais
+// d'effet gadget. Toutes les durées passent par ici : `enabled` à faux (Affichage → Animations)
+// les ramène à zéro. Slint coupe aussi toute animation quand Windows a désactivé les « Effets
+// d'animation » (Accessibilité → Effets visuels).
+export global Motion {
+    in-out property <bool> enabled: true;
+    // Survol, appui, changement d'état d'un bouton ou d'une ligne.
+    out property <duration> fast: self.enabled ? 120ms : 0ms;
+    // Changement de page ou d'onglet, ouverture d'une fenêtre, bandeau, message.
+    out property <duration> normal: self.enabled ? 180ms : 0ms;
+    // Graphiques et retour visuel d'un enregistrement.
+    out property <duration> slow: self.enabled ? 300ms : 0ms;
+    // Décalage du glissement d'apparition.
+    out property <length> shift: self.enabled ? 8px : 0px;
+}

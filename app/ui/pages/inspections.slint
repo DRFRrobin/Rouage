@@ -1,7 +1,7 @@
 // Contrôles techniques : prochaine échéance, historique et saisie.
 
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { InspectionDue, InspectionForm, InspectionRow, Labels } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
@@ -180,7 +180,8 @@ export component InspectionsPage inherits VerticalLayout {
                         area.clicked();
                     }
                     height: 56px;
-                    background: area.has-hover ? Theme.hover : transparent;
+                    background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     area := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {

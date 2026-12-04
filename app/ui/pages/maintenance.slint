@@ -1,7 +1,7 @@
 // Entretiens : tableau de l'historique et formulaire de saisie.
 
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, TextArea, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
@@ -138,7 +138,8 @@ export component MaintenanceTable inherits VerticalLayout {
                         area.clicked();
                     }
                     height: max(56px, line.preferred-height);
-                    background: area.has-hover ? Theme.hover : transparent;
+                    background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     area := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {
@@ -477,6 +478,7 @@ export component MaintenanceEditor inherits VerticalLayout {
                             border-width: 1px;
                             border-color: Theme.line-strong;
                             background: drop.has-hover ? Theme.hover : Theme.surface-alt;
+                            animate background { duration: Motion.fast; }
                             drop := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => {

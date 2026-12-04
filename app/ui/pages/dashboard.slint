@@ -1,7 +1,7 @@
 // Tableau de bord « À venir » : toutes les échéances des véhicules du fichier, par urgence.
 
 import { ListView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { AlertRow, Labels } from "../data.slint";
 import { Button, ButtonKind, EmptyState, Icon, Icons, StatCard } from "../widgets.slint";
 import { AlertText, StatusBadge } from "alerts.slint";
@@ -107,7 +107,8 @@ export component DashboardPage inherits VerticalLayout {
                         area.clicked();
                     }
                     height: 60px;
-                    background: area.has-hover ? Theme.hover : transparent;
+                    background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     area := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {

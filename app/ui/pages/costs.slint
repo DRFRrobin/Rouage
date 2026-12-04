@@ -1,7 +1,7 @@
 // Frais : amendes (avec date limite avant majoration) et autres dépenses (péages, stationnement…).
 
 import { ListView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, Labels } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
@@ -109,7 +109,8 @@ export component CostsPage inherits VerticalLayout {
                     fine-area.clicked();
                 }
                 height: 60px;
-                background: fine-area.has-hover ? Theme.hover : transparent;
+                background: fine-area.pressed ? Theme.selected : fine-area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Motion.fast; }
                 fine-area := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
@@ -199,7 +200,8 @@ export component CostsPage inherits VerticalLayout {
                     exp-area.clicked();
                 }
                 height: 52px;
-                background: exp-area.has-hover ? Theme.hover : transparent;
+                background: exp-area.pressed ? Theme.selected : exp-area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Motion.fast; }
                 exp-area := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
