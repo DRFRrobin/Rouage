@@ -2317,9 +2317,6 @@ msgstr "Costs (Ctrl+4): fines, with the payment deadline suggested 45 days after
 msgid "Pneus (onglet Entretiens, puis Pneus) : chaque jeu avec sa dimension, son code DOT et la profondeur mesurée. Rouage signale un pneu usé (moins de 3 mm, minimum légal 1,6 mm) ou trop vieux (6 ans, puis 10 ans)."
 msgstr "Tyres (Servicing tab, then Tyres): each set with its size, DOT code and measured tread depth. Rouage flags worn tyres (under 3 mm, legal minimum 1.6 mm) or old ones (6 years, then 10 years)."
 
-msgid "Statistiques (Ctrl+T) : dépenses de l'année pour un véhicule ou pour tous, mois par mois et par poste, distance parcourue et coût au kilomètre. La prime d'assurance est répartie sur les mois qu'elle couvre."
-msgstr "Statistics (Ctrl+T): spending for the year, for one vehicle or all of them, by month and by item, distance driven and cost per kilometre. The insurance premium is spread over the months it covers."
-
 msgid "Fichier → Exporter le journal (CSV) écrit tous les événements de tous les véhicules dans un tableau lisible par Excel ou LibreOffice."
 msgstr "File → Export the journal (CSV) writes every event of every vehicle to a table that Excel or LibreOffice can read."
 
@@ -2346,3 +2343,93 @@ msgstr "At launch, Rouage checks for a new version and offers to install it; not
 
 msgid "La plupart des actions ont un raccourci clavier ; Échap ferme une boîte de dialogue, Ctrl+S enregistre le formulaire ouvert."
 msgstr "Most actions have a keyboard shortcut; Esc closes a dialog, Ctrl+S saves the open form."
+
+msgid "Récap"
+msgstr "Summary"
+
+msgid "Rien à résumer pour l'instant"
+msgstr "Nothing to summarise yet"
+
+msgid "Le récapitulatif se remplit avec les entretiens, les pleins, les frais et les relevés du compteur de ce véhicule."
+msgstr "The summary fills up with this vehicle's services, fill-ups, costs and odometer readings."
+
+msgid "Dépenses totales"
+msgstr "Total spending"
+
+msgid "depuis le {}"
+msgstr "since {}"
+
+msgid "Coût moyen par mois"
+msgstr "Average cost per month"
+
+msgid "{} par an"
+msgstr "{} per year"
+
+msgid "Distance par an"
+msgstr "Distance per year"
+
+msgid "{} par mois"
+msgstr "{} per month"
+
+msgid "Dépenses en {}"
+msgstr "Spending in {}"
+
+msgid "Deux pleins complets au moins"
+msgstr "At least two full fill-ups"
+
+msgid "Carburant : {}"
+msgstr "Fuel: {}"
+
+msgid "Plus grosse dépense"
+msgstr "Largest expense"
+
+msgid "Évolution du kilométrage"
+msgstr "Mileage over time"
+
+msgid "Tous les relevés du compteur : entretiens, pleins, contrôles techniques et saisies."
+msgstr "Every odometer reading: services, fill-ups, inspections and manual entries."
+
+msgid "Il faut au moins deux relevés du compteur, à des dates différentes, pour tracer la courbe."
+msgstr "At least two odometer readings, on different dates, are needed to draw the curve."
+
+msgid "Depuis le début."
+msgstr "Since the beginning."
+
+msgid "Par année"
+msgstr "By year"
+
+msgid "Dépenses et distance parcourue."
+msgstr "Spending and distance driven."
+
+msgid "Par rapport à l'année précédente"
+msgstr "Compared with the previous year"
+
+msgid "D'une année sur l'autre"
+msgstr "Year on year"
+
+msgid "Dépenses et distance parcourue de chaque année."
+msgstr "Spending and distance driven each year."
+
+msgid "{} par rapport à la même période de {}"
+msgstr "{} compared with the same period in {}"
+
+msgid "{} à la même date en {}"
+msgstr "{} at the same date in {}"
+
+msgid "{} en {}"
+msgstr "{} in {}"
+
+msgid "{} pleins · {} le litre en moyenne"
+msgstr "{} fill-ups · {} per litre on average"
+
+msgid "{} pleins"
+msgstr "{} fill-ups"
+
+msgid "L'onglet Récap (Ctrl+0) est le tableau de bord du véhicule : dépenses depuis le début, coût moyen par mois et au kilomètre, distance par an, consommation, plus grosse dépense, courbe du kilométrage, répartition par poste et par année."
+msgstr "The Summary tab (Ctrl+0) is the vehicle's dashboard: spending since the beginning, average cost per month and per kilometre, distance per year, consumption, largest expense, mileage curve, breakdown by item and by year."
+
+msgid "Statistiques (Ctrl+T) : dépenses de l'année pour un véhicule ou pour tous, mois par mois et par poste, distance parcourue, coût au kilomètre, consommation, comparaison avec l'année précédente et d'une année sur l'autre. Avec un seul véhicule, la courbe de son kilométrage. La prime d'assurance est répartie sur les mois qu'elle couvre."
+msgstr "Statistics (Ctrl+T): spending for the year, for one vehicle or all of them, by month and by item, distance driven, cost per kilometre, consumption, comparison with the previous year and year on year. With a single vehicle, its mileage curve. The insurance premium is spread over the months it covers."
+
+msgid "fichier introuvable"
+msgstr "file not found"

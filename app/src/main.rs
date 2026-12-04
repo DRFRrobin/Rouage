@@ -8,6 +8,7 @@ mod backups;
 mod controller;
 mod files;
 mod i18n;
+mod instance;
 mod notify;
 mod ocr;
 mod pdf;
@@ -35,27 +36,67 @@ fn default_file() -> PathBuf {
     home.join("mes-vehicules.rge")
 }
 
-/// Fichier à ouvrir : celui passé en argument (double-clic sur un `.rge`), sinon le dernier
-/// ouvert, sinon le fichier par défaut.
+/// Fichier passé en argument (double-clic sur un `.rge`, « Ouvrir avec »), options écartées.
+fn file_argument() -> Option<PathBuf> {
+    std::env::args_os()
+        .skip(1)
+        .find(|a| !a.to_string_lossy().starts_with("--"))
+        .map(PathBuf::from)
+}
+
+/// Fichier à ouvrir : celui passé en argument, sinon le dernier ouvert, sinon le fichier par
+/// défaut. Si le fichier passé en argument ne s'ouvre pas, Rouage démarre sur le dernier fichier
+/// et le dernier élément du résultat dit pourquoi.
 ///
-/// Le dernier booléen dit si ce fichier est protégé par mot de passe : il sera demandé dans la
-/// fenêtre, et la base renvoyée n'est en attendant qu'une base vide en mémoire.
+/// Le booléen dit si le fichier est protégé par mot de passe : il sera demandé dans la fenêtre,
+/// et la base renvoyée n'est en attendant qu'une base vide en mémoire.
+#[allow(clippy::type_complexity)]
 fn open_start_file(
     settings: &Settings,
-) -> Result<(Store, PathBuf, bool), rouage_storage::StorageError> {
+) -> Result<(Store, PathBuf, bool, Option<String>), rouage_storage::StorageError> {
     let open = |path: PathBuf| match Store::open(&path) {
         Err(StorageError::PasswordRequired) => Ok((Store::open_in_memory()?, path, true)),
         r => r.map(|s| (s, path, false)),
     };
-    if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
-        return open(path);
+    let mut failure = None;
+    if let Some(path) = file_argument() {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if !path.is_file() {
+            failure = Some(i18n::trf(
+                "Impossible d'ouvrir « {} » : {}",
+                &[&name, &i18n::tr("fichier introuvable")],
+            ));
+        } else {
+            match open(path) {
+                Ok((s, p, locked)) => return Ok((s, p, locked, None)),
+                Err(e) => {
+                    failure = Some(i18n::trf(
+                        "Impossible d'ouvrir « {} » : {}",
+                        &[&name, &e.to_string()],
+                    ))
+                }
+            }
+        }
     }
     if let Some(last) = settings.recent.iter().find(|p| p.is_file())
-        && let Ok(opened) = open(last.clone())
+        && let Ok((s, p, locked)) = open(last.clone())
     {
-        return Ok(opened);
+        return Ok((s, p, locked, failure));
     }
-    open(default_file())
+    open(default_file()).map(|(s, p, locked)| (s, p, locked, failure))
+}
+
+/// Remet la fenêtre au premier plan (fichier envoyé par un double-clic).
+fn bring_to_front(ui: &AppWindow) {
+    use slint::ComponentHandle;
+    use slint::winit_030::WinitWindowAccessor;
+    ui.window().with_winit_window(|w| {
+        w.set_minimized(false);
+        w.focus_window();
+    });
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -69,15 +110,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         return Ok(());
     }
-    let (store, path, locked) = open_start_file(&settings)?;
+    // Rouage est déjà ouvert : c'est sa fenêtre qui ouvre le fichier double-cliqué.
+    if let Some(file) = file_argument()
+        && instance::hand_over(&file)
+    {
+        return Ok(());
+    }
+    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
+    i18n::set_rust_language(&lang);
+    let (store, path, locked, failure) = open_start_file(&settings)?;
 
     let ui = AppWindow::new()?;
     // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
     // la langue du système. `ROUAGE_LANG` remplace le réglage (captures d'écran, tests).
-    let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
     i18n::set_language(&lang);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
     controller::install(&ui, store, path, settings, locked);
+    if let Some(msg) = failure {
+        ui.set_status_text(msg.into());
+    }
+
+    // Fichiers double-cliqués pendant que cette fenêtre est ouverte.
+    let weak = ui.as_weak();
+    instance::listen(move |file| {
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            ui.invoke_open_recent(file.to_string_lossy().as_ref().into());
+            bring_to_front(&ui);
+        });
+    });
 
     start_update_check(&ui);
 
@@ -119,7 +179,7 @@ fn start_update_check(ui: &AppWindow) {
             if let Err(e) = open::that_detached(&url)
                 && let Some(ui) = weak.upgrade()
             {
-                ui.set_status_text(slint::format!("Impossible d'ouvrir {} : {}", url, e));
+                ui.set_status_text(slint::format!("Impossible d'ouvrir « {} » : {}", url, e));
             }
         }
         Some(update::Available::Install(up)) => {

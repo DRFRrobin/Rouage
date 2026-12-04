@@ -1,12 +1,14 @@
-// Statistiques : dépenses par mois et par poste, coût au kilomètre, comparaison des véhicules.
+// Statistiques : dépenses par mois et par poste, coût au kilomètre, consommation, comparaison avec
+// l'année précédente, des années et des véhicules, courbe du compteur d'un véhicule.
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { Labels, StatBar, StatsView, VehicleCost } from "../data.slint";
 import { EmptyState, Icons, Select, StatCard } from "../widgets.slint";
+import { KmChartView } from "km-chart.slint";
 
 // Panneau blanc à titre.
-component Panel inherits Rectangle {
+export component Panel inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
     background: Theme.surface;
@@ -16,6 +18,7 @@ component Panel inherits Rectangle {
     VerticalLayout {
         padding: 18px;
         spacing: 14px;
+        alignment: start;
         VerticalLayout {
             spacing: 2px;
             Text {
@@ -123,16 +126,18 @@ component MonthChart inherits Rectangle {
 }
 
 // Ligne de répartition : libellé, barre proportionnelle, montant et part.
-component ShareRow inherits HorizontalLayout {
+export component ShareRow inherits HorizontalLayout {
     in property <string> label;
     in property <string> value;
     in property <string> share;
     in property <float> ratio;
     in property <string> detail;
+    in property <length> label-width: 150px;
+    in property <length> detail-width: 90px;
     spacing: 12px;
     height: 30px;
     Text {
-        width: 150px;
+        width: root.label-width;
         text: root.label;
         color: Theme.ink;
         vertical-alignment: center;
@@ -157,7 +162,7 @@ component ShareRow inherits HorizontalLayout {
         vertical-alignment: center;
     }
     Text {
-        width: 90px;
+        width: root.detail-width;
         text: root.detail != "" ? root.detail : root.share;
         color: Theme.ink-faint;
         font-size: Theme.text-sm;
@@ -265,6 +270,31 @@ export component StatsPage inherits VerticalLayout {
                 }
             }
 
+            HorizontalLayout {
+                spacing: 12px;
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.calendar;
+                    label: @tr("Par rapport à l'année précédente");
+                    value: root.view.change == "" ? "—" : root.view.change;
+                    detail: root.view.change-detail;
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.fuel;
+                    label: @tr("Consommation moyenne");
+                    value: root.view.consumption == "" ? "—" : root.view.consumption;
+                    detail: root.view.consumption-detail;
+                }
+                StatCard {
+                    horizontal-stretch: 1;
+                    icon: Icons.wrench;
+                    label: @tr("Plus grosse dépense");
+                    value: root.view.largest == "" ? "—" : root.view.largest;
+                    detail: root.view.largest-detail;
+                }
+            }
+
             Panel {
                 title: @tr("Dépenses par mois");
                 subtitle: @tr("Prime d'assurance répartie sur les mois couverts.");
@@ -286,6 +316,32 @@ export component StatsPage inherits VerticalLayout {
                         share: c.share;
                         ratio: c.ratio;
                     }
+                }
+            }
+
+            if root.view.years.length > 1: Panel {
+                title: @tr("D'une année sur l'autre");
+                subtitle: @tr("Dépenses et distance parcourue de chaque année.");
+                VerticalLayout {
+                    spacing: 4px;
+                    for y in root.view.years: ShareRow {
+                        label-width: 60px;
+                        detail-width: 170px;
+                        label: y.year;
+                        value: y.total;
+                        ratio: y.ratio;
+                        detail: y.detail;
+                    }
+                }
+            }
+
+            if root.view.chart.points.length >= 2: Panel {
+                title: root.view.chart-title;
+                subtitle: @tr("Tous les relevés du compteur : entretiens, pleins, contrôles techniques et saisies.");
+                KmChartView {
+                    height: 260px;
+                    chart: root.view.chart;
+                    description: root.view.chart-title + " : " + root.view.chart.points[0].date + ", " + root.view.chart.points[0].km + " ; " + root.view.chart.points[root.view.chart.points.length - 1].date + ", " + root.view.chart.points[root.view.chart.points.length - 1].km;
                 }
             }
 

@@ -7,7 +7,7 @@ photos, carte grise scannée, contrôles techniques, pleins, assurances, amendes
 Application de bureau en Rust avec une interface [Slint](https://slint.dev), en français et en
 anglais. Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
 
-> État : version 1 (0.1.24). Le guide d'utilisation est dans l'application (menu Aide, F1).
+> État : version 1 (0.1.25). Le guide d'utilisation est dans l'application (menu Aide, F1).
 
 ## Fonctions
 
@@ -17,7 +17,12 @@ anglais. Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
   d'assurance, amendes à payer, pneus usés ou trop vieux ; page « À venir », notifications au
   lancement et, en option, au démarrage de l'ordinateur.
 - Pleins et consommation, assurance, amendes, autres frais, pneus.
-- Statistiques de dépenses (par mois, par poste, coût au km) ; exports CSV et carnet PDF.
+- Onglet « Récap » par véhicule : dépenses depuis le début, coût par mois et au km, distance par
+  an, consommation, courbe du kilométrage, répartition par poste et par année.
+- Statistiques de dépenses (par mois, par poste, coût au km, consommation, comparaison avec
+  l'année précédente) ; exports CSV et carnet PDF.
+- Double-clic sur un fichier `.rge` : il s'ouvre dans Rouage, dans la fenêtre déjà ouverte s'il y
+  en a une.
 - Copies de sécurité quotidiennes, vérification du fichier, protection par mot de passe
   (chiffrement SQLCipher).
 - Thème clair ou sombre, interface en français ou en anglais.

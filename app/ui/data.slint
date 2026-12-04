@@ -79,15 +79,16 @@ export struct ReadingRow {
 // Onglets de la page d'un véhicule, dans l'ordre d'affichage. Le reste de l'interface et le Rust
 // n'utilisent que ces noms : ajouter un onglet ne demande de renuméroter qu'ici.
 export global Tab {
-    out property <int> maintenance: 0;
-    out property <int> inspections: 1;
-    out property <int> fuel: 2;
-    out property <int> costs: 3;
-    out property <int> alerts: 4;
-    out property <int> odometer: 5;
-    out property <int> photos: 6;
-    out property <int> registration: 7;
-    out property <int> details: 8;
+    out property <int> recap: 0;
+    out property <int> maintenance: 1;
+    out property <int> inspections: 2;
+    out property <int> fuel: 3;
+    out property <int> costs: 4;
+    out property <int> alerts: 5;
+    out property <int> odometer: 6;
+    out property <int> photos: 7;
+    out property <int> registration: 8;
+    out property <int> details: 9;
 }
 
 export global Labels {
@@ -444,6 +445,62 @@ export struct VehicleCost {
     ratio: float,
 }
 
+// Graphique du compteur. Les positions sont des fractions (0 à 1) de la zone de tracé, origine en
+// bas à gauche ; `line` et `area` sont des tracés SVG dans un carré de 1000 × 1000 (y vers le bas).
+export struct ChartPoint {
+    x: float,
+    y: float,
+    x0: float, // zone de survol du point : de x0 à x1
+    x1: float,
+    date: string,
+    km: string,
+}
+
+export struct ChartTick {
+    ratio: float,
+    text: string,
+    month: int, // 0 à 11 : nom court du mois devant `text` ; -1 : `text` seul
+}
+
+export struct KmChart {
+    points: [ChartPoint],
+    line: string,
+    area: string,
+    y-ticks: [ChartTick],
+    x-ticks: [ChartTick],
+}
+
+// Une ligne « année » : total et distance de l'année.
+export struct YearRow {
+    year: string,
+    total: string,
+    ratio: float,
+    detail: string,
+}
+
+// Onglet Récap d'un véhicule : chiffres clés depuis le début, année en cours, graphique du compteur.
+export struct RecapView {
+    has-spends: bool,
+    total: string,
+    since: string,
+    per-month: string,
+    per-year: string,
+    km-per-year: string,
+    km-per-month: string,
+    per-km: string,
+    per-100: string,
+    consumption: string,
+    fuel-per-100: string,
+    this-year: string,
+    this-year-label: string,
+    year-change: string, // « +12 % par rapport à 2025 », vide sans comparaison
+    largest: string,
+    largest-detail: string,
+    categories: [StatBar],
+    years: [YearRow],
+    chart: KmChart,
+}
+
 export struct StatsView {
     has-data: bool,
     total: string,
@@ -456,4 +513,13 @@ export struct StatsView {
     months: [StatBar],
     categories: [StatBar],
     vehicles: [VehicleCost], // comparaison, quand tous les véhicules sont affichés
+    consumption: string,
+    consumption-detail: string,
+    change: string, // « +12 % »
+    change-detail: string,
+    largest: string,
+    largest-detail: string,
+    years: [YearRow], // toutes les années, pour comparer
+    chart: KmChart, // un seul véhicule affiché
+    chart-title: string,
 }

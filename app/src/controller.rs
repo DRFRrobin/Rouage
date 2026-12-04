@@ -28,6 +28,7 @@ mod inspections;
 mod insurance;
 mod password;
 mod providers;
+mod recap;
 mod registration;
 mod safety;
 mod stats;
@@ -334,6 +335,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     costs::install(ui, &ctx);
     tires::install(ui, &ctx);
     stats::install(ui, &ctx);
+    recap::install(ui, &ctx);
     export::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
@@ -811,6 +813,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     tires::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
     alerts::refresh(st, ui)?;
+    recap::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
     Ok(())
 }

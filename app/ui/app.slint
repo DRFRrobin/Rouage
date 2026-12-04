@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -24,6 +24,7 @@ import { InsuranceDialog, InsurancePage } from "pages/insurance.slint";
 import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
 import { StatsPage } from "pages/stats.slint";
+import { RecapPage } from "pages/recap.slint";
 import { AboutDialog, ConfirmDialog, PasswordDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { HelpDialog } from "pages/help.slint";
 import { Splash } from "splash.slint";
@@ -173,6 +174,9 @@ export component AppWindow inherits Window {
     in-out property <int> stats-vehicle: 0;
     in-out property <int> stats-year: 0;
     callback show-stats();
+    // Onglet Récap du véhicule affiché : recalculé à chaque affichage de l'onglet.
+    in property <RecapView> recap;
+    callback show-recap();
     callback stats-changed();
 
     // --- Pneus (vue de l'onglet Entretiens)
@@ -402,6 +406,11 @@ export component AppWindow inherits Window {
     // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord.
     in-out property <int> section: 0;
     in-out property <int> page: 0;
+    changed page => {
+        if root.page == Tab.recap {
+            root.show-recap();
+        }
+    }
     property <int> odometer-focus;
     // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien,
     // 3 suppression d'un contact.
@@ -618,6 +627,14 @@ export component AppWindow inherits Window {
                 }
             }
             MenuSeparator { }
+            MenuItem {
+                title: @tr("Récap");
+                shortcut: @keys(Control + "0");
+                enabled: root.has-vehicle;
+                activated => {
+                    root.go-to(Tab.recap);
+                }
+            }
             MenuItem {
                 title: @tr("Entretiens");
                 shortcut: @keys(Control + "1");
@@ -1231,6 +1248,7 @@ export component AppWindow inherits Window {
                             TabBar {
                                 current <=> root.page;
                                 tabs: [
+                                    { label: @tr("Récap"), icon: Icons.chart },
                                     { label: @tr("Entretiens"), icon: Icons.wrench },
                                     { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
                                     { label: @tr("Carburant"), icon: Icons.fuel },
@@ -1245,6 +1263,10 @@ export component AppWindow inherits Window {
                         }
                     }
 
+                    if root.page == Tab.recap: RecapPage {
+                        vertical-stretch: 1;
+                        view: root.recap;
+                    }
                     if root.page == Tab.maintenance && root.maintenance-view == 1: TiresPage {
                         vertical-stretch: 1;
                         rows: root.tires;
