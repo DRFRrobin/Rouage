@@ -62,6 +62,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_fuel_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "fuel_entry", i64::from(id))?;
                 st.store.delete_fuel(i64::from(id))?;
             }
             close(ui);

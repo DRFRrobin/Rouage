@@ -7,7 +7,7 @@
 import { Palette } from "std-widgets.slint";
 import { Motion, Theme } from "theme.slint";
 import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, PageVeil, Plate, ScrimFade, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, Icon, IconButton, Icons, Modal, PageVeil, Plate, ScrimFade, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
 import { VehicleFormPage } from "pages/vehicle-form.slint";
@@ -138,6 +138,8 @@ export component AppWindow inherits Window {
     callback search-maintenance(string);
     callback save-maintenance();
     callback cancel-maintenance();
+    // Vrai si le formulaire en pleine page (entretien, contrôle) a changé depuis son ouverture.
+    pure callback editor-changed() -> bool;
     callback delete-maintenance();
     callback add-item();
     callback remove-item(int);
@@ -332,6 +334,25 @@ export component AppWindow inherits Window {
     in-out property <int> status-tick;
     in property <string> status-a;
     in property <string> status-b;
+    // Message de suppression qui propose « Annuler » : le Rust y recopie `status-tick`.
+    in-out property <int> undo-tick: -1;
+    property <bool> can-undo: root.undo-tick == root.status-tick && root.status-hidden-tick != root.status-tick;
+    callback undo-delete();
+    // Message effacé (`status-hidden-tick` = `status-tick`) : un succès s'efface seul après
+    // quelques secondes ; une erreur reste jusqu'à sa croix, au changement de page ou au
+    // message suivant.
+    property <int> status-hidden-tick: -1;
+    function hide-status-error() {
+        if root.status-is-error() {
+            root.status-hidden-tick = root.status-tick;
+        }
+    }
+    changed content-key => {
+        root.hide-status-error();
+    }
+    changed tab-key => {
+        root.hide-status-error();
+    }
 
     function status-message() -> string {
         if status-code == 1 { return @tr("Véhicule enregistré."); }
@@ -404,11 +425,14 @@ export component AppWindow inherits Window {
         if status-code == 70 { return @tr("Rappels au démarrage désactivés."); }
         if status-code == 71 { return @tr("Impossible de modifier le lancement au démarrage : {}", status-a); }
         if status-code == 68 { return @tr("Mot de passe retiré : le fichier est de nouveau en clair."); }
+        if status-code == 72 { return @tr("Relevé supprimé."); }
+        if status-code == 73 { return @tr("Suppression annulée : l'élément est de retour."); }
+        if status-code == 74 { return @tr("Impossible d'annuler la suppression : {}", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 74 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -421,10 +445,36 @@ export component AppWindow inherits Window {
         }
     }
     property <int> odometer-focus;
-    // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 2 suppression de l'entretien,
-    // 3 suppression d'un contact, 4 d'un contrôle technique, 5 de la carte grise, 6 d'un relevé
-    // kilométrique, 7 d'une photo.
+    // Boîte de dialogue ouverte : 0 aucune, 1 suppression du véhicule, 8 abandon d'une saisie en
+    // pleine page. Les autres suppressions se font sans question : la barre d'état propose
+    // « Annuler » (Ctrl+Z).
     property <int> confirm: 0;
+    // Formulaire dont l'abandon attend confirmation : 1 entretien, 2 contrôle, 3 contact.
+    property <int> discard-target;
+    // Contact tel qu'à l'ouverture de sa fiche.
+    property <ProviderForm> provider-initial;
+    property <int> provider-form-id: root.provider-form.id;
+    changed provider-form-id => {
+        root.provider-initial = root.provider-form;
+    }
+    // « Annuler » d'un formulaire : demande d'abord si une saisie commencée doit être abandonnée.
+    function cancel-editor(target: int) {
+        if target == 3 ? root.provider-form != root.provider-initial : root.editor-changed() {
+            root.discard-target = target;
+            root.confirm = 8;
+        } else {
+            root.discard-editor(target);
+        }
+    }
+    function discard-editor(target: int) {
+        if target == 1 {
+            root.cancel-maintenance();
+        } else if target == 2 {
+            root.cancel-inspection();
+        } else {
+            root.cancel-provider();
+        }
+    }
     property <bool> show-shortcuts;
     property <bool> show-help;
     property <bool> show-about;
@@ -432,8 +482,6 @@ export component AppWindow inherits Window {
     // Dialogue de saisie ouvert (plein, amende, pneus…) : Ctrl+S l'enregistre via `submit-request`.
     property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0;
     property <int> submit-request;
-    // Relevé ou photo dont la suppression attend confirmation.
-    property <int> pending-delete-id;
 
     function go-to(p: int) {
         if root.has-vehicle && !root.editing {
@@ -531,6 +579,14 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + Shift + S);
                 activated => {
                     root.save-as();
+                }
+            }
+            MenuItem {
+                title: @tr("Annuler la suppression");
+                enabled: root.can-undo && !root.modal-open;
+                shortcut: @keys(Control + Z);
+                activated => {
+                    root.undo-delete();
                 }
             }
             MenuSeparator { }
@@ -1129,10 +1185,10 @@ export component AppWindow inherits Window {
                         root.save-provider();
                     }
                     cancel => {
-                        root.cancel-provider();
+                        root.cancel-editor(3);
                     }
                     request-delete => {
-                        root.confirm = 3;
+                        root.delete-provider();
                     }
                 }
 
@@ -1144,10 +1200,10 @@ export component AppWindow inherits Window {
                         root.save-inspection();
                     }
                     cancel => {
-                        root.cancel-inspection();
+                        root.cancel-editor(2);
                     }
                     request-delete => {
-                        root.confirm = 4;
+                        root.delete-inspection();
                     }
                     attach-report => {
                         root.attach-report();
@@ -1173,10 +1229,10 @@ export component AppWindow inherits Window {
                         root.save-maintenance();
                     }
                     cancel => {
-                        root.cancel-maintenance();
+                        root.cancel-editor(1);
                     }
                     request-delete => {
-                        root.confirm = 2;
+                        root.delete-maintenance();
                     }
                     add-item => {
                         root.add-item();
@@ -1467,8 +1523,7 @@ export component AppWindow inherits Window {
                                 root.add-reading(d, k);
                             }
                             delete-reading(id) => {
-                                root.pending-delete-id = id;
-                                root.confirm = 6;
+                                root.delete-reading(id);
                             }
                         }
                         if root.page == Tab.photos: PhotosPage {
@@ -1487,8 +1542,7 @@ export component AppWindow inherits Window {
                                 root.photo-caption-edited(id, t);
                             }
                             delete-photo(id) => {
-                                root.pending-delete-id = id;
-                                root.confirm = 7;
+                                root.delete-photo(id);
                             }
                             open-attachment(id) => {
                                 root.open-attachment(id);
@@ -1564,7 +1618,7 @@ export component AppWindow inherits Window {
                                 root.apply-registration();
                             }
                             request-delete => {
-                                root.confirm = 5;
+                                root.delete-registration();
                             }
                         }
                         if root.page == Tab.details: VehicleFormPage {
@@ -1615,7 +1669,16 @@ export component AppWindow inherits Window {
                     property <bool> shown: false;
                     property <bool> lit: true;
                     property <bool> info: root.status-code == 20 || root.status-code == 65;
+                    property <bool> gone: root.status-hidden-tick == root.status-tick;
                     horizontal-stretch: 1;
+                    // Un succès s'efface seul (plus tard s'il propose « Annuler ») ; une erreur reste.
+                    Timer {
+                        interval: root.can-undo ? 15s : 6s;
+                        running: !msg.gone && !root.status-is-error() && root.status-message() != "";
+                        triggered => {
+                            root.status-hidden-tick = root.status-tick;
+                        }
+                    }
                     Timer {
                         interval: 1ms;
                         running: !parent.shown;
@@ -1636,7 +1699,7 @@ export component AppWindow inherits Window {
                             y: (parent.height - self.height) / 2 + (msg.shown ? 0px : Motion.shift);
                             height: 22px;
                             border-radius: 11px;
-                            opacity: msg.shown ? 1 : 0;
+                            opacity: msg.shown && !msg.gone ? 1 : 0;
                             background: !msg.lit ? Theme.chrome : root.status-is-error() ? Theme.danger-soft : msg.info ? Theme.steel-soft : Theme.success-soft;
                             animate y, opacity { duration: Motion.normal; easing: ease-out; }
                             animate background { duration: Motion.slow; easing: ease-in-out; }
@@ -1656,6 +1719,39 @@ export component AppWindow inherits Window {
                                     font-size: Theme.text-sm;
                                     vertical-alignment: center;
                                     overflow: elide;
+                                }
+                                if root.can-undo && !msg.gone: undo-touch := TouchArea {
+                                    width: undo-text.preferred-width;
+                                    mouse-cursor: pointer;
+                                    accessible-role: button;
+                                    accessible-label: @tr("Annuler la suppression");
+                                    accessible-action-default => {
+                                        root.undo-delete();
+                                    }
+                                    clicked => {
+                                        root.undo-delete();
+                                    }
+                                    undo-text := Text {
+                                        text: @tr("Annuler");
+                                        color: Theme.steel;
+                                        font-size: Theme.text-sm;
+                                        font-weight: Theme.weight-semibold;
+                                        vertical-alignment: center;
+                                    }
+                                    Rectangle {
+                                        y: parent.height - 4px;
+                                        height: 1px;
+                                        background: undo-touch.has-hover ? Theme.steel : transparent;
+                                    }
+                                }
+                                if root.status-is-error() && !msg.gone: IconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    size: 18px;
+                                    icon: Icons.close;
+                                    label: @tr("Effacer le message");
+                                    clicked => {
+                                        root.status-hidden-tick = root.status-tick;
+                                    }
                                 }
                             }
                         }
@@ -1700,28 +1796,30 @@ export component AppWindow inherits Window {
     }
 
     // --- Boîtes de dialogue
-    if root.confirm == 1: ConfirmDialog {
-        title: @tr("Supprimer « {} » ?", root.vehicle-form.name);
-        message: @tr("Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Cette action est définitive. Pour simplement le masquer, archivez-le.");
-        confirm-text: @tr("Supprimer définitivement");
+    if root.confirm == 8: ConfirmDialog {
+        title: @tr("Abandonner la saisie ?");
+        message: @tr("Les modifications de ce formulaire n'ont pas été enregistrées et seront perdues.");
+        confirm-text: @tr("Abandonner");
+        cancel-text: @tr("Continuer la saisie");
+        confirm-icon: Icons.close;
         close => {
             root.confirm = 0;
         }
         confirmed => {
             root.confirm = 0;
-            root.delete-vehicle();
+            root.discard-editor(root.discard-target);
         }
     }
-    if root.confirm == 2: ConfirmDialog {
-        title: @tr("Supprimer cet entretien ?");
-        message: @tr("L'entretien du {}, son détail et son relevé kilométrique seront effacés. Cette action est définitive.", root.maintenance-form.date);
+    if root.confirm == 1: ConfirmDialog {
+        title: @tr("Supprimer « {} » ?", root.vehicle-form.name);
+        message: @tr("Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Vous pourrez annuler juste après (Ctrl+Z) ; pour simplement le masquer, archivez-le.");
         confirm-text: @tr("Supprimer");
         close => {
             root.confirm = 0;
         }
         confirmed => {
             root.confirm = 0;
-            root.delete-maintenance();
+            root.delete-vehicle();
         }
     }
     if root.rule-form.id >= 0: RuleDialog {
@@ -1738,18 +1836,6 @@ export component AppWindow inherits Window {
         }
         category-changed(i) => {
             root.rule-category-changed(i);
-        }
-    }
-    if root.confirm == 4: ConfirmDialog {
-        title: @tr("Supprimer ce contrôle technique ?");
-        message: @tr("Le contrôle du {}, son procès-verbal et son relevé kilométrique seront effacés. Cette action est définitive.", root.inspection-form.date);
-        confirm-text: @tr("Supprimer");
-        close => {
-            root.confirm = 0;
-        }
-        confirmed => {
-            root.confirm = 0;
-            root.delete-inspection();
         }
     }
     if root.fuel-form.id >= 0: FuelDialog {
@@ -1863,54 +1949,6 @@ export component AppWindow inherits Window {
         }
         confirmed => {
             root.download-ocr-and-read();
-        }
-    }
-    if root.confirm == 5: ConfirmDialog {
-        title: @tr("Supprimer la carte grise ?");
-        message: @tr("Les rubriques saisies et le scan joint seront effacés du fichier. La fiche du véhicule n'est pas modifiée. Cette action est définitive.");
-        confirm-text: @tr("Supprimer");
-        close => {
-            root.confirm = 0;
-        }
-        confirmed => {
-            root.confirm = 0;
-            root.delete-registration();
-        }
-    }
-    if root.confirm == 6: ConfirmDialog {
-        title: @tr("Supprimer ce relevé ?");
-        message: @tr("Le relevé du compteur sera effacé de l'historique. Cette action est définitive.");
-        confirm-text: @tr("Supprimer");
-        close => {
-            root.confirm = 0;
-        }
-        confirmed => {
-            root.confirm = 0;
-            root.delete-reading(root.pending-delete-id);
-        }
-    }
-    if root.confirm == 7: ConfirmDialog {
-        title: @tr("Retirer cette photo ?");
-        message: @tr("La photo sera effacée du fichier. Cette action est définitive ; pensez à l'enregistrer ailleurs si vous voulez la garder.");
-        confirm-text: @tr("Retirer");
-        close => {
-            root.confirm = 0;
-        }
-        confirmed => {
-            root.confirm = 0;
-            root.delete-photo(root.pending-delete-id);
-        }
-    }
-    if root.confirm == 3: ConfirmDialog {
-        title: @tr("Supprimer « {} » ?", root.provider-form.name);
-        message: root.provider-form.uses == 0 ? @tr("Le contact sera retiré du carnet d'adresses.") : @tr("Le contact sera retiré du carnet d'adresses. Les {} fiche(s) qui le citent seront conservées, sans garage ni centre indiqué.", root.provider-form.uses);
-        confirm-text: @tr("Supprimer");
-        close => {
-            root.confirm = 0;
-        }
-        confirmed => {
-            root.confirm = 0;
-            root.delete-provider();
         }
     }
     if root.integrity-problems != "": Modal {

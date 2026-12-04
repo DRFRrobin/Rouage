@@ -214,6 +214,12 @@ export component FuelPage inherits VerticalLayout {
 
 export component FuelDialog inherits Modal {
     in-out property <FuelForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <FuelForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     in property <[string]> stations;
     callback save();
     callback request-delete();
@@ -319,7 +325,7 @@ export component FuelDialog inherits Modal {
             text: @tr("Annuler");
             kind: ButtonKind.ghost;
             clicked => {
-                root.close();
+                root.request-close();
             }
         }
         Button {

@@ -235,7 +235,7 @@ export component TextField inherits Rectangle {
                 enabled: root.enabled;
                 input-type: root.input-type;
                 color: root.on-dark ? Theme.sidebar-ink : root.enabled ? Theme.ink : Theme.ink-muted;
-                selection-background-color: Theme.accent-soft;
+                selection-background-color: Theme.focus-soft;
                 selection-foreground-color: Theme.ink;
                 font-size: Theme.text-md;
                 vertical-alignment: center;
@@ -296,7 +296,7 @@ export component TextArea inherits Rectangle {
         single-line: false;
         wrap: word-wrap;
         color: Theme.ink;
-        selection-background-color: Theme.accent-soft;
+        selection-background-color: Theme.focus-soft;
         selection-foreground-color: Theme.ink;
         font-size: Theme.text-md;
         accessible-label: root.label != "" ? root.label : root.placeholder;
@@ -836,7 +836,20 @@ export component Modal inherits Rectangle {
     in property <bool> is-form: false;
     // Incrémenté par la fenêtre (Ctrl+S du menu) pour enregistrer le formulaire affiché.
     in property <int> submit-request;
+    // Formulaire modifié depuis l'ouverture : Échap, la croix ou « Annuler » demandent d'abord
+    // si l'on abandonne la saisie.
+    in property <bool> dirty: false;
+    property <bool> asking: false;
     callback close();
+    // Fermeture demandée par l'utilisateur (Échap, croix, Annuler).
+    public function request-close() {
+        if root.is-form && root.dirty && !root.asking {
+            root.asking = true;
+        } else {
+            root.asking = false;
+            root.close();
+        }
+    }
     callback submit-form();
     changed submit-request => {
         if root.form-ready {
@@ -877,7 +890,12 @@ export component Modal inherits Rectangle {
         }
         key-pressed(event) => {
             if event.text == Key.Escape {
-                root.close();
+                if root.asking {
+                    // Échap sur la question : on reprend la saisie.
+                    root.asking = false;
+                } else {
+                    root.request-close();
+                }
                 return accept;
             }
             reject
@@ -917,11 +935,59 @@ export component Modal inherits Rectangle {
                         icon: Icons.close;
                         label: @tr("Fermer");
                         clicked => {
-                            root.close();
+                            root.request-close();
                         }
                     }
                 }
                 @children
+            }
+            // Abandonner une saisie commencée ? La question couvre la fenêtre, qui reste ouverte.
+            if root.asking: Rectangle {
+                border-radius: 10px;
+                background: Theme.surface.with-alpha(0.94);
+                accessible-role: groupbox;
+                accessible-label: @tr("Abandonner la saisie ?");
+                TouchArea { }
+                VerticalLayout {
+                    alignment: center;
+                    padding: 28px;
+                    spacing: 10px;
+                    Text {
+                        text: @tr("Abandonner la saisie ?");
+                        color: Theme.ink;
+                        font-family: Theme.font-display;
+                        font-weight: Theme.weight-bold;
+                        font-size: Theme.title-sm;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: @tr("Les informations saisies dans cette fenêtre n'ont pas été enregistrées et seront perdues.");
+                        color: Theme.ink-muted;
+                        font-size: Theme.text-md;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        padding-top: 8px;
+                        Button {
+                            text: @tr("Abandonner");
+                            kind: ButtonKind.danger-ghost;
+                            clicked => {
+                                root.asking = false;
+                                root.close();
+                            }
+                        }
+                        keep := Button {
+                            text: @tr("Continuer la saisie");
+                            kind: ButtonKind.primary;
+                            clicked => {
+                                root.asking = false;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -930,29 +996,16 @@ export component Modal inherits Rectangle {
     }
 }
 
-// Bouton « Supprimer » des formulaires : un premier clic l'arme (« Confirmer la suppression »),
-// un second, dans les 4 secondes, supprime. Évite une suppression définitive par erreur.
+// Bouton « Supprimer » des formulaires. Pas de confirmation : la barre d'état propose ensuite
+// « Annuler » (Ctrl+Z), qui remet l'élément en place.
 export component DeleteButton inherits Button {
     in property <string> label: @tr("Supprimer");
     callback confirmed();
-    property <bool> armed: false;
-    text: self.armed ? @tr("Confirmer la suppression") : root.label;
+    text: root.label;
     icon: Icons.trash;
-    kind: self.armed ? ButtonKind.danger : ButtonKind.danger-ghost;
+    kind: ButtonKind.danger-ghost;
     clicked => {
-        if self.armed {
-            self.armed = false;
-            root.confirmed();
-        } else {
-            self.armed = true;
-        }
-    }
-    Timer {
-        interval: 4s;
-        running: root.armed;
-        triggered => {
-            root.armed = false;
-        }
+        root.confirmed();
     }
 }
 

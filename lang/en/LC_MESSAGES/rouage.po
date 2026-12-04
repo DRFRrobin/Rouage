@@ -214,18 +214,6 @@ msgstr "Version {}"
 msgid "Supprimer « {} » ?"
 msgstr "Delete “{}”?"
 
-msgid "Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Cette action est définitive. Pour simplement le masquer, archivez-le."
-msgstr "The vehicle and its whole history (services, photos, invoices, readings) will be erased from the file. This cannot be undone. To simply hide it, archive it."
-
-msgid "Supprimer définitivement"
-msgstr "Delete permanently"
-
-msgid "Supprimer cet entretien ?"
-msgstr "Delete this service?"
-
-msgid "L'entretien du {}, son détail et son relevé kilométrique seront effacés. Cette action est définitive."
-msgstr "The service of {}, its details and its odometer reading will be erased. This cannot be undone."
-
 msgid "Supprimer"
 msgstr "Delete"
 
@@ -937,9 +925,6 @@ msgstr "Attach the report…"
 msgid "Joindre un document…"
 msgstr "Attach a document…"
 
-msgid "Le contrôle du {}, son procès-verbal et son relevé kilométrique seront effacés. Cette action est définitive."
-msgstr "The test of {}, its report and its odometer reading will be erased. This cannot be undone."
-
 msgid "Notez chaque contrôle : date, compteur, centre, résultat, défauts et procès-verbal. Rouage en déduit la prochaine échéance."
 msgstr "Record each test: date, odometer, centre, result, defects and report. Rouage works out the next due date."
 
@@ -999,9 +984,6 @@ msgstr "Result"
 
 msgid "Sert à calculer le premier contrôle technique."
 msgstr "Used to work out the first roadworthiness test."
-
-msgid "Supprimer ce contrôle technique ?"
-msgstr "Delete this roadworthiness test?"
 
 msgid "Une défaillance par ligne, telle qu'inscrite sur le procès-verbal."
 msgstr "One defect per line, as written on the report."
@@ -1338,12 +1320,6 @@ msgstr "Registration certificate saved. Fields to check: {}."
 
 msgid "Carte grise"
 msgstr "Registration"
-
-msgid "Supprimer la carte grise ?"
-msgstr "Delete the registration certificate?"
-
-msgid "Les rubriques saisies et le scan joint seront effacés du fichier. La fiche du véhicule n'est pas modifiée. Cette action est définitive."
-msgstr "The fields entered and the attached scan will be erased from the file. The vehicle details are not changed. This cannot be undone."
 
 msgid "Saisissez le dernier contrôle, la date de 1re mise en circulation dans la fiche du véhicule, ou la rubrique X.1 de la carte grise."
 msgstr "Enter the last test, the date of first registration in the vehicle details, or field X.1 of the registration certificate."
@@ -2440,26 +2416,11 @@ msgstr "Statistics (Ctrl+T): spending for the year, for one vehicle or all of th
 msgid "fichier introuvable"
 msgstr "file not found"
 
-msgid "Confirmer la suppression"
-msgstr "Confirm deletion"
-
 msgid "Onglet suivant"
 msgstr "Next tab"
 
 msgid "Onglet précédent"
 msgstr "Previous tab"
-
-msgid "Supprimer ce relevé ?"
-msgstr "Delete this reading?"
-
-msgid "Le relevé du compteur sera effacé de l'historique. Cette action est définitive."
-msgstr "The odometer reading will be removed from the history. This cannot be undone."
-
-msgid "Retirer cette photo ?"
-msgstr "Remove this photo?"
-
-msgid "La photo sera effacée du fichier. Cette action est définitive ; pensez à l'enregistrer ailleurs si vous voulez la garder."
-msgstr "The photo will be deleted from the file. This cannot be undone; save a copy elsewhere if you want to keep it."
 
 msgid "Ctrl+Maj+S"
 msgstr "Ctrl+Shift+S"
@@ -2484,3 +2445,36 @@ msgstr "Save the open form"
 
 msgid "Échap"
 msgstr "Esc"
+
+msgid "Abandonner la saisie ?"
+msgstr "Discard your changes?"
+
+msgid "Les informations saisies dans cette fenêtre n'ont pas été enregistrées et seront perdues."
+msgstr "What you typed in this window has not been saved and will be lost."
+
+msgid "Abandonner"
+msgstr "Discard"
+
+msgid "Continuer la saisie"
+msgstr "Keep editing"
+
+msgid "Relevé supprimé."
+msgstr "Reading deleted."
+
+msgid "Suppression annulée : l'élément est de retour."
+msgstr "Deletion undone: the item is back."
+
+msgid "Impossible d'annuler la suppression : {}"
+msgstr "Could not undo the deletion: {}"
+
+msgid "Annuler la suppression"
+msgstr "Undo deletion"
+
+msgid "Effacer le message"
+msgstr "Dismiss message"
+
+msgid "Les modifications de ce formulaire n'ont pas été enregistrées et seront perdues."
+msgstr "Your changes to this form have not been saved and will be lost."
+
+msgid "Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Vous pourrez annuler juste après (Ctrl+Z) ; pour simplement le masquer, archivez-le."
+msgstr "The vehicle and its whole history (services, photos, invoices, readings) will be removed from the file. You can undo right afterwards (Ctrl+Z); to simply hide it, archive it instead."

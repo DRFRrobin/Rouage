@@ -164,6 +164,12 @@ export component TiresPage inherits VerticalLayout {
 
 export component TireDialog inherits Modal {
     in-out property <TireForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <TireForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     in property <[string]> dimensions;
     in property <[string]> brands;
     callback save();
@@ -321,7 +327,7 @@ export component TireDialog inherits Modal {
             root.request-delete();
         }
         cancel => {
-            root.close();
+            root.request-close();
         }
         save => {
             root.save();

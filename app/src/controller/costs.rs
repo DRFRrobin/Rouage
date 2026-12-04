@@ -124,6 +124,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_fine_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "fine", i64::from(id))?;
                 st.store.delete_fine(i64::from(id))?;
             }
             ui.set_fine_form(FineForm {
@@ -213,6 +214,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_expense_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "expense", i64::from(id))?;
                 st.store.delete_expense(i64::from(id))?;
             }
             ui.set_expense_form(ExpenseForm {

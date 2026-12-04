@@ -123,6 +123,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     ui.on_delete_registration(move || {
         c.run(|st, ui| {
             if let Some(id) = st.registration.id {
+                super::keep_for_undo(st, "registration_card", id)?;
                 st.store.delete_registration(id)?;
             }
             refresh(st, ui)?;

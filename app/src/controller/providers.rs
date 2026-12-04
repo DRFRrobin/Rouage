@@ -95,6 +95,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_provider_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "provider", i64::from(id))?;
                 st.store.delete_provider(i64::from(id))?;
             }
             ui.set_provider_form(ProviderForm {

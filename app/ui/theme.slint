@@ -86,7 +86,10 @@ export global Theme {
     // Traits
     out property <color> line: dark ? #2C3036 : #E6E2DE;
     out property <color> line-strong: dark ? #3B4048 : #CFC9C3;
-    out property <color> focus: accent;
+    // Champ actif : bleu, pour ne pas le confondre avec une erreur (rouge) ni avec l'action
+    // principale (rouille). Contraste ≥ 3:1 sur le fond (WCAG 1.4.11).
+    out property <color> focus: dark ? #6EA8FE : #2563C9;
+    out property <color> focus-soft: dark ? #1E3352 : #DCE8FB;
 
     // Barre latérale graphite
     out property <color> sidebar: dark ? #0F1113 : #1A1C20;

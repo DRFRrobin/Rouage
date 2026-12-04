@@ -9,6 +9,7 @@ export component ConfirmDialog inherits Modal {
     // Action non destructive (bouton principal au lieu du rouge).
     in property <bool> safe: false;
     in property <image> confirm-icon: Icons.trash;
+    in property <string> cancel-text: @tr("Annuler");
     callback confirmed();
     Text {
         text: root.message;
@@ -21,7 +22,7 @@ export component ConfirmDialog inherits Modal {
         alignment: end;
         padding-top: 8px;
         Button {
-            text: @tr("Annuler");
+            text: root.cancel-text;
             clicked => {
                 root.close();
             }

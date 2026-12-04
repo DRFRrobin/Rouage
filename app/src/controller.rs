@@ -15,7 +15,7 @@ use rouage_core::{
     DistanceUnit, Energy, ItemCategory, Km, Maintenance, MaintenanceItem, MaintenanceKind,
     OdometerConflict, OdometerSource, Vehicle, VehicleKind,
 };
-use rouage_storage::{NewAttachment, StorageError, Store};
+use rouage_storage::{NewAttachment, StorageError, Store, Trash};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod alerts;
@@ -116,6 +116,9 @@ enum Msg {
     AutostartOn = 69,
     AutostartOff = 70,
     AutostartFailed = 71,
+    ReadingDeleted = 72,
+    DeletionUndone = 73,
+    UndoFailed = 74,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -200,6 +203,56 @@ struct State {
     /// Au lancement, le fichier à ouvrir était protégé : `store` n'est qu'une base vide en
     /// mémoire en attendant le mot de passe.
     placeholder: bool,
+    /// Dernière suppression, annulable tant que son message est affiché.
+    undo: Option<Undo>,
+    /// L'action en cours vient de supprimer quelque chose : son message propose « Annuler ».
+    undo_offered: bool,
+    /// Valeurs du formulaire en pleine page à son ouverture : « Annuler » demande confirmation
+    /// si elles ont changé.
+    editor_initial: EditorValues,
+}
+
+/// Contenu d'un formulaire en pleine page.
+#[derive(PartialEq, Default)]
+enum EditorValues {
+    #[default]
+    None,
+    Maintenance(MaintenanceForm, Vec<ItemRow>),
+    Inspection(crate::InspectionForm),
+}
+
+fn editor_values(st: &State, ui: &AppWindow, editor: i32) -> EditorValues {
+    match editor {
+        Editor::MAINTENANCE => {
+            EditorValues::Maintenance(ui.get_maintenance_form(), st.items.iter().collect())
+        }
+        Editor::INSPECTION => EditorValues::Inspection(ui.get_inspection_form()),
+        _ => EditorValues::None,
+    }
+}
+
+/// Affiche un formulaire en pleine page et retient ses valeurs de départ.
+fn open_editor(st: &mut State, ui: &AppWindow, editor: i32) {
+    st.editor_initial = editor_values(st, ui, editor);
+    ui.set_editor(editor);
+}
+
+/// Ce qu'il faut pour annuler la dernière suppression.
+struct Undo {
+    trash: Trash,
+    /// Véhicule affiché au moment de la suppression (ou véhicule supprimé), à réafficher.
+    vehicle: i64,
+}
+
+/// Relève ce que la suppression de la ligne `id` de `table` va effacer, pour pouvoir l'annuler.
+fn keep_for_undo(st: &mut State, table: &str, id: i64) -> Result<(), Notice> {
+    let trash = st.store.snapshot(table, id)?;
+    st.undo = Some(Undo {
+        trash,
+        vehicle: st.selected,
+    });
+    st.undo_offered = true;
+    Ok(())
 }
 
 impl State {
@@ -237,6 +290,9 @@ impl State {
             fine_deadline_proposed: String::new(),
             unlock_path: None,
             placeholder,
+            undo: None,
+            undo_offered: false,
+            editor_initial: EditorValues::None,
         }
     }
 }
@@ -261,13 +317,22 @@ impl Ctx {
     /// Exécute une action et affiche son résultat dans la barre d'état.
     fn run(&self, action: impl FnOnce(&mut State, &AppWindow) -> Outcome) {
         let Some(ui) = self.ui.upgrade() else { return };
-        let outcome = {
+        let (outcome, offered) = {
             let mut st = self.state.borrow_mut();
-            action(&mut st, &ui)
+            st.undo_offered = false;
+            let outcome = action(&mut st, &ui);
+            (outcome, st.undo_offered)
         };
         match outcome {
             Ok(None) => {}
-            Ok(Some(Notice(msg, a, b))) | Err(Notice(msg, a, b)) => set_status(&ui, msg, &a, &b),
+            Ok(Some(Notice(msg, a, b))) => {
+                set_status(&ui, msg, &a, &b);
+                // « Annuler » n'est proposé que sur le message de la suppression elle-même.
+                if offered {
+                    ui.set_undo_tick(ui.get_status_tick());
+                }
+            }
+            Err(Notice(msg, a, b)) => set_status(&ui, msg, &a, &b),
         }
     }
 }
@@ -667,6 +732,40 @@ fn select_first(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
 
 fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
+    ui.on_editor_changed(move || {
+        let (Some(ui), Ok(st)) = (c.ui.upgrade(), c.state.try_borrow()) else {
+            return false;
+        };
+        editor_values(&st, &ui, ui.get_editor()) != st.editor_initial
+    });
+
+    let c = ctx.clone();
+    ui.on_undo_delete(move || {
+        c.run(|st, ui| {
+            let Some(undo) = st.undo.take() else {
+                return Ok(None);
+            };
+            st.store
+                .restore(&undo.trash)
+                .map_err(|e| Notice::new(Msg::UndoFailed, e.to_string()))?;
+            refresh_vehicles(st);
+            providers::refresh(st, ui);
+            providers::refresh_names(st, ui);
+            let (editor, shown) = (ui.get_editor(), st.selected);
+            if undo.vehicle > 0 {
+                select(st, ui, undo.vehicle)?;
+            } else {
+                dashboard::refresh(st, ui);
+            }
+            // Un formulaire ouvert entre-temps sur le même véhicule reste ouvert.
+            if undo.vehicle == shown {
+                ui.set_editor(editor);
+            }
+            done(Msg::DeletionUndone)
+        })
+    });
+
+    let c = ctx.clone();
     ui.on_select_vehicle(move |id| {
         c.run(|st, ui| {
             ui.set_section(0);
@@ -748,6 +847,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_delete_vehicle(move || {
         c.run(|st, ui| {
+            keep_for_undo(st, "vehicle", st.selected)?;
             st.store.delete_vehicle(st.selected)?;
             refresh_vehicles(st);
             select(st, ui, -1)?;
@@ -973,6 +1073,11 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_delete_photo(move |id| {
         c.run(|st, ui| {
+            keep_for_undo(st, "vehicle_photo", i64::from(id))?;
+            if let Some(u) = st.undo.as_mut() {
+                st.store
+                    .remember_column(&mut u.trash, "vehicle", st.selected, "main_photo_id")?;
+            }
             st.store.delete_vehicle_photo(i64::from(id))?;
             refresh_photos(st)?;
             refresh_vehicles(st);
@@ -1141,7 +1246,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                     })
                     .collect::<Vec<_>>(),
             );
-            ui.set_editor(Editor::MAINTENANCE);
+            open_editor(st, ui, Editor::MAINTENANCE);
             Ok(None)
         })
     });
@@ -1218,6 +1323,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_maintenance_form().id;
             if id > 0 {
+                keep_for_undo(st, "maintenance", i64::from(id))?;
                 st.store.delete_maintenance(i64::from(id))?;
             }
             ui.set_editor(Editor::NONE);
@@ -1246,13 +1352,13 @@ fn summary(st: &State, all: &[Maintenance]) -> VehicleSummary {
 }
 
 /// Ouvre le formulaire d'un nouvel entretien, daté du jour.
-fn start_new_maintenance(st: &State, ui: &AppWindow) {
+fn start_new_maintenance(st: &mut State, ui: &AppWindow) {
     ui.set_maintenance_form(MaintenanceForm {
         date: format_date(today()).into(),
         ..Default::default()
     });
     st.items.set_vec(vec![blank_item()]);
-    ui.set_editor(Editor::MAINTENANCE);
+    open_editor(st, ui, Editor::MAINTENANCE);
 }
 
 /// Nouvelle ligne de détail : catégorie « Autre », ignorée si laissée vide.
@@ -1363,9 +1469,10 @@ fn install_odometer(ui: &AppWindow, ctx: &Ctx) {
     let c = ctx.clone();
     ui.on_delete_reading(move |id| {
         c.run(|st, ui| {
+            keep_for_undo(st, "odometer_reading", i64::from(id))?;
             st.store.delete_manual_reading(i64::from(id))?;
             refresh_readings(st, ui)?;
-            Ok(None)
+            done(Msg::ReadingDeleted)
         })
     });
 }
