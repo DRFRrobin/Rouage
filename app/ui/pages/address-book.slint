@@ -1,7 +1,7 @@
 // Carnet d'adresses : garages, centres de contrôle technique, assureurs, réutilisés partout.
 
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, ProviderForm, ProviderRow } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, EmptyState, FormField, Icon, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
@@ -104,7 +104,8 @@ export component AddressBookPage inherits VerticalLayout {
                     for p in root.rows: Rectangle {
                         property <bool> on: p.id == root.form.id;
                         height: 58px;
-                        background: on ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+                        background: on ? Theme.selected : touch.pressed ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.fast; }
                         accessible-role: list-item;
                         accessible-label: p.name;
                         accessible-item-selected: self.on;

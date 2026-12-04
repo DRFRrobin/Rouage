@@ -1,7 +1,7 @@
 // Pleins et recharges : consommation, coûts, historique et saisie.
 
 import { ListView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { FuelForm, FuelRow, FuelSummaryView, Labels } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, TextField } from "../widgets.slint";
 
@@ -131,7 +131,8 @@ export component FuelPage inherits VerticalLayout {
                         area.clicked();
                     }
                     height: 48px;
-                    background: area.has-hover ? Theme.hover : transparent;
+                    background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     area := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {

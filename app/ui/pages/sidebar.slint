@@ -1,7 +1,7 @@
 // Barre latérale graphite : marque, recherche et liste des véhicules.
 
 import { ListView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, VehicleRow } from "../data.slint";
 import { Button, ButtonKind, Icon, Icons, Switch, TextField } from "../widgets.slint";
 
@@ -16,6 +16,7 @@ component SidebarLink inherits Rectangle {
     height: 36px;
     border-radius: Theme.radius-sm;
     background: root.on ? Theme.accent : touch.has-hover ? Theme.sidebar-hover : transparent;
+    animate background { duration: Motion.fast; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => {
@@ -215,6 +216,7 @@ export component Sidebar inherits Rectangle {
                     Rectangle {
                         border-radius: Theme.radius-sm;
                         background: on ? Theme.accent : touch.has-hover ? Theme.sidebar-hover : transparent;
+                        animate background { duration: Motion.fast; }
                         touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {

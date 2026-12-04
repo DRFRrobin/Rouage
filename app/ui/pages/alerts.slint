@@ -1,7 +1,7 @@
 // Alertes d'un véhicule : contrôle technique et règles d'entretien (temps et/ou kilométrage).
 
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { AlertRow, Labels, RuleForm } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, EmptyState, FormField, Icon, IconButton, Icons, Modal, Select, Switch, TextField } from "../widgets.slint";
 
@@ -133,7 +133,8 @@ export component AlertsPage inherits VerticalLayout {
                     area.clicked();
                 }
                 height: 64px;
-                background: area.has-hover ? Theme.hover : transparent;
+                background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Motion.fast; }
                 opacity: a.active ? 1 : 0.55;
                 area := TouchArea {
                     mouse-cursor: pointer;

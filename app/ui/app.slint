@@ -5,9 +5,9 @@
 // échangées avec Rust).
 
 import { Palette } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Motion, Theme } from "theme.slint";
 import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, Plate, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, Icon, Icons, Modal, PageVeil, Plate, ScrimFade, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
 import { VehicleFormPage } from "pages/vehicle-form.slint";
@@ -256,6 +256,9 @@ export component AppWindow inherits Window {
     callback unsnooze-alert(int, int);
     in-out property <bool> notifications-enabled;
     callback notifications-changed(bool);
+    // Affichage → Animations (réglage enregistré) ; les durées sont dans Motion (theme.slint).
+    in-out property <bool> animations-enabled <=> Motion.enabled;
+    callback animations-changed(bool);
     // Lancement discret au démarrage de l'ordinateur (notification des échéances).
     in-out property <bool> autostart-enabled;
     callback autostart-changed(bool);
@@ -320,7 +323,13 @@ export component AppWindow inherits Window {
     in property <string> status-text;
     changed status-text => {
         status-code = 0;
+        status-tick += 1;
     }
+    // Clés des transitions de page : quand l'une change, la nouvelle page apparaît en fondu.
+    property <string> content-key: root.section + "/" + root.selected-id + "/" + root.editor + "/" + (root.maintenance-editing ? 1 : 0) + "/" + (root.has-vehicle ? 1 : 0);
+    property <string> tab-key: root.page + "/" + root.maintenance-view + "/" + root.papers-view + "/" + root.costs-view;
+    // Incrémenté à chaque message (même répété) : le message réapparaît en fondu.
+    in-out property <int> status-tick;
     in property <string> status-a;
     in property <string> status-b;
 
@@ -460,6 +469,7 @@ export component AppWindow inherits Window {
             }
         } else {
             root.status-code = 20;
+            root.status-tick += 1;
         }
     }
 
@@ -789,6 +799,15 @@ export component AppWindow inherits Window {
                     root.autostart-changed(!root.autostart-enabled);
                 }
             }
+            MenuItem {
+                title: @tr("Animations");
+                checkable: true;
+                checked: root.animations-enabled;
+                activated => {
+                    root.animations-enabled = !root.animations-enabled;
+                    root.animations-changed(root.animations-enabled);
+                }
+            }
             MenuSeparator { }
             Menu {
                 title: @tr("Thème");
@@ -871,10 +890,23 @@ export component AppWindow inherits Window {
 
     VerticalLayout {
         // Bandeau de mise à jour
+        // Bandeau de mise à jour : se déplie depuis le haut (hauteur et fondu).
         if root.update-available: Rectangle {
+            property <bool> shown: false;
             background: Theme.steel-soft;
-            height: 44px;
+            height: self.shown ? 44px : 0px;
+            clip: true;
+            animate height { duration: Motion.normal; easing: ease-out; }
+            Timer {
+                interval: 1ms;
+                running: !parent.shown;
+                triggered => {
+                    parent.shown = true;
+                }
+            }
             HorizontalLayout {
+                height: 44px;
+                y: parent.height - self.height;
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 12px;
@@ -1128,377 +1160,387 @@ export component AppWindow inherits Window {
                 }
 
                 // Page d'un véhicule
-                if root.section == 0 && root.has-vehicle && !root.editing: VerticalLayout {
-                    Rectangle {
-                        background: Theme.surface;
-                        VerticalLayout {
-                            padding-left: 24px;
-                            padding-right: 24px;
-                            padding-top: 20px;
-                            spacing: 16px;
-
-                            HorizontalLayout {
+                if root.section == 0 && root.has-vehicle && !root.editing: Rectangle {
+                    VerticalLayout {
+                        head := Rectangle {
+                            background: Theme.surface;
+                            VerticalLayout {
+                                padding-left: 24px;
+                                padding-right: 24px;
+                                padding-top: 20px;
                                 spacing: 16px;
-                                Rectangle {
-                                    width: 64px;
-                                    height: 64px;
-                                    border-radius: Theme.radius;
-                                    background: Theme.chrome;
-                                    clip: true;
-                                    if root.selected-has-photo: Image {
-                                        width: parent.width;
-                                        height: parent.height;
-                                        source: root.selected-photo;
-                                        image-fit: cover;
+
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    Rectangle {
+                                        width: 64px;
+                                        height: 64px;
+                                        border-radius: Theme.radius;
+                                        background: Theme.chrome;
+                                        clip: true;
+                                        if root.selected-has-photo: Image {
+                                            width: parent.width;
+                                            height: parent.height;
+                                            source: root.selected-photo;
+                                            image-fit: cover;
+                                        }
+                                        if !root.selected-has-photo: Icon {
+                                            source: Icons.car;
+                                            size: 30px;
+                                            color: Theme.ink-faint;
+                                        }
                                     }
-                                    if !root.selected-has-photo: Icon {
-                                        source: Icons.car;
-                                        size: 30px;
-                                        color: Theme.ink-faint;
-                                    }
-                                }
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    spacing: 6px;
-                                    Text {
-                                        text: root.vehicle-form.name;
-                                        color: Theme.ink;
-                                        font-family: Theme.font-display;
-                                        font-weight: Theme.weight-display;
-                                        font-size: Theme.title-lg;
-                                        overflow: elide;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        spacing: 6px;
+                                        Text {
+                                            text: root.vehicle-form.name;
+                                            color: Theme.ink;
+                                            font-family: Theme.font-display;
+                                            font-weight: Theme.weight-display;
+                                            font-size: Theme.title-lg;
+                                            overflow: elide;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            alignment: start;
+                                            Badge {
+                                                y: (parent.height - self.height) / 2;
+                                                text: Labels.kinds[root.vehicle-form.kind];
+                                                kind: BadgeKind.steel;
+                                            }
+                                            if root.vehicle-form.plate != "": Plate {
+                                                text: root.vehicle-form.plate;
+                                            }
+                                            if root.vehicle-form.archived: Badge {
+                                                y: (parent.height - self.height) / 2;
+                                                text: @tr("Archivé");
+                                                kind: BadgeKind.warning;
+                                            }
+                                            if root.vehicle-form.make != "" || root.vehicle-form.model != "": Text {
+                                                text: root.vehicle-form.make + " " + root.vehicle-form.model;
+                                                color: Theme.ink-muted;
+                                                vertical-alignment: center;
+                                            }
+                                        }
                                     }
                                     HorizontalLayout {
                                         spacing: 8px;
-                                        alignment: start;
-                                        Badge {
+                                        alignment: center;
+                                        Button {
                                             y: (parent.height - self.height) / 2;
-                                            text: Labels.kinds[root.vehicle-form.kind];
-                                            kind: BadgeKind.steel;
+                                            text: @tr("Noter le kilométrage");
+                                            icon: Icons.gauge;
+                                            clicked => {
+                                                root.note-km();
+                                            }
                                         }
-                                        if root.vehicle-form.plate != "": Plate {
-                                            text: root.vehicle-form.plate;
-                                        }
-                                        if root.vehicle-form.archived: Badge {
+                                        Button {
                                             y: (parent.height - self.height) / 2;
-                                            text: @tr("Archivé");
-                                            kind: BadgeKind.warning;
-                                        }
-                                        if root.vehicle-form.make != "" || root.vehicle-form.model != "": Text {
-                                            text: root.vehicle-form.make + " " + root.vehicle-form.model;
-                                            color: Theme.ink-muted;
-                                            vertical-alignment: center;
+                                            text: @tr("Nouvel entretien");
+                                            icon: Icons.plus;
+                                            kind: ButtonKind.primary;
+                                            clicked => {
+                                                root.start-maintenance();
+                                            }
                                         }
                                     }
                                 }
+
                                 HorizontalLayout {
-                                    spacing: 8px;
-                                    alignment: center;
-                                    Button {
-                                        y: (parent.height - self.height) / 2;
-                                        text: @tr("Noter le kilométrage");
+                                    spacing: 12px;
+                                    StatCard {
+                                        horizontal-stretch: 1;
                                         icon: Icons.gauge;
-                                        clicked => {
-                                            root.note-km();
-                                        }
+                                        label: @tr("Kilométrage actuel");
+                                        value: root.current-km == "" ? "—" : root.current-km;
                                     }
-                                    Button {
-                                        y: (parent.height - self.height) / 2;
-                                        text: @tr("Nouvel entretien");
-                                        icon: Icons.plus;
-                                        kind: ButtonKind.primary;
-                                        clicked => {
-                                            root.start-maintenance();
-                                        }
+                                    StatCard {
+                                        horizontal-stretch: 1;
+                                        icon: Icons.calendar;
+                                        label: @tr("Dernier entretien");
+                                        value: root.summary.last-date == "" ? "—" : root.summary.last-date;
+                                        detail: root.summary.last-date == "" ? "" : (root.summary.last-garage == "" ? Labels.maintenance-kinds[root.summary.last-kind] : Labels.maintenance-kinds[root.summary.last-kind] + " · " + root.summary.last-garage);
+                                    }
+                                    StatCard {
+                                        horizontal-stretch: 1;
+                                        icon: Icons.euro;
+                                        label: @tr("Dépenses d'entretien");
+                                        value: root.summary.spent;
+                                        detail: @tr("Entretiens : {}", root.summary.count);
+                                    }
+                                    StatCard {
+                                        horizontal-stretch: 1;
+                                        icon: Icons.image;
+                                        label: @tr("Photos");
+                                        value: root.photos.length;
                                     }
                                 }
-                            }
 
-                            HorizontalLayout {
-                                spacing: 12px;
-                                StatCard {
-                                    horizontal-stretch: 1;
-                                    icon: Icons.gauge;
-                                    label: @tr("Kilométrage actuel");
-                                    value: root.current-km == "" ? "—" : root.current-km;
-                                }
-                                StatCard {
-                                    horizontal-stretch: 1;
-                                    icon: Icons.calendar;
-                                    label: @tr("Dernier entretien");
-                                    value: root.summary.last-date == "" ? "—" : root.summary.last-date;
-                                    detail: root.summary.last-date == "" ? "" : (root.summary.last-garage == "" ? Labels.maintenance-kinds[root.summary.last-kind] : Labels.maintenance-kinds[root.summary.last-kind] + " · " + root.summary.last-garage);
-                                }
-                                StatCard {
-                                    horizontal-stretch: 1;
-                                    icon: Icons.euro;
-                                    label: @tr("Dépenses d'entretien");
-                                    value: root.summary.spent;
-                                    detail: @tr("Entretiens : {}", root.summary.count);
-                                }
-                                StatCard {
-                                    horizontal-stretch: 1;
-                                    icon: Icons.image;
-                                    label: @tr("Photos");
-                                    value: root.photos.length;
+                                TabBar {
+                                    current <=> root.page;
+                                    tabs: [
+                                        { label: @tr("Récap"), icon: Icons.chart },
+                                        { label: @tr("Entretiens"), icon: Icons.wrench },
+                                        { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
+                                        { label: @tr("Carburant"), icon: Icons.fuel },
+                                        { label: @tr("Frais"), icon: Icons.euro },
+                                        { label: @tr("Alertes"), icon: Icons.alert },
+                                        { label: @tr("Kilométrage"), icon: Icons.gauge },
+                                        { label: @tr("Photos"), icon: Icons.image },
+                                        { label: @tr("Papiers"), icon: Icons.scan },
+                                        { label: @tr("Fiche"), icon: Icons.id-card },
+                                    ];
                                 }
                             }
+                        }
 
-                            TabBar {
-                                current <=> root.page;
-                                tabs: [
-                                    { label: @tr("Récap"), icon: Icons.chart },
-                                    { label: @tr("Entretiens"), icon: Icons.wrench },
-                                    { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
-                                    { label: @tr("Carburant"), icon: Icons.fuel },
-                                    { label: @tr("Frais"), icon: Icons.euro },
-                                    { label: @tr("Alertes"), icon: Icons.alert },
-                                    { label: @tr("Kilométrage"), icon: Icons.gauge },
-                                    { label: @tr("Photos"), icon: Icons.image },
-                                    { label: @tr("Papiers"), icon: Icons.scan },
-                                    { label: @tr("Fiche"), icon: Icons.id-card },
-                                ];
+                        if root.page == Tab.recap: RecapPage {
+                            vertical-stretch: 1;
+                            view: root.recap;
+                        }
+                        if root.page == Tab.maintenance && root.maintenance-view == 1: TiresPage {
+                            vertical-stretch: 1;
+                            rows: root.tires;
+                            view <=> root.maintenance-view;
+                            new-tires => {
+                                root.new-tires();
+                            }
+                            edit(id) => {
+                                root.edit-tires(id);
                             }
                         }
-                    }
-
-                    if root.page == Tab.recap: RecapPage {
-                        vertical-stretch: 1;
-                        view: root.recap;
-                    }
-                    if root.page == Tab.maintenance && root.maintenance-view == 1: TiresPage {
-                        vertical-stretch: 1;
-                        rows: root.tires;
-                        view <=> root.maintenance-view;
-                        new-tires => {
-                            root.new-tires();
+                        if root.page == Tab.maintenance && root.maintenance-view == 0: MaintenanceTable {
+                            vertical-stretch: 1;
+                            view <=> root.maintenance-view;
+                            rows: root.maintenance;
+                            total-text: root.maintenance-total;
+                            search-text <=> root.maintenance-search;
+                            new-maintenance => {
+                                root.start-maintenance();
+                            }
+                            edit(id) => {
+                                root.edit-maintenance(id);
+                            }
+                            search(t) => {
+                                root.search-maintenance(t);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
                         }
-                        edit(id) => {
-                            root.edit-tires(id);
+                        if root.page == Tab.inspections: InspectionsPage {
+                            vertical-stretch: 1;
+                            rows: root.inspections;
+                            due: root.inspection-due;
+                            new-inspection => {
+                                root.new-inspection();
+                            }
+                            edit(id) => {
+                                root.edit-inspection(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                            edit-vehicle => {
+                                root.page = Tab.details;
+                            }
                         }
-                    }
-                    if root.page == Tab.maintenance && root.maintenance-view == 0: MaintenanceTable {
-                        vertical-stretch: 1;
-                        view <=> root.maintenance-view;
-                        rows: root.maintenance;
-                        total-text: root.maintenance-total;
-                        search-text <=> root.maintenance-search;
-                        new-maintenance => {
-                            root.start-maintenance();
+                        if root.page == Tab.fuel: FuelPage {
+                            vertical-stretch: 1;
+                            rows: root.fuel-rows;
+                            summary: root.fuel-summary;
+                            new-fuel => {
+                                root.new-fuel();
+                            }
+                            edit(id) => {
+                                root.edit-fuel(id);
+                            }
                         }
-                        edit(id) => {
-                            root.edit-maintenance(id);
+                        if root.page == Tab.costs: CostsPage {
+                            vertical-stretch: 1;
+                            fines: root.fines;
+                            expenses: root.expenses;
+                            summary: root.costs-summary;
+                            view <=> root.costs-view;
+                            new-fine => {
+                                root.new-fine();
+                            }
+                            edit-fine(id) => {
+                                root.edit-fine(id);
+                            }
+                            new-expense => {
+                                root.new-expense();
+                            }
+                            edit-expense(id) => {
+                                root.edit-expense(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
                         }
-                        search(t) => {
-                            root.search-maintenance(t);
+                        if root.page == Tab.alerts: AlertsPage {
+                            vertical-stretch: 1;
+                            rows: root.alerts;
+                            new-rule => {
+                                root.new-rule();
+                            }
+                            add-templates => {
+                                root.add-template-rules();
+                            }
+                            edit-rule(id) => {
+                                root.edit-rule(id);
+                            }
+                            show-inspections => {
+                                root.page = Tab.inspections;
+                            }
+                            show-insurance => {
+                                root.papers-view = 1;
+                                root.page = Tab.registration;
+                            }
+                            show-fines => {
+                                root.costs-view = 0;
+                                root.page = Tab.costs;
+                            }
+                            show-tires => {
+                                root.maintenance-view = 1;
+                                root.page = Tab.maintenance;
+                            }
                         }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
+                        if root.page == Tab.odometer: OdometerPage {
+                            vertical-stretch: 1;
+                            readings: root.readings;
+                            current: root.current-km;
+                            today: root.today;
+                            focus-request: root.odometer-focus;
+                            add-reading(d, k) => {
+                                root.add-reading(d, k);
+                            }
+                            delete-reading(id) => {
+                                root.delete-reading(id);
+                            }
                         }
-                    }
-                    if root.page == Tab.inspections: InspectionsPage {
-                        vertical-stretch: 1;
-                        rows: root.inspections;
-                        due: root.inspection-due;
-                        new-inspection => {
-                            root.new-inspection();
+                        if root.page == Tab.photos: PhotosPage {
+                            vertical-stretch: 1;
+                            photos: root.photos;
+                            add-photos => {
+                                root.add-photos();
+                            }
+                            move-photo(id, d) => {
+                                root.move-photo(id, d);
+                            }
+                            set-main(id) => {
+                                root.set-main-photo(id);
+                            }
+                            caption-edited(id, t) => {
+                                root.photo-caption-edited(id, t);
+                            }
+                            delete-photo(id) => {
+                                root.delete-photo(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                            export-attachment(id) => {
+                                root.export-attachment(id);
+                            }
                         }
-                        edit(id) => {
-                            root.edit-inspection(id);
+                        if root.page == Tab.registration: HorizontalLayout {
+                            padding-left: 24px;
+                            padding-right: 24px;
+                            padding-top: 20px;
+                            spacing: 10px;
+                            Segmented {
+                                items: [@tr("Carte grise"), @tr("Assurance")];
+                                current <=> root.papers-view;
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+                            if root.papers-view == 1: Button {
+                                text: @tr("Nouveau contrat");
+                                icon: Icons.plus;
+                                kind: ButtonKind.primary;
+                                clicked => {
+                                    root.new-insurance();
+                                }
+                            }
                         }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
-                        }
-                        edit-vehicle => {
-                            root.page = Tab.details;
-                        }
-                    }
-                    if root.page == Tab.fuel: FuelPage {
-                        vertical-stretch: 1;
-                        rows: root.fuel-rows;
-                        summary: root.fuel-summary;
-                        new-fuel => {
-                            root.new-fuel();
-                        }
-                        edit(id) => {
-                            root.edit-fuel(id);
-                        }
-                    }
-                    if root.page == Tab.costs: CostsPage {
-                        vertical-stretch: 1;
-                        fines: root.fines;
-                        expenses: root.expenses;
-                        summary: root.costs-summary;
-                        view <=> root.costs-view;
-                        new-fine => {
-                            root.new-fine();
-                        }
-                        edit-fine(id) => {
-                            root.edit-fine(id);
-                        }
-                        new-expense => {
-                            root.new-expense();
-                        }
-                        edit-expense(id) => {
-                            root.edit-expense(id);
-                        }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
-                        }
-                    }
-                    if root.page == Tab.alerts: AlertsPage {
-                        vertical-stretch: 1;
-                        rows: root.alerts;
-                        new-rule => {
-                            root.new-rule();
-                        }
-                        add-templates => {
-                            root.add-template-rules();
-                        }
-                        edit-rule(id) => {
-                            root.edit-rule(id);
-                        }
-                        show-inspections => {
-                            root.page = Tab.inspections;
-                        }
-                        show-insurance => {
-                            root.papers-view = 1;
-                            root.page = Tab.registration;
-                        }
-                        show-fines => {
-                            root.costs-view = 0;
-                            root.page = Tab.costs;
-                        }
-                        show-tires => {
-                            root.maintenance-view = 1;
-                            root.page = Tab.maintenance;
-                        }
-                    }
-                    if root.page == Tab.odometer: OdometerPage {
-                        vertical-stretch: 1;
-                        readings: root.readings;
-                        current: root.current-km;
-                        today: root.today;
-                        focus-request: root.odometer-focus;
-                        add-reading(d, k) => {
-                            root.add-reading(d, k);
-                        }
-                        delete-reading(id) => {
-                            root.delete-reading(id);
-                        }
-                    }
-                    if root.page == Tab.photos: PhotosPage {
-                        vertical-stretch: 1;
-                        photos: root.photos;
-                        add-photos => {
-                            root.add-photos();
-                        }
-                        move-photo(id, d) => {
-                            root.move-photo(id, d);
-                        }
-                        set-main(id) => {
-                            root.set-main-photo(id);
-                        }
-                        caption-edited(id, t) => {
-                            root.photo-caption-edited(id, t);
-                        }
-                        delete-photo(id) => {
-                            root.delete-photo(id);
-                        }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
-                        }
-                        export-attachment(id) => {
-                            root.export-attachment(id);
-                        }
-                    }
-                    if root.page == Tab.registration: HorizontalLayout {
-                        padding-left: 24px;
-                        padding-right: 24px;
-                        padding-top: 20px;
-                        spacing: 10px;
-                        Segmented {
-                            items: [@tr("Carte grise"), @tr("Assurance")];
-                            current <=> root.papers-view;
-                        }
-                        Rectangle {
-                            horizontal-stretch: 1;
-                        }
-                        if root.papers-view == 1: Button {
-                            text: @tr("Nouveau contrat");
-                            icon: Icons.plus;
-                            kind: ButtonKind.primary;
-                            clicked => {
+                        if root.page == Tab.registration && root.papers-view == 1: InsurancePage {
+                            vertical-stretch: 1;
+                            padding: 24px;
+                            padding-top: 14px;
+                            rows: root.insurance-rows;
+                            new-policy => {
                                 root.new-insurance();
                             }
+                            edit(id) => {
+                                root.edit-insurance(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                        }
+                        if root.page == Tab.registration && root.papers-view == 0: RegistrationPage {
+                            vertical-stretch: 1;
+                            padding-top: 14px;
+                            view: root.registration;
+                            sections: root.registration-sections;
+                            ocr-state: root.ocr-state;
+                            read-scan => {
+                                root.read-registration-scan();
+                            }
+                            attach-scan => {
+                                root.attach-registration-scan();
+                            }
+                            detach-scan => {
+                                root.detach-registration-scan();
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                            export-attachment(id) => {
+                                root.export-attachment(id);
+                            }
+                            field-edited(code, value) => {
+                                root.registration-field-edited(code, value);
+                            }
+                            save => {
+                                root.save-registration();
+                            }
+                            apply-to-vehicle => {
+                                root.apply-registration();
+                            }
+                            request-delete => {
+                                root.confirm = 5;
+                            }
+                        }
+                        if root.page == Tab.details: VehicleFormPage {
+                            vertical-stretch: 1;
+                            form <=> root.vehicle-form;
+                            plate-ok: root.plate-ok(root.vehicle-form.plate);
+                            vin-ok: root.vin-ok(root.vehicle-form.vin);
+                            save => {
+                                root.save-vehicle();
+                            }
+                            archive(a) => {
+                                root.archive-vehicle(a);
+                            }
+                            request-delete => {
+                                root.confirm = 1;
+                            }
                         }
                     }
-                    if root.page == Tab.registration && root.papers-view == 1: InsurancePage {
-                        vertical-stretch: 1;
-                        padding: 24px;
-                        padding-top: 14px;
-                        rows: root.insurance-rows;
-                        new-policy => {
-                            root.new-insurance();
-                        }
-                        edit(id) => {
-                            root.edit-insurance(id);
-                        }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
-                        }
-                    }
-                    if root.page == Tab.registration && root.papers-view == 0: RegistrationPage {
-                        vertical-stretch: 1;
-                        padding-top: 14px;
-                        view: root.registration;
-                        sections: root.registration-sections;
-                        ocr-state: root.ocr-state;
-                        read-scan => {
-                            root.read-registration-scan();
-                        }
-                        attach-scan => {
-                            root.attach-registration-scan();
-                        }
-                        detach-scan => {
-                            root.detach-registration-scan();
-                        }
-                        open-attachment(id) => {
-                            root.open-attachment(id);
-                        }
-                        export-attachment(id) => {
-                            root.export-attachment(id);
-                        }
-                        field-edited(code, value) => {
-                            root.registration-field-edited(code, value);
-                        }
-                        save => {
-                            root.save-registration();
-                        }
-                        apply-to-vehicle => {
-                            root.apply-registration();
-                        }
-                        request-delete => {
-                            root.confirm = 5;
-                        }
-                    }
-                    if root.page == Tab.details: VehicleFormPage {
-                        vertical-stretch: 1;
-                        form <=> root.vehicle-form;
-                        plate-ok: root.plate-ok(root.vehicle-form.plate);
-                        vin-ok: root.vin-ok(root.vehicle-form.vin);
-                        save => {
-                            root.save-vehicle();
-                        }
-                        archive(a) => {
-                            root.archive-vehicle(a);
-                        }
-                        request-delete => {
-                            root.confirm = 1;
-                        }
+                    // Changement d'onglet : la nouvelle page apparaît en fondu, sous les onglets.
+                    for key in [root.tab-key]: PageVeil {
+                        y: head.height;
+                        height: parent.height - head.height;
                     }
                 }
+
+                // Changement de page (véhicule, carnet, statistiques, saisie…) : fondu d'entrée.
+                for key in [root.content-key]: PageVeil { }
             }
         }
 
@@ -1512,22 +1554,61 @@ export component AppWindow inherits Window {
                 background: Theme.line;
             }
             HorizontalLayout {
-                padding-left: 12px;
+                padding-left: 6px;
                 padding-right: 12px;
                 spacing: 8px;
-                if root.status-message() != "": Icon {
-                    y: (parent.height - self.height) / 2;
-                    size: 14px;
-                    source: root.status-is-error() ? Icons.alert : root.status-code == 20 || root.status-code == 65 ? Icons.info : Icons.check-circle;
-                    color: root.status-is-error() ? Theme.danger : root.status-code == 20 || root.status-code == 65 ? Theme.steel : Theme.success;
-                }
-                Text {
+                // Message : recréé à chaque nouveau message (status-tick) pour réapparaître en
+                // glissant, sur une pastille teintée (succès, erreur, information) qui s'estompe :
+                // c'est le retour visuel d'un enregistrement.
+                for tick in [root.status-tick]: msg := Rectangle {
+                    property <bool> shown: false;
+                    property <bool> lit: true;
+                    property <bool> info: root.status-code == 20 || root.status-code == 65;
                     horizontal-stretch: 1;
-                    text: root.status-message();
-                    color: root.status-is-error() ? Theme.danger : Theme.ink-muted;
-                    font-size: Theme.text-sm;
-                    vertical-alignment: center;
-                    overflow: elide;
+                    Timer {
+                        interval: 1ms;
+                        running: !parent.shown;
+                        triggered => {
+                            parent.shown = true;
+                        }
+                    }
+                    Timer {
+                        interval: 1400ms;
+                        running: parent.lit;
+                        triggered => {
+                            parent.lit = false;
+                        }
+                    }
+                    if root.status-message() != "": HorizontalLayout {
+                        alignment: start;
+                        Rectangle {
+                            y: (parent.height - self.height) / 2 + (msg.shown ? 0px : Motion.shift);
+                            height: 22px;
+                            border-radius: 11px;
+                            opacity: msg.shown ? 1 : 0;
+                            background: !msg.lit ? Theme.chrome : root.status-is-error() ? Theme.danger-soft : msg.info ? Theme.steel-soft : Theme.success-soft;
+                            animate y, opacity { duration: Motion.normal; easing: ease-out; }
+                            animate background { duration: Motion.slow; easing: ease-in-out; }
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 8px;
+                                spacing: 6px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    size: 14px;
+                                    source: root.status-is-error() ? Icons.alert : msg.info ? Icons.info : Icons.check-circle;
+                                    color: root.status-is-error() ? Theme.danger : msg.info ? Theme.steel : Theme.success;
+                                }
+                                Text {
+                                    text: root.status-message();
+                                    color: root.status-is-error() ? Theme.danger : Theme.ink-muted;
+                                    font-size: Theme.text-sm;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
                 }
                 path-touch := TouchArea {
                     max-width: 520px;
@@ -1848,6 +1929,18 @@ export component AppWindow inherits Window {
     }
 
     // Voile affiché pendant le survol d'un fichier.
+    // Une fenêtre de dialogue est ouverte (mêmes conditions que ci-dessus).
+    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
+    property <int> modal-closed: 0;
+    changed modal-open => {
+        if !root.modal-open {
+            root.modal-closed += 1;
+        }
+    }
+    for closed in [root.modal-closed]: ScrimFade {
+        visible: closed > 0 && self.opacity > 0;
+    }
+
     if root.drop-hover: Rectangle {
         background: Theme.scrim;
         Rectangle {

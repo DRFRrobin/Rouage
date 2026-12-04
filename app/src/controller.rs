@@ -274,6 +274,7 @@ impl Ctx {
 
 fn set_status(ui: &AppWindow, msg: Msg, a: &str, b: &str) {
     ui.set_status_code(msg as i32);
+    ui.set_status_tick(ui.get_status_tick().wrapping_add(1));
     ui.set_status_a(a.into());
     ui.set_status_b(b.into());
 }
@@ -345,6 +346,7 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     {
         let mut st = ctx.state.borrow_mut();
         ui.set_notifications_enabled(st.settings.notifications);
+        ui.set_animations_enabled(st.settings.animations);
         ui.set_language(lang_code().into());
         if locked {
             let path = st.path.clone();
@@ -373,6 +375,15 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
     ui.on_notifications_changed(move |on| {
         c.run(|st, _| {
             st.settings.notifications = on;
+            st.settings.save();
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_animations_changed(move |on| {
+        c.run(|st, _| {
+            st.settings.animations = on;
             st.settings.save();
             Ok(None)
         })

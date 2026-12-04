@@ -1,7 +1,7 @@
 // Composants de base de l'interface (boutons, champs, listes déroulantes, cartes…).
 // Ils ne prennent leurs couleurs, polices et tailles que dans Theme (theme.slint).
 
-import { Theme } from "theme.slint";
+import { Motion, Theme } from "theme.slint";
 
 export global Icons {
     out property <image> plus: @image-url("icons/plus.svg");
@@ -85,7 +85,7 @@ export component Button inherits Rectangle {
         : root.kind == ButtonKind.danger-ghost ? (touch.has-hover ? Theme.danger-soft : transparent)
         : root.kind == ButtonKind.ghost ? (touch.pressed ? Theme.selected : touch.has-hover ? Theme.hover : transparent)
         : (touch.pressed ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface);
-    animate background { duration: 90ms; }
+    animate background, border-color { duration: Motion.fast; }
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -146,7 +146,8 @@ export component IconButton inherits Rectangle {
     width: root.size;
     height: root.size;
     border-radius: Theme.radius-sm;
-    background: !root.enabled ? transparent : touch.has-hover ? (root.danger ? Theme.danger-soft : Theme.hover) : transparent;
+    background: !root.enabled ? transparent : touch.pressed ? (root.danger ? Theme.danger-soft : Theme.selected) : touch.has-hover ? (root.danger ? Theme.danger-soft : Theme.hover) : transparent;
+    animate background { duration: Motion.fast; }
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
@@ -192,6 +193,7 @@ export component TextField inherits Rectangle {
         : input.has-focus ? Theme.focus
         : root.on-dark ? Theme.sidebar-line
         : hover.has-hover ? Theme.line-strong : Theme.line;
+    animate border-color { duration: Motion.fast; }
 
     hover := TouchArea {
         mouse-cursor: MouseCursor.text;
@@ -270,6 +272,7 @@ export component TextArea inherits Rectangle {
     border-width: input.has-focus ? 2px : 1px;
     background: Theme.surface;
     border-color: input.has-focus ? Theme.focus : hover.has-hover ? Theme.line-strong : Theme.line;
+    animate border-color { duration: Motion.fast; }
     clip: true;
     hover := TouchArea {
         mouse-cursor: MouseCursor.text;
@@ -319,6 +322,7 @@ export component Select inherits Rectangle {
     border-width: fs.has-focus ? 2px : 1px;
     background: root.enabled ? Theme.surface : Theme.chrome;
     border-color: fs.has-focus ? Theme.focus : touch.has-hover ? Theme.line-strong : Theme.line;
+    animate border-color { duration: Motion.fast; }
 
     function choose(i: int) {
         if i >= 0 && i < root.model.length && i != root.current-index {
@@ -400,6 +404,7 @@ export component Select inherits Rectangle {
                     width: parent.width;
                     border-radius: Theme.radius-xs;
                     background: item-touch.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     item-touch := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {
@@ -463,10 +468,10 @@ export component Switch inherits Rectangle {
             height: 18px;
             border-radius: 9px;
             background: root.checked ? Theme.accent : (root.on-dark ? Theme.sidebar-line : Theme.line-strong);
-            animate background { duration: 120ms; }
+            animate background { duration: Motion.fast; }
             Rectangle {
                 x: root.checked ? parent.width - self.width - 2px : 2px;
-                animate x { duration: 120ms; easing: ease-out; }
+                animate x { duration: Motion.fast; easing: ease-out; }
                 width: 14px;
                 height: 14px;
                 border-radius: 7px;
@@ -720,19 +725,25 @@ export component TabBar inherits Rectangle {
                     source: tab.icon;
                     size: 16px;
                     color: on ? Theme.accent : tab-touch.has-hover ? Theme.ink : Theme.ink-faint;
+                    animate color { duration: Motion.fast; }
                 }
                 Text {
                     text: tab.label;
                     color: on || tab-touch.has-hover ? Theme.ink : Theme.ink-muted;
+                    animate color { duration: Motion.fast; }
                     font-size: Theme.text-md;
                     font-weight: on ? Theme.weight-semibold : Theme.weight-medium;
                     vertical-alignment: center;
                 }
             }
+            // Soulignement : se déploie depuis le centre de l'onglet choisi.
             Rectangle {
                 y: parent.height - self.height;
                 height: 2px;
-                background: on ? Theme.accent : transparent;
+                width: on || tab-touch.has-hover ? parent.width : 0px;
+                background: on ? Theme.accent : tab-touch.has-hover ? Theme.line-strong : transparent;
+                animate width { duration: Motion.normal; easing: ease-out; }
+                animate background { duration: Motion.fast; }
             }
         }
     }
@@ -797,11 +808,23 @@ export component ColumnHeader inherits Text {
 }
 
 // Fenêtre modale : voile, carte centrée ; Échap ferme.
+// À l'ouverture, le voile se fond et la carte monte de quelques pixels (Motion.normal).
 export component Modal inherits Rectangle {
     in property <string> title;
     in property <length> card-width: 460px;
     callback close();
     background: Theme.scrim;
+    property <bool> shown: false;
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.normal; easing: ease-out; }
+    // Un changement fait dans `init` ne s'anime pas : il est donc fait juste après le premier rendu.
+    Timer {
+        interval: 1ms;
+        running: !root.shown;
+        triggered => {
+            root.shown = true;
+        }
+    }
     // Bloque les clics vers l'arrière-plan ; un clic sur le voile ferme.
     TouchArea {
         clicked => {
@@ -826,6 +849,8 @@ export component Modal inherits Rectangle {
         accessible-label: root.title;
         width: min(root.card-width, root.width - 48px);
         height: min(self.preferred-height, root.height - 48px);
+        y: (root.height - self.height) / 2 + (root.shown ? 0px : Motion.shift * 2);
+        animate y { duration: Motion.normal; easing: ease-out; }
         background: Theme.surface;
         border-radius: 10px;
         border-width: 1px;
@@ -924,6 +949,7 @@ export component ComboField inherits Rectangle {
                     width: parent.width;
                     border-radius: Theme.radius-xs;
                     background: item-touch.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                     item-touch := TouchArea {
                         mouse-cursor: pointer;
                         clicked => {
@@ -971,6 +997,7 @@ export component Segmented inherits Rectangle {
             }
             border-radius: Theme.radius-sm - 2px;
             background: i == root.current ? Theme.surface : seg-area.has-hover ? Theme.hover : transparent;
+            animate background { duration: Motion.fast; }
             drop-shadow-blur: i == root.current ? 2px : 0;
             drop-shadow-color: #00000018;
             seg-area := TouchArea {
@@ -991,6 +1018,42 @@ export component Segmented inherits Rectangle {
                     vertical-alignment: center;
                 }
             }
+        }
+    }
+}
+
+// Voile de transition : à sa création, recouvre la zone d'une page de la couleur du fond puis
+// s'efface (Motion.normal) ; la nouvelle page apparaît ainsi en fondu. Il ne capte aucun clic.
+// Recréé par `for key in [clé]: PageVeil { }` quand la clé de la page change.
+export component PageVeil inherits Rectangle {
+    property <bool> gone: false;
+    background: Theme.surface-alt;
+    opacity: self.gone ? 0 : 1;
+    visible: self.opacity > 0;
+    animate opacity { duration: Motion.normal; easing: ease-out; }
+    // Un changement fait dans `init` ne s'anime pas : il est donc fait juste après le premier rendu.
+    Timer {
+        interval: 1ms;
+        running: !root.gone;
+        triggered => {
+            root.gone = true;
+        }
+    }
+}
+
+// Fermeture d'une fenêtre de dialogue : le voile sombre s'efface au lieu de disparaître d'un coup.
+// Recréé par `for key in [compteur]: ScrimFade { }` à chaque fermeture ; ne capte aucun clic.
+export component ScrimFade inherits Rectangle {
+    property <bool> gone: false;
+    background: Theme.scrim;
+    opacity: self.gone ? 0 : 1;
+    visible: self.opacity > 0;
+    animate opacity { duration: Motion.normal; easing: ease-in; }
+    Timer {
+        interval: 1ms;
+        running: !root.gone;
+        triggered => {
+            root.gone = true;
         }
     }
 }

@@ -1,7 +1,7 @@
 // Accueil : affiché quand aucun véhicule n'est ouvert.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { RecentFile } from "../data.slint";
 import { Icon, Icons } from "../widgets.slint";
 
@@ -16,7 +16,8 @@ component ActionTile inherits Rectangle {
     border-radius: Theme.radius;
     border-width: 1px;
     border-color: root.emphasis ? Theme.accent : touch.has-hover ? Theme.line-strong : Theme.line;
-    background: touch.has-hover ? Theme.hover : Theme.surface;
+    background: touch.pressed ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface;
+    animate background { duration: Motion.fast; }
     accessible-role: button;
     accessible-label: root.title;
     accessible-action-default => {
@@ -160,7 +161,8 @@ export component WelcomePage inherits ScrollView {
                         for f[i] in root.recent-files: Rectangle {
                             property <bool> current: f.path == root.file-path;
                             height: 52px;
-                            background: rtouch.has-hover ? Theme.hover : transparent;
+                            background: rtouch.pressed ? Theme.selected : rtouch.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.fast; }
                             rtouch := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => {

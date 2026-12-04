@@ -7,6 +7,24 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.26] - 2026-12-04
+
+Animations de l'interface : courtes, sobres, dans la charte Atelier.
+
+### Ajouté
+
+- **Transitions** : changer de page (véhicule, À venir, carnet d'adresses, statistiques, saisie) ou d'onglet fait apparaître le contenu en fondu (180 ms) ; le soulignement de l'onglet choisi se déploie depuis son centre.
+- **Fenêtres de dialogue** : à l'ouverture, le voile se fond et la fenêtre monte de quelques pixels ; à la fermeture, le voile s'efface au lieu de disparaître d'un coup.
+- **Boutons, lignes de liste, onglets, champs** : survol et appui en fondu (120 ms) ; une ligne cliquée se marque pendant l'appui.
+- **Bandeau de mise à jour** : se déplie depuis le haut de la fenêtre.
+- **Messages de la barre d'état** : chaque message (même répété) glisse en place sur une pastille verte, rouge ou bleue qui s'estompe : c'est le retour visuel d'un enregistrement.
+- **Graphiques** : la courbe du kilométrage se dessine de gauche à droite, les barres des statistiques et du Récap montent depuis la ligne de base (300 ms).
+- **Affichage → Animations** : décocher coupe toutes les animations (réglage enregistré). Si les « Effets d'animation » de Windows sont désactivés (Accessibilité → Effets visuels), Rouage n'en joue aucune.
+
+### Modifié
+
+- Les animations n'utilisent que des fondus et des déplacements : le rendu logiciel (PC sans accélération graphique) reste fluide.
+
 ## [0.1.25] - 2026-12-04
 
 Logo, onglet Récap, statistiques enrichies, graphique du kilométrage et ouverture des fichiers par double-clic.

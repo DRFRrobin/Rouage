@@ -2,7 +2,7 @@
 // l'année précédente, des années et des véhicules, courbe du compteur d'un véhicule.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, StatBar, StatsView, VehicleCost } from "../data.slint";
 import { EmptyState, Icons, Select, StatCard } from "../widgets.slint";
 import { KmChartView } from "km-chart.slint";
@@ -47,6 +47,16 @@ component MonthChart inherits Rectangle {
     property <length> plot-height: self.height - self.label-height;
     property <int> hovered: -1;
     min-height: 220px;
+    // Apparition : les barres montent depuis la ligne de base (Motion.slow).
+    property <float> grow: 0;
+    animate grow { duration: Motion.slow; easing: ease-out; }
+    Timer {
+        interval: 1ms;
+        running: root.grow == 0;
+        triggered => {
+            root.grow = 1;
+        }
+    }
 
     // Grille discrète : haut, milieu, base.
     for g[i] in [1.0, 0.5, 0.0]: Rectangle {
@@ -89,9 +99,10 @@ component MonthChart inherits Rectangle {
         Rectangle {
             x: (parent.width - self.width) / 2;
             width: min(36px, parent.width - 10px);
-            height: max(b.ratio > 0 ? 2px : 0px, root.plot-height * b.ratio);
+            height: max(b.ratio > 0 ? 2px : 0px, root.plot-height * b.ratio * root.grow);
             y: root.plot-height - self.height;
             background: root.hovered == i ? Theme.accent-hover : Theme.accent;
+            animate background { duration: Motion.fast; }
             border-top-left-radius: 4px;
             border-top-right-radius: 4px;
         }
@@ -135,6 +146,9 @@ export component ShareRow inherits HorizontalLayout {
     in property <length> label-width: 150px;
     in property <length> detail-width: 90px;
     spacing: 12px;
+    // Apparition : la barre s'allonge depuis la gauche (Motion.slow).
+    property <float> grow: 0;
+    animate grow { duration: Motion.slow; easing: ease-out; }
     height: 30px;
     Text {
         width: root.label-width;
@@ -148,9 +162,16 @@ export component ShareRow inherits HorizontalLayout {
         Rectangle {
             x: 0;
             height: 10px;
-            width: max(root.ratio > 0 ? 2px : 0px, parent.width * root.ratio);
+            width: max(root.ratio > 0 ? 2px : 0px, parent.width * root.ratio * root.grow);
             border-radius: 4px;
             background: Theme.accent;
+        }
+        Timer {
+            interval: 1ms;
+            running: root.grow == 0;
+            triggered => {
+                root.grow = 1;
+            }
         }
     }
     Text {

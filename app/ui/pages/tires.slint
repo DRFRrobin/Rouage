@@ -1,7 +1,7 @@
 // Pneus : jeux montés ou stockés, usure et âge surveillés.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Labels, TireForm, TireRow } from "../data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icons, Modal, Segmented, Select, TextField } from "../widgets.slint";
 import { DialogActions } from "costs.slint";
@@ -68,7 +68,8 @@ export component TiresPage inherits VerticalLayout {
                 accessible-action-default => {
                     area.clicked();
                 }
-                background: area.has-hover ? Theme.hover : Theme.surface;
+                background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : Theme.surface;
+                animate background { duration: Motion.fast; }
                 border-radius: Theme.radius;
                 border-width: 1px;
                 border-color: t.mounted ? (t.state == 2 ? Theme.danger : t.state == 1 ? Theme.warning : Theme.accent) : Theme.line;

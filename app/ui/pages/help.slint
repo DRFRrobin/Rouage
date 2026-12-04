@@ -1,7 +1,7 @@
 // Guide d'utilisation (menu Aide, F1) : une rubrique par thème, à gauche ; son texte à droite.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Motion, Theme } from "../theme.slint";
 import { Button, ButtonKind, Modal } from "../widgets.slint";
 
 struct HelpTopic {
@@ -16,6 +16,7 @@ component TopicButton inherits Rectangle {
     height: 34px;
     border-radius: Theme.radius-sm;
     background: root.selected ? Theme.accent-soft : touch.has-hover ? Theme.chrome : transparent;
+    animate background { duration: Motion.fast; }
     accessible-role: tab;
     accessible-label: root.text;
     accessible-item-selected: root.selected;
@@ -113,6 +114,7 @@ export component HelpDialog inherits Modal {
             title: @tr("Réglages et raccourcis"),
             body: [
                 @tr("Affichage → Thème : clair, sombre ou comme le système. Affichage → Langue : français ou anglais, sans redémarrer."),
+                @tr("Affichage → Animations : décochez pour un affichage sans transitions. Si les effets d'animation de Windows sont désactivés, Rouage n'en joue aucune."),
                 @tr("Rouage vérifie au lancement s'il existe une nouvelle version et propose de l'installer ; rien d'autre ne quitte votre ordinateur."),
                 @tr("La plupart des actions ont un raccourci clavier ; Échap ferme une boîte de dialogue, Ctrl+S enregistre le formulaire ouvert."),
             ],
