@@ -2478,3 +2478,9 @@ msgstr "Your changes to this form have not been saved and will be lost."
 
 msgid "Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Vous pourrez annuler juste après (Ctrl+Z) ; pour simplement le masquer, archivez-le."
 msgstr "The vehicle and its whole history (services, photos, invoices, readings) will be removed from the file. You can undo right afterwards (Ctrl+Z); to simply hide it, archive it instead."
+
+msgid "Véhicules archivés"
+msgstr "Archived vehicles"
+
+msgid "Annuler la dernière suppression"
+msgstr "Undo the last deletion"

@@ -186,6 +186,10 @@ export component ShortcutsDialog inherits Modal {
                     keys: @tr("Échap");
                     action: @tr("Annuler ou fermer");
                 }
+                ShortcutRow {
+                    keys: "Ctrl+Z";
+                    action: @tr("Annuler la dernière suppression");
+                }
             }
         }
     }

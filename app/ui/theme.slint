@@ -50,7 +50,11 @@ export global Theme {
     out property <length> space-lg: 16px;
     out property <length> space-xl: 24px;
     out property <length> space-2xl: 32px;
-    out property <length> sidebar-width: 272px;
+    // Largeur de la fenêtre (recopiée par AppWindow) : sous 1200 px, mise en page resserrée
+    // (barre latérale plus étroite, vignettes sans icône, boutons d'en-tête réduits).
+    in-out property <length> window-width: 1280px;
+    out property <bool> narrow: window-width < 1200px;
+    out property <length> sidebar-width: narrow ? 224px : 272px;
 
     // --- Logo
     out property <image> logo: @image-url("images/logo.svg");

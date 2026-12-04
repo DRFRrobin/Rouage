@@ -41,6 +41,9 @@ export component AppWindow inherits Window {
     preferred-height: 820px;
     min-width: 980px;
     min-height: 640px;
+    changed width => {
+        Theme.window-width = self.width;
+    }
     background: Theme.background;
     default-font-family: Theme.font-body;
     default-font-size: Theme.text-md;
@@ -84,6 +87,7 @@ export component AppWindow inherits Window {
         }
     }
     init => {
+        Theme.window-width = self.width;
         root.system-scheme = Palette.color-scheme;
         if root.theme-mode != 0 {
             root.apply-theme();
@@ -1323,9 +1327,11 @@ export component AppWindow inherits Window {
                                     HorizontalLayout {
                                         spacing: 8px;
                                         alignment: center;
+                                        // Fenêtre étroite : l'icône seule, le nom reste lu par les lecteurs d'écran.
                                         Button {
                                             y: (parent.height - self.height) / 2;
-                                            text: @tr("Noter le kilométrage");
+                                            text: Theme.narrow ? "" : @tr("Noter le kilométrage");
+                                            accessible-label: @tr("Noter le kilométrage");
                                             icon: Icons.gauge;
                                             clicked => {
                                                 root.note-km();
@@ -1365,7 +1371,7 @@ export component AppWindow inherits Window {
                                         value: root.summary.spent;
                                         detail: @tr("Entretiens : {}", root.summary.count);
                                     }
-                                    StatCard {
+                                    if !Theme.narrow: StatCard {
                                         horizontal-stretch: 1;
                                         icon: Icons.image;
                                         label: @tr("Photos");

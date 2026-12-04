@@ -57,7 +57,10 @@ impl Store {
         // Pièces jointes citées par les lignes relevées.
         let mut ids: Vec<i64> = Vec::new();
         for row in &trash.rows {
-            for k in keys.iter().filter(|k| k.child == row.table && k.parent == "attachment") {
+            for k in keys
+                .iter()
+                .filter(|k| k.child == row.table && k.parent == "attachment")
+            {
                 if let Some((_, Value::Integer(a))) = row.columns.iter().find(|(c, _)| *c == k.from)
                     && !ids.contains(a)
                 {
@@ -66,14 +69,22 @@ impl Store {
             }
         }
         for a in ids {
-            trash.attachments.extend(self.rows_where("attachment", "id", &Value::Integer(a))?);
+            trash
+                .attachments
+                .extend(self.rows_where("attachment", "id", &Value::Integer(a))?);
         }
         Ok(trash)
     }
 
     /// Ajoute à la corbeille la valeur actuelle d'une colonne qu'une suppression va changer
     /// sans clé étrangère (la photo principale du véhicule quand on retire une photo).
-    pub fn remember_column(&self, trash: &mut Trash, table: &str, id: i64, column: &str) -> Result<()> {
+    pub fn remember_column(
+        &self,
+        trash: &mut Trash,
+        table: &str,
+        id: i64,
+        column: &str,
+    ) -> Result<()> {
         let value: Value = self.conn.query_row(
             &format!("SELECT \"{column}\" FROM \"{table}\" WHERE id = ?1"),
             [id],
@@ -111,7 +122,10 @@ impl Store {
         }
         for c in &trash.columns {
             tx.execute(
-                &format!("UPDATE \"{}\" SET \"{}\" = ?2 WHERE id = ?1", c.table, c.column),
+                &format!(
+                    "UPDATE \"{}\" SET \"{}\" = ?2 WHERE id = ?1",
+                    c.table, c.column
+                ),
                 rusqlite::params![c.id, c.value],
             )?;
         }
@@ -120,24 +134,26 @@ impl Store {
     }
 
     fn foreign_keys(&self) -> Result<Vec<ForeignKey>> {
-        let mut tables = self
-            .conn
-            .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")?;
+        let mut tables = self.conn.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        )?;
         let tables: Vec<String> = tables
             .query_map([], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         let mut keys = Vec::new();
         for child in tables {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT \"table\", \"from\", \"to\", on_delete FROM pragma_foreign_key_list(?1)")?;
+            let mut stmt = self.conn.prepare(
+                "SELECT \"table\", \"from\", \"to\", on_delete FROM pragma_foreign_key_list(?1)",
+            )?;
             let rows = stmt.query_map([&child], |r| {
                 Ok(ForeignKey {
                     child: child.clone(),
                     parent: r.get(0)?,
                     from: r.get(1)?,
                     // `to` est NULL quand la clé vise la clé primaire.
-                    to: r.get::<_, Option<String>>(2)?.unwrap_or_else(|| "id".into()),
+                    to: r
+                        .get::<_, Option<String>>(2)?
+                        .unwrap_or_else(|| "id".into()),
                     on_delete: r.get(3)?,
                 })
             })?;
@@ -147,9 +163,9 @@ impl Store {
     }
 
     fn rows_where(&self, table: &str, column: &str, value: &Value) -> Result<Vec<SavedRow>> {
-        let mut stmt = self
-            .conn
-            .prepare(&format!("SELECT * FROM \"{table}\" WHERE \"{column}\" = ?1"))?;
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT * FROM \"{table}\" WHERE \"{column}\" = ?1"
+        ))?;
         let names: Vec<String> = stmt.column_names().map(str::to_owned).collect();
         let rows = stmt.query_map([value], |r| {
             let mut columns = Vec::with_capacity(names.len());
@@ -178,7 +194,11 @@ impl Store {
             return Ok(());
         }
         for row in self.rows_where(table, column, value)? {
-            if trash.rows.iter().any(|r| r.table == row.table && r.id() == row.id()) {
+            if trash
+                .rows
+                .iter()
+                .any(|r| r.table == row.table && r.id() == row.id())
+            {
                 continue;
             }
             trash.rows.push(row.clone());
@@ -216,7 +236,11 @@ impl SavedRow {
 }
 
 fn insert(conn: &rusqlite::Connection, row: &SavedRow) -> rusqlite::Result<usize> {
-    let names: Vec<String> = row.columns.iter().map(|(c, _)| format!("\"{c}\"")).collect();
+    let names: Vec<String> = row
+        .columns
+        .iter()
+        .map(|(c, _)| format!("\"{c}\""))
+        .collect();
     let marks: Vec<String> = (1..=row.columns.len()).map(|i| format!("?{i}")).collect();
     conn.execute(
         &format!(
@@ -290,7 +314,10 @@ mod tests {
         assert_eq!(store.get_maintenance(mid).unwrap().provider_id, None);
 
         store.restore(&trash).unwrap();
-        assert_eq!(store.get_maintenance(mid).unwrap().provider_id, Some(garage));
+        assert_eq!(
+            store.get_maintenance(mid).unwrap().provider_id,
+            Some(garage)
+        );
     }
 
     #[test]

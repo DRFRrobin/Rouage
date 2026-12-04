@@ -11,12 +11,13 @@ export component FuelPage inherits VerticalLayout {
     callback new-fuel();
     callback edit(int);
 
-    property <length> col-date: 96px;
-    property <length> col-km: 100px;
-    property <length> col-qty: 90px;
-    property <length> col-amount: 90px;
-    property <length> col-unit: 96px;
-    property <length> col-cons: 130px;
+    // Fenêtre étroite : colonnes resserrées pour laisser voir la station.
+    property <length> col-date: Theme.narrow ? 86px : 96px;
+    property <length> col-km: Theme.narrow ? 90px : 100px;
+    property <length> col-qty: Theme.narrow ? 64px : 90px;
+    property <length> col-amount: Theme.narrow ? 80px : 90px;
+    property <length> col-unit: Theme.narrow ? 84px : 96px;
+    property <length> col-cons: Theme.narrow ? 110px : 130px;
 
     padding: 24px;
     spacing: 14px;

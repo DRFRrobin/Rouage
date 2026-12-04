@@ -31,7 +31,7 @@ export component OdometerPage inherits HorizontalLayout {
     spacing: 16px;
 
     VerticalLayout {
-        width: 320px;
+        width: Theme.narrow ? 260px : 320px;
         spacing: 16px;
         alignment: start;
 
@@ -139,11 +139,11 @@ export component OdometerPage inherits HorizontalLayout {
                     padding-right: 16px;
                     spacing: 12px;
                     ColumnHeader {
-                        width: 110px;
+                        width: Theme.narrow ? 90px : 110px;
                         text: @tr("DATE");
                     }
                     ColumnHeader {
-                        width: 130px;
+                        width: Theme.narrow ? 100px : 130px;
                         text: @tr("COMPTEUR");
                         horizontal-alignment: right;
                     }
@@ -170,13 +170,13 @@ export component OdometerPage inherits HorizontalLayout {
                         padding-right: 16px;
                         spacing: 12px;
                         Text {
-                            width: 110px;
+                            width: Theme.narrow ? 90px : 110px;
                             text: r.date;
                             color: Theme.ink;
                             vertical-alignment: center;
                         }
                         Text {
-                            width: 130px;
+                            width: Theme.narrow ? 100px : 130px;
                             text: r.km;
                             color: Theme.ink;
                             font-weight: Theme.weight-semibold;

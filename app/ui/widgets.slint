@@ -483,6 +483,7 @@ export component Switch inherits Rectangle {
             color: root.on-dark ? Theme.sidebar-muted : Theme.ink-muted;
             font-size: Theme.text-sm;
             vertical-alignment: center;
+            overflow: elide;
         }
     }
 }
@@ -642,11 +643,12 @@ export component StatCard inherits Rectangle {
     border-radius: Theme.radius;
     border-width: 1px;
     border-color: Theme.line;
-    min-width: 160px;
+    min-width: 140px;
     HorizontalLayout {
-        padding: 14px;
+        padding: Theme.narrow ? 12px : 14px;
         spacing: 12px;
-        Rectangle {
+        // Fenêtre étroite : la place va au chiffre plutôt qu'à l'icône.
+        if !Theme.narrow: Rectangle {
             y: (parent.height - self.height) / 2;
             width: 36px;
             height: 36px;
