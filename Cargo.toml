@@ -3,7 +3,7 @@ resolver = "3"
 members = ["app", "crates/*"]
 
 [workspace.package]
-version = "0.1.27"
+version = "0.1.28"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
@@ -52,4 +52,45 @@ opt-level = 3
 [profile.dev.package.rten-tensor]
 opt-level = 3
 [profile.dev.package.rten-vecmath]
+opt-level = 3
+
+# Version distribuée : exécutable plus petit (64 -> 37 Mo mesurés sous Linux, Setup.exe environ 16 -> 10 Mo).
+# - lto + codegen-units = 1 : le compilateur voit tout le programme et retire le code inutilisé ;
+# - strip : pas de symboles de débogage dans l'exécutable ;
+# - opt-level = "s" : optimisé pour la taille, sauf les crates de calcul intensif ci-dessous.
+# Contrepartie : la compilation release prend quelques minutes de plus.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+opt-level = "s"
+
+# L'OCR (réseaux de neurones) et le décodage des photos restent optimisés pour la vitesse.
+[profile.release.package.ocrs]
+opt-level = 3
+[profile.release.package.rten]
+opt-level = 3
+[profile.release.package.rten-base]
+opt-level = 3
+[profile.release.package.rten-gemm]
+opt-level = 3
+[profile.release.package.rten-imageproc]
+opt-level = 3
+[profile.release.package.rten-onnx]
+opt-level = 3
+[profile.release.package.rten-parallel]
+opt-level = 3
+[profile.release.package.rten-sequence]
+opt-level = 3
+[profile.release.package.rten-shape-inference]
+opt-level = 3
+[profile.release.package.rten-simd]
+opt-level = 3
+[profile.release.package.rten-tensor]
+opt-level = 3
+[profile.release.package.rten-vecmath]
+opt-level = 3
+[profile.release.package.zune-jpeg]
+opt-level = 3
+[profile.release.package.image-webp]
 opt-level = 3
