@@ -7,7 +7,7 @@ photos, carte grise scannée, contrôles techniques, pleins, assurances, amendes
 Application de bureau en Rust avec une interface [Slint](https://slint.dev), en français et en
 anglais. Fonctionne hors ligne ; aucune donnée ne quitte votre ordinateur.
 
-> État : version 1 (0.1.28). Le guide d'utilisation est dans l'application (menu Aide, F1).
+> État : version 1 (0.1.29). Le guide d'utilisation est dans l'application (menu Aide, F1).
 
 ## Fonctions
 

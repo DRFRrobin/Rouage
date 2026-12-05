@@ -7,7 +7,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
-## [0.1.28] - 2026-12-04
+## [0.1.29] - 2026-12-05
 
 Ergonomie, deuxième passe : « Annuler » après une suppression, saisies protégées, fenêtre étroite.
 
@@ -23,6 +23,14 @@ Ergonomie, deuxième passe : « Annuler » après une suppression, saisies prot�
 - **Contour du champ actif en bleu** (et sélection du texte en bleu clair) : le rouge restait réservé aux erreurs et à l'action principale.
 - **Barre d'état** : un message de réussite s'efface au bout de 6 secondes ; un message d'erreur reste jusqu'à sa croix, au changement de page ou d'onglet, ou au message suivant.
 - **Fenêtre étroite (moins de 1200 px, jusqu'au minimum de 980 px)** : barre latérale resserrée, vignettes de chiffres sans icône (les valeurs ne sont plus coupées), « Noter le kilométrage » réduit à son icône, vignette « Photos » masquée dans l'en-tête, colonnes du carburant et du kilométrage resserrées : plus rien ne déborde ni n'est coupé.
+## [0.1.28] - 2026-12-05
+
+Rouage plus léger et plus rapide à ouvrir.
+
+### Modifié
+
+- **Installateur et version portable plus petits** : l'exécutable est compilé pour la taille (environ 40 % de moins), sauf la lecture de carte grise et le décodage des photos, qui gardent toute leur vitesse.
+- **Démarrage plus rapide** : l'écran de chargement s'affiche 0,6 seconde au lieu de 1,6 seconde (un clic l'efface toujours tout de suite).
 
 ## [0.1.27] - 2026-12-04
 
