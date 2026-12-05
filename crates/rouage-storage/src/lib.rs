@@ -17,6 +17,7 @@ mod registration;
 mod reminders;
 mod stats;
 mod tires;
+mod trash;
 mod vehicles;
 
 use std::path::Path;
@@ -25,6 +26,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 pub use attachments::{AttachmentInfo, NewAttachment};
 pub use photos::VehiclePhoto;
+pub use trash::Trash;
 
 /// « ROUG » en ASCII : identifie nos fichiers dans l'en-tête SQLite.
 pub const APPLICATION_ID: i32 = 0x524F_5547;

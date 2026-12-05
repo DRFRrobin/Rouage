@@ -7,6 +7,22 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.29] - 2026-12-05
+
+Ergonomie, deuxième passe : « Annuler » après une suppression, saisies protégées, fenêtre étroite.
+
+### Ajouté
+
+- **Annuler une suppression** : après avoir supprimé un entretien, un contrôle technique, un plein, une amende, une dépense, des pneus, un contrat, une règle d'alerte, la carte grise, un relevé, une photo, un contact ou un véhicule, la barre d'état propose « Annuler » pendant 15 secondes (aussi Ctrl+Z, ou Fichier → Annuler la suppression). Tout revient : lignes de détail, relevé kilométrique, facture ou procès-verbal joint, photo principale, contact cité par les fiches.
+- **Saisie commencée protégée** : fermer une fenêtre de saisie (Échap, croix, Annuler) ou quitter un entretien, un contrôle technique ou une fiche de contact après l'avoir modifié demande « Abandonner la saisie ? » ; « Continuer la saisie » (ou Échap) y revient. Sans modification, la fenêtre se ferme directement.
+- Les messages d'erreur de la barre d'état ont une croix pour les effacer.
+
+### Modifié
+
+- **Suppressions sans question** : grâce à « Annuler », supprimer ne demande plus de confirmation (ni second clic « Confirmer la suppression »), sauf pour un véhicule entier.
+- **Contour du champ actif en bleu** (et sélection du texte en bleu clair) : le rouge restait réservé aux erreurs et à l'action principale.
+- **Barre d'état** : un message de réussite s'efface au bout de 6 secondes ; un message d'erreur reste jusqu'à sa croix, au changement de page ou d'onglet, ou au message suivant.
+- **Fenêtre étroite (moins de 1200 px, jusqu'au minimum de 980 px)** : barre latérale resserrée, vignettes de chiffres sans icône (les valeurs ne sont plus coupées), « Noter le kilométrage » réduit à son icône, vignette « Photos » masquée dans l'en-tête, colonnes du carburant et du kilométrage resserrées : plus rien ne déborde ni n'est coupé.
 ## [0.1.28] - 2026-12-05
 
 Rouage plus léger et plus rapide à ouvrir.

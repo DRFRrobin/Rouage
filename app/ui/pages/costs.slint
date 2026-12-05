@@ -301,6 +301,12 @@ export component DialogActions inherits HorizontalLayout {
 
 export component FineDialog inherits Modal {
     in-out property <FineForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <FineForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     in property <[string]> drivers;
     callback save();
     callback request-delete();
@@ -432,7 +438,7 @@ export component FineDialog inherits Modal {
             root.request-delete();
         }
         cancel => {
-            root.close();
+            root.request-close();
         }
         save => {
             root.save();
@@ -442,6 +448,12 @@ export component FineDialog inherits Modal {
 
 export component ExpenseDialog inherits Modal {
     in-out property <ExpenseForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <ExpenseForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     callback save();
     callback request-delete();
     callback attach();
@@ -529,7 +541,7 @@ export component ExpenseDialog inherits Modal {
             root.request-delete();
         }
         cancel => {
-            root.close();
+            root.request-close();
         }
         save => {
             root.save();

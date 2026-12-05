@@ -51,7 +51,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
                 report_name: report_name.into(),
             });
             refresh_center_names(st, ui);
-            ui.set_editor(Editor::INSPECTION);
+            super::open_editor(st, ui, Editor::INSPECTION);
             Ok(None)
         })
     });
@@ -108,6 +108,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_inspection_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "inspection", i64::from(id))?;
                 st.store.delete_inspection(i64::from(id))?;
             }
             ui.set_editor(Editor::NONE);
@@ -119,13 +120,13 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
 }
 
 /// Ouvre le formulaire d'un nouveau contrôle, daté du jour.
-pub(super) fn start_new(st: &State, ui: &AppWindow) {
+pub(super) fn start_new(st: &mut State, ui: &AppWindow) {
     ui.set_inspection_form(InspectionForm {
         date: format_date(today()).into(),
         ..Default::default()
     });
     refresh_center_names(st, ui);
-    ui.set_editor(Editor::INSPECTION);
+    super::open_editor(st, ui, Editor::INSPECTION);
 }
 
 /// Joint un document comme procès-verbal du contrôle en cours de saisie.

@@ -124,6 +124,12 @@ export component InsurancePage inherits VerticalLayout {
 
 export component InsuranceDialog inherits Modal {
     in-out property <InsuranceForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <InsuranceForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     in property <[string]> insurers;
     callback save();
     callback request-delete();
@@ -251,7 +257,7 @@ export component InsuranceDialog inherits Modal {
             text: @tr("Annuler");
             kind: ButtonKind.ghost;
             clicked => {
-                root.close();
+                root.request-close();
             }
         }
         Button {

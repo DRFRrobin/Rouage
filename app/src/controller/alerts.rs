@@ -114,6 +114,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_rule_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "reminder_rule", i64::from(id))?;
                 st.store.delete_rule(i64::from(id))?;
             }
             close(ui);

@@ -104,6 +104,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_tire_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "tire_set", i64::from(id))?;
                 st.store.delete_tire_set(i64::from(id))?;
             }
             ui.set_tire_form(closed());

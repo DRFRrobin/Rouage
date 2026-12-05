@@ -126,6 +126,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
         c.run(|st, ui| {
             let id = ui.get_insurance_form().id;
             if id > 0 {
+                super::keep_for_undo(st, "insurance_policy", i64::from(id))?;
                 st.store.delete_insurance(i64::from(id))?;
             }
             close(ui);

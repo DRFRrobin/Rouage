@@ -290,7 +290,7 @@ export component Sidebar inherits Rectangle {
             padding: 14px;
             spacing: 10px;
             Switch {
-                text: @tr("Afficher les véhicules archivés");
+                text: Theme.narrow ? @tr("Véhicules archivés") : @tr("Afficher les véhicules archivés");
                 on-dark: true;
                 checked <=> root.show-archived;
                 toggled(c) => {

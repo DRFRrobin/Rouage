@@ -575,7 +575,7 @@ export component MaintenanceEditor inherits VerticalLayout {
     ActionBar {
         note: @tr("* champ obligatoire · Ctrl+S pour enregistrer · Échap pour annuler");
         if !root.is-new: Button {
-            text: @tr("Supprimer…");
+            text: @tr("Supprimer");
             icon: Icons.trash;
             kind: ButtonKind.danger-ghost;
             clicked => {

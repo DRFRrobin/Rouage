@@ -238,6 +238,12 @@ export component AlertsPage inherits VerticalLayout {
 // Fenêtre de création et de modification d'une règle.
 export component RuleDialog inherits Modal {
     in-out property <RuleForm> form;
+    // Valeurs à l'ouverture : la fenêtre sait si la saisie a commencé.
+    property <RuleForm> initial;
+    init => {
+        root.initial = root.form;
+    }
+    dirty: root.form != root.initial;
     callback save();
     callback request-delete();
     callback category-changed(int);
@@ -344,7 +350,7 @@ export component RuleDialog inherits Modal {
             text: @tr("Annuler");
             kind: ButtonKind.ghost;
             clicked => {
-                root.close();
+                root.request-close();
             }
         }
         Button {
