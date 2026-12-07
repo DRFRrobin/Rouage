@@ -16,6 +16,8 @@ export component CostsPage inherits VerticalLayout {
     callback new-expense();
     callback edit-expense(int);
     callback open-attachment(int);
+    callback delete-fine(int);
+    callback delete-expense(int);
 
     padding: 24px;
     padding-top: 20px;
@@ -189,6 +191,31 @@ export component CostsPage inherits VerticalLayout {
                         }
                     }
                 }
+                // Clic droit (ou touche Menu) : actions sur cette ligne.
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Modifier l'amende");
+                            activated => {
+                                root.edit-fine(f.id);
+                            }
+                        }
+                        MenuItem {
+                            title: f.notice-id != 0 ? @tr("Ouvrir l'avis") : @tr("Ouvrir l'avis (aucun avis joint)");
+                        enabled: f.notice-id != 0;
+                            activated => {
+                                root.open-attachment(f.notice-id);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: @tr("Supprimer l'amende");
+                            activated => {
+                                root.delete-fine(f.id);
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -256,6 +283,31 @@ export component CostsPage inherits VerticalLayout {
                             label: @tr("Ouvrir le justificatif");
                             clicked => {
                                 root.open-attachment(e.receipt-id);
+                            }
+                        }
+                    }
+                }
+                // Clic droit (ou touche Menu) : actions sur cette ligne.
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Modifier la dépense");
+                            activated => {
+                                root.edit-expense(e.id);
+                            }
+                        }
+                        MenuItem {
+                            title: e.receipt-id != 0 ? @tr("Ouvrir le justificatif") : @tr("Ouvrir le justificatif (aucun justificatif joint)");
+                        enabled: e.receipt-id != 0;
+                            activated => {
+                                root.open-attachment(e.receipt-id);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: @tr("Supprimer la dépense");
+                            activated => {
+                                root.delete-expense(e.id);
                             }
                         }
                     }

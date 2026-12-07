@@ -16,6 +16,7 @@ export component AddressBookPage inherits VerticalLayout {
     callback filter(string, int);
     callback new-provider();
     callback edit(int);
+    callback delete(int);
     callback save();
     callback cancel();
     callback request-delete();
@@ -151,6 +152,25 @@ export component AddressBookPage inherits VerticalLayout {
                             y: parent.height - 1px;
                             height: 1px;
                             background: Theme.line;
+                        }
+                        // Clic droit (ou touche Menu) : actions sur cette ligne.
+                        ContextMenuArea {
+                            Menu {
+                                MenuItem {
+                                    title: @tr("Modifier le contact");
+                                    activated => {
+                                        root.edit(p.id);
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: !root.editing || p.id == root.form.id ? @tr("Supprimer le contact") : @tr("Supprimer le contact (fermez d'abord la fiche ouverte)");
+                                enabled: !root.editing || p.id == root.form.id;
+                                    activated => {
+                                        root.delete(p.id);
+                                    }
+                                }
+                            }
                         }
                     }
                 }

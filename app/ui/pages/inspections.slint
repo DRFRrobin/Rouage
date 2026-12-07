@@ -80,6 +80,7 @@ export component InspectionsPage inherits VerticalLayout {
     callback edit(int);
     callback open-attachment(int);
     callback edit-vehicle();
+    callback delete(int);
 
     property <length> col-date: 104px;
     property <length> col-km: 110px;
@@ -257,6 +258,31 @@ export component InspectionsPage inherits VerticalLayout {
                         y: parent.height - 1px;
                         height: 1px;
                         background: Theme.line;
+                    }
+                    // Clic droit (ou touche Menu) : actions sur cette ligne.
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem {
+                                title: @tr("Modifier le contrôle technique");
+                                activated => {
+                                    root.edit(r.id);
+                                }
+                            }
+                            MenuItem {
+                                title: r.report-id != 0 ? @tr("Ouvrir le procès-verbal") : @tr("Ouvrir le procès-verbal (aucun procès-verbal joint)");
+                            enabled: r.report-id != 0;
+                                activated => {
+                                    root.open-attachment(r.report-id);
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Supprimer le contrôle technique");
+                                activated => {
+                                    root.delete(r.id);
+                                }
+                            }
+                        }
                     }
                 }
             }

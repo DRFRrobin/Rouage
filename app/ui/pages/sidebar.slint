@@ -80,6 +80,14 @@ export component Sidebar inherits Rectangle {
     callback new-vehicle();
     callback show-archived-changed(bool);
     callback filter-changed(string);
+    // Menu contextuel d'un véhicule (clic droit) : le véhicule est d'abord sélectionné, ces actions
+    // portent donc sur le véhicule affiché.
+    callback open-details();
+    callback new-maintenance();
+    callback note-km();
+    callback export-pdf();
+    callback archive-vehicle(bool);
+    callback delete-vehicle();
 
     public function focus-search() {
         search.focus();
@@ -217,10 +225,64 @@ export component Sidebar inherits Rectangle {
                         border-radius: Theme.radius-sm;
                         background: on ? Theme.accent : touch.has-hover ? Theme.sidebar-hover : transparent;
                         animate background { duration: Motion.fast; }
+                        // Menu du clic droit, ouvert par la zone ci-dessous après la sélection du véhicule.
+                        vehicle-menu := ContextMenuArea {
+                            Menu {
+                                MenuItem {
+                                    title: @tr("Ouvrir la fiche");
+                                    activated => {
+                                        root.open-details();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Nouvel entretien");
+                                    activated => {
+                                        root.new-maintenance();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Noter le kilométrage");
+                                    activated => {
+                                        root.note-km();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Exporter le carnet du véhicule (PDF)…");
+                                    activated => {
+                                        root.export-pdf();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: v.archived ? @tr("Désarchiver") : @tr("Archiver");
+                                    activated => {
+                                        root.archive-vehicle(!v.archived);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Supprimer le véhicule…");
+                                    activated => {
+                                        root.delete-vehicle();
+                                    }
+                                }
+                            }
+                        }
                         touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
                                 root.select-vehicle(v.id);
+                            }
+                            // Clic droit : sélectionne le véhicule à l'appui, puis ouvre son menu au
+                            // relâchement (ouvert à l'appui, il serait refermé par ce relâchement).
+                            pointer-event(e) => {
+                                if e.button == PointerEventButton.right && e.kind == PointerEventKind.down {
+                                    if v.id != root.selected-id || root.section != 0 {
+                                        root.select-vehicle(v.id);
+                                    }
+                                } else if e.button == PointerEventButton.right && e.kind == PointerEventKind.up {
+                                    vehicle-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                                }
                             }
                         }
                         HorizontalLayout {

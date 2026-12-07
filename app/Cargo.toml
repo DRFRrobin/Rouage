@@ -69,6 +69,9 @@ customLanguageFiles = { French = "../packaging/windows/French.nsh" }
 installerIcon = "icons/icon.ico"
 sidebarImage = "../packaging/windows/nsis-sidebar.bmp"
 headerImage = "../packaging/windows/nsis-header.bmp"
+# Dossier des réglages (app/src/settings.rs : config_dir) : sans cette clé, la case « Effacer aussi
+# réglages et sauvegardes » de la désinstallation n'apparaît pas. Décochée par défaut.
+appdataPaths = ["$APPDATA/Rouage"]
 
 [package.metadata.packager.wix]
 languages = ["fr-FR"]

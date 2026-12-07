@@ -15,6 +15,7 @@ export component MaintenanceTable inherits VerticalLayout {
     callback edit(int);
     callback search(string);
     callback open-attachment(int);
+    callback delete(int);
 
     // Largeurs des colonnes fixes.
     property <length> col-date: 104px;
@@ -225,6 +226,31 @@ export component MaintenanceTable inherits VerticalLayout {
                         y: parent.height - 1px;
                         height: 1px;
                         background: Theme.line;
+                    }
+                    // Clic droit (ou touche Menu) : actions sur cette ligne.
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem {
+                                title: @tr("Modifier l'entretien");
+                                activated => {
+                                    root.edit(m.id);
+                                }
+                            }
+                            MenuItem {
+                                title: m.invoice-id != 0 ? @tr("Ouvrir la facture") : @tr("Ouvrir la facture (aucune facture jointe)");
+                            enabled: m.invoice-id != 0;
+                                activated => {
+                                    root.open-attachment(m.invoice-id);
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Supprimer l'entretien");
+                                activated => {
+                                    root.delete(m.id);
+                                }
+                            }
+                        }
                     }
                 }
             }

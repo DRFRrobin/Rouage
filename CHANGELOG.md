@@ -7,6 +7,23 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.30] - 2026-12-07
+
+Clic droit partout : les actions d'une ligne sont à portée de souris.
+
+### Ajouté
+
+- **Menu du clic droit sur un véhicule** (barre latérale) : le véhicule est d'abord sélectionné, puis le menu propose « Ouvrir la fiche », « Nouvel entretien », « Noter le kilométrage », « Exporter le carnet du véhicule (PDF)… », « Archiver » ou « Désarchiver » et « Supprimer le véhicule… », avec les mêmes libellés que le menu Véhicule.
+- **Menu du clic droit sur les lignes** des entretiens, contrôles techniques, pleins, amendes, dépenses, pneus, contrats d'assurance, alertes, relevés kilométriques et contacts : « Modifier… », « Ouvrir » la pièce jointe et « Supprimer… ». Une suppression se rattrape avec « Annuler » (Ctrl+Z), comme depuis la fiche. Une action impossible reste visible mais grisée, avec la raison (« aucune facture jointe », « fermez d'abord la fiche ouverte »…).
+- **Menu du clic droit sur une photo** : ouvrir, exporter, choisir comme principale, avancer, reculer, retirer.
+- **Menu du clic droit dans les champs de saisie** : Couper, Copier, Coller, Tout sélectionner (Couper et Copier grisés sans sélection ou dans un mot de passe). Aussi avec la touche Menu du clavier, ou Maj+F10 sous Windows.
+
+### Modifié
+
+- La confirmation de suppression d'un véhicule nomme l'action sur son bouton : « Supprimer le véhicule » au lieu de « Supprimer ».
+- **Désinstallation** : la case « Effacer aussi réglages et sauvegardes (%APPDATA%\Rouage) » apparaît enfin (elle était prévue mais jamais affichée). Décochée par défaut ; vos fichiers de véhicules ne sont jamais effacés.
+- L'installateur et les notes de release parlent des fichiers `.rge` (et non plus `.rouage`).
+
 ## [0.1.29] - 2026-12-05
 
 Ergonomie, deuxième passe : « Annuler » après une suppression, saisies protégées, fenêtre étroite.

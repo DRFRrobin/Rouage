@@ -211,6 +211,18 @@ export component OdometerPage inherits HorizontalLayout {
                         height: 1px;
                         background: Theme.line;
                     }
+                    // Clic droit (ou touche Menu) : actions sur cette ligne.
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem {
+                                title: r.source == 3 ? @tr("Supprimer le relevé") : @tr("Supprimer le relevé (vient d'un entretien, d'un plein ou d'un contrôle)");
+                            enabled: r.source == 3;
+                                activated => {
+                                    root.delete-reading(r.id);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

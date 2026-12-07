@@ -10,6 +10,7 @@ export component FuelPage inherits VerticalLayout {
     in property <FuelSummaryView> summary;
     callback new-fuel();
     callback edit(int);
+    callback delete(int);
 
     // Fenêtre étroite : colonnes resserrées pour laisser voir la station.
     property <length> col-date: Theme.narrow ? 86px : 96px;
@@ -205,6 +206,24 @@ export component FuelPage inherits VerticalLayout {
                             color: Theme.ink-muted;
                             vertical-alignment: center;
                             overflow: elide;
+                        }
+                    }
+                    // Clic droit (ou touche Menu) : actions sur cette ligne.
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem {
+                                title: @tr("Modifier le plein");
+                                activated => {
+                                    root.edit(r.id);
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Supprimer le plein");
+                                activated => {
+                                    root.delete(r.id);
+                                }
+                            }
                         }
                     }
                 }

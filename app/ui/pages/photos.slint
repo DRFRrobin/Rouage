@@ -95,6 +95,52 @@ export component PhotosPage inherits VerticalLayout {
                         root.open-attachment(p.attachment-id);
                     }
                 }
+                // Clic droit (ou touche Menu) sur la photo : mêmes actions que les boutons sous la légende.
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Ouvrir");
+                            activated => {
+                                root.open-attachment(p.attachment-id);
+                            }
+                        }
+                        MenuItem {
+                            title: @tr("Exporter…");
+                            activated => {
+                                root.export-attachment(p.attachment-id);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: p.is-main ? @tr("Photo principale") : @tr("Choisir comme principale");
+                            enabled: !p.is-main;
+                            activated => {
+                                root.set-main(p.attachment-id);
+                            }
+                        }
+                        MenuItem {
+                            title: @tr("Avancer");
+                            enabled: i > 0;
+                            activated => {
+                                root.move-photo(p.id, -1);
+                            }
+                        }
+                        MenuItem {
+                            title: @tr("Reculer");
+                            enabled: i < root.photos.length - 1;
+                            activated => {
+                                root.move-photo(p.id, 1);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: @tr("Retirer");
+                            activated => {
+                                root.delete-photo(p.id);
+                            }
+                        }
+                    }
+                }
                 if p.is-main: Badge {
                     x: 8px;
                     y: 8px;

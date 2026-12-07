@@ -1068,6 +1068,24 @@ export component AppWindow inherits Window {
                 filter-changed(t) => {
                     root.filter-vehicles(t);
                 }
+                open-details => {
+                    root.go-to(Tab.details);
+                }
+                new-maintenance => {
+                    root.start-maintenance();
+                }
+                note-km => {
+                    root.note-km();
+                }
+                export-pdf => {
+                    root.export-pdf();
+                }
+                archive-vehicle(a) => {
+                    root.archive-vehicle(a);
+                }
+                delete-vehicle => {
+                    root.confirm = 1;
+                }
             }
 
             Rectangle {
@@ -1184,6 +1202,10 @@ export component AppWindow inherits Window {
                     }
                     edit(id) => {
                         root.edit-provider(id);
+                    }
+                    delete(id) => {
+                        root.edit-provider(id);
+                        root.delete-provider();
                     }
                     save => {
                         root.save-provider();
@@ -1421,6 +1443,10 @@ export component AppWindow inherits Window {
                             edit(id) => {
                                 root.edit-tires(id);
                             }
+                            delete(id) => {
+                                root.edit-tires(id);
+                                root.delete-tires();
+                            }
                         }
                         if root.page == Tab.maintenance && root.maintenance-view == 0: MaintenanceTable {
                             vertical-stretch: 1;
@@ -1433,6 +1459,10 @@ export component AppWindow inherits Window {
                             }
                             edit(id) => {
                                 root.edit-maintenance(id);
+                            }
+                            delete(id) => {
+                                root.edit-maintenance(id);
+                                root.delete-maintenance();
                             }
                             search(t) => {
                                 root.search-maintenance(t);
@@ -1451,6 +1481,10 @@ export component AppWindow inherits Window {
                             edit(id) => {
                                 root.edit-inspection(id);
                             }
+                            delete(id) => {
+                                root.edit-inspection(id);
+                                root.delete-inspection();
+                            }
                             open-attachment(id) => {
                                 root.open-attachment(id);
                             }
@@ -1468,6 +1502,10 @@ export component AppWindow inherits Window {
                             edit(id) => {
                                 root.edit-fuel(id);
                             }
+                            delete(id) => {
+                                root.edit-fuel(id);
+                                root.delete-fuel();
+                            }
                         }
                         if root.page == Tab.costs: CostsPage {
                             vertical-stretch: 1;
@@ -1481,11 +1519,19 @@ export component AppWindow inherits Window {
                             edit-fine(id) => {
                                 root.edit-fine(id);
                             }
+                            delete-fine(id) => {
+                                root.edit-fine(id);
+                                root.delete-fine();
+                            }
                             new-expense => {
                                 root.new-expense();
                             }
                             edit-expense(id) => {
                                 root.edit-expense(id);
+                            }
+                            delete-expense(id) => {
+                                root.edit-expense(id);
+                                root.delete-expense();
                             }
                             open-attachment(id) => {
                                 root.open-attachment(id);
@@ -1502,6 +1548,10 @@ export component AppWindow inherits Window {
                             }
                             edit-rule(id) => {
                                 root.edit-rule(id);
+                            }
+                            delete-rule(id) => {
+                                root.edit-rule(id);
+                                root.delete-rule();
                             }
                             show-inspections => {
                                 root.page = Tab.inspections;
@@ -1588,6 +1638,10 @@ export component AppWindow inherits Window {
                             }
                             edit(id) => {
                                 root.edit-insurance(id);
+                            }
+                            delete(id) => {
+                                root.edit-insurance(id);
+                                root.delete-insurance();
                             }
                             open-attachment(id) => {
                                 root.open-attachment(id);
@@ -1819,7 +1873,7 @@ export component AppWindow inherits Window {
     if root.confirm == 1: ConfirmDialog {
         title: @tr("Supprimer « {} » ?", root.vehicle-form.name);
         message: @tr("Le véhicule et tout son historique (entretiens, photos, factures, relevés) seront effacés du fichier. Vous pourrez annuler juste après (Ctrl+Z) ; pour simplement le masquer, archivez-le.");
-        confirm-text: @tr("Supprimer");
+        confirm-text: @tr("Supprimer le véhicule");
         close => {
             root.confirm = 0;
         }
