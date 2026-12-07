@@ -2245,8 +2245,8 @@ msgstr "Rouage keeps everything in a single .rge file: vehicles, servicing, invo
 msgid "Au premier lancement, Rouage crée « mes-vehicules.rge » dans votre dossier personnel. Fichier → Nouveau fichier en crée un autre (par exemple pour un autre foyer), Fichier → Ouvrir ou un double-clic sur un .rge en ouvre un existant. Le dernier fichier ouvert est rouvert au lancement suivant."
 msgstr "On first launch, Rouage creates “mes-vehicules.rge” in your home folder. File → New file creates another one (for another household, for example); File → Open or a double-click on a .rge file opens an existing one. The last file opened is reopened next time."
 
-msgid "Ajoutez un véhicule avec le bouton « Ajouter un véhicule » en bas de la barre latérale (Ctrl+Maj+N). Seul le nom est obligatoire ; la fiche se complète plus tard, à la main ou depuis la carte grise."
-msgstr "Add a vehicle with the “Add a vehicle” button at the bottom of the sidebar (Ctrl+Shift+N). Only the name is required; the details can be filled in later, by hand or from the registration document."
+msgid "Ajoutez un véhicule avec le bouton « Ajouter un véhicule » en bas de la barre latérale (Ctrl+Maj+N) : un assistant pose une question par écran (type, nom, modèle, plaque…). Seul le nom est obligatoire ; les autres étapes peuvent être passées, et la fiche se complète plus tard, à la main ou depuis la carte grise."
+msgstr "Add a vehicle with the “Add a vehicle” button at the bottom of the sidebar (Ctrl+Shift+N): a wizard asks one question per screen (type, name, model, plate…). Only the name is required; the other steps can be skipped, and the details can be completed later, by hand or from the registration certificate."
 
 msgid "Tout est écrit dans le fichier dès que vous enregistrez un formulaire : il n'y a pas de fichier à enregistrer avant de quitter."
 msgstr "Everything is written to the file as soon as you save a form: there is no file to save before quitting."
@@ -2561,3 +2561,108 @@ msgstr "Delete reading (comes from a service, fill-up or inspection)"
 
 msgid "Supprimer les pneus"
 msgstr "Delete tyres"
+
+msgid "Étape {} : {}"
+msgstr "Step {}: {}"
+
+msgid "Non renseigné"
+msgstr "Not provided"
+
+msgid "Modifier"
+msgstr "Edit"
+
+msgid "Plaque"
+msgstr "Plate"
+
+msgid "Résumé"
+msgstr "Summary"
+
+msgid "« {} »"
+msgstr "“{}”"
+
+msgid "Étape {} sur {}"
+msgstr "Step {} of {}"
+
+msgid "Quel type de véhicule voulez-vous ajouter ?"
+msgstr "What type of vehicle are you adding?"
+
+msgid "Choisissez la catégorie qui lui correspond le mieux."
+msgstr "Pick the category that fits it best."
+
+msgid "Comment voulez-vous l'appeler ?"
+msgstr "What would you like to call it?"
+
+msgid "Un nom qui vous parle : « la Clio de Julie », « la moto du week-end »… C'est le seul renseignement obligatoire."
+msgstr "A name that means something to you: “Julie's Clio”, “the weekend bike”… It is the only required detail."
+
+msgid "Donnez un nom au véhicule pour continuer."
+msgstr "Give the vehicle a name to continue."
+
+msgid "Nom du véhicule"
+msgstr "Vehicle name"
+
+msgid "Quelle est sa marque, et quel modèle ?"
+msgstr "What make and model is it?"
+
+msgid "Facultatif : vous pourrez les ajouter plus tard, à la main ou depuis la carte grise."
+msgstr "Optional: you can add them later, by hand or from the registration certificate."
+
+msgid "Quelle est son immatriculation ?"
+msgstr "What is its registration number?"
+
+msgid "Facultatif. Elle s'affiche dans la liste des véhicules pour les distinguer d'un coup d'œil."
+msgstr "Optional. It is shown in the vehicle list so you can tell vehicles apart at a glance."
+
+msgid "Aperçu :"
+msgstr "Preview:"
+
+msgid "Quelle énergie utilise-t-il ?"
+msgstr "What does it run on?"
+
+msgid "Sert à proposer la bonne unité pour les pleins (litres) ou les recharges (kWh)."
+msgstr "Used to suggest the right unit for fill-ups (litres) or charges (kWh)."
+
+msgid "Avez-vous sa carte grise sous la main ?"
+msgstr "Do you have its registration certificate at hand?"
+
+msgid "Facultatif. Vous pourrez aussi la numériser plus tard depuis l'onglet Papiers."
+msgstr "Optional. You can also scan it later from the Papers tab."
+
+msgid "Sert à calculer la date du premier contrôle technique."
+msgstr "Used to work out the date of the first roadworthiness test."
+
+msgid "Quand et à combien l'avez-vous acheté ?"
+msgstr "When did you buy it, and for how much?"
+
+msgid "Facultatif : sert aux statistiques de coûts et de kilométrage."
+msgstr "Optional: used for cost and mileage statistics."
+
+msgid "Tout est bon ?"
+msgstr "All good?"
+
+msgid "Vérifiez avant de créer le véhicule. Un clic sur une ligne y retourne ; tout reste modifiable ensuite dans la fiche."
+msgstr "Check before creating the vehicle. Click a line to go back to it; everything can still be changed later in the vehicle details."
+
+msgid "{} · en circulation depuis le {}"
+msgstr "{} · on the road since {}"
+
+msgid "le {}"
+msgstr "on {}"
+
+msgid "{} €"
+msgstr "€{}"
+
+msgid "Entrée pour continuer · Échap pour annuler"
+msgstr "Enter to continue · Esc to cancel"
+
+msgid "Aller au résumé"
+msgstr "Go to summary"
+
+msgid "Précédent"
+msgstr "Back"
+
+msgid "Passer"
+msgstr "Skip"
+
+msgid "Suivant"
+msgstr "Next"
