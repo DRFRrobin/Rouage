@@ -79,6 +79,7 @@ export component AlertsPage inherits VerticalLayout {
     callback new-rule();
     callback add-templates();
     callback edit-rule(int);
+    callback delete-rule(int);
     callback show-inspections();
     callback show-insurance();
     callback show-fines();
@@ -212,6 +213,25 @@ export component AlertsPage inherits VerticalLayout {
                     y: parent.height - 1px;
                     height: 1px;
                     background: Theme.line;
+                }
+                // Clic droit (ou touche Menu) : actions sur cette ligne.
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: a.rule-id > 0 ? @tr("Modifier la règle") : @tr("Ouvrir");
+                            activated => {
+                                area.clicked();
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: a.rule-id > 0 ? @tr("Supprimer la règle") : @tr("Supprimer la règle (échéance calculée, rien à supprimer)");
+                        enabled: a.rule-id > 0;
+                            activated => {
+                                root.delete-rule(a.rule-id);
+                            }
+                        }
+                    }
                 }
             }
         }

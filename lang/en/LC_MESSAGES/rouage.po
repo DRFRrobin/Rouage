@@ -2484,3 +2484,80 @@ msgstr "Archived vehicles"
 
 msgid "Annuler la dernière suppression"
 msgstr "Undo the last deletion"
+
+# Menus contextuels (clic droit)
+
+msgid "Coller"
+msgstr "Paste"
+
+msgid "Copier"
+msgstr "Copy"
+
+msgid "Couper"
+msgstr "Cut"
+
+msgid "Tout sélectionner"
+msgstr "Select all"
+
+msgid "Modifier l'entretien"
+msgstr "Edit service"
+
+msgid "Modifier le contact"
+msgstr "Edit contact"
+
+msgid "Modifier le contrôle technique"
+msgstr "Edit inspection"
+
+msgid "Modifier les pneus"
+msgstr "Edit tyres"
+
+msgid "Ouvrir l'attestation (aucune attestation jointe)"
+msgstr "Open certificate (none attached)"
+
+msgid "Ouvrir l'avis (aucun avis joint)"
+msgstr "Open the notice (none attached)"
+
+msgid "Ouvrir la facture (aucune facture jointe)"
+msgstr "Open the invoice (none attached)"
+
+msgid "Ouvrir le justificatif (aucun justificatif joint)"
+msgstr "Open the receipt (none attached)"
+
+msgid "Ouvrir le procès-verbal (aucun procès-verbal joint)"
+msgstr "Open the report (none attached)"
+
+msgid "Supprimer l'amende"
+msgstr "Delete fine"
+
+msgid "Supprimer l'entretien"
+msgstr "Delete service"
+
+msgid "Supprimer la dépense"
+msgstr "Delete expense"
+
+msgid "Supprimer la règle"
+msgstr "Delete rule"
+
+msgid "Supprimer la règle (échéance calculée, rien à supprimer)"
+msgstr "Delete rule (computed deadline, nothing to delete)"
+
+msgid "Supprimer le contact"
+msgstr "Delete contact"
+
+msgid "Supprimer le contact (fermez d'abord la fiche ouverte)"
+msgstr "Delete contact (close the open card first)"
+
+msgid "Supprimer le contrat"
+msgstr "Delete policy"
+
+msgid "Supprimer le contrôle technique"
+msgstr "Delete inspection"
+
+msgid "Supprimer le plein"
+msgstr "Delete fill-up"
+
+msgid "Supprimer le relevé (vient d'un entretien, d'un plein ou d'un contrôle)"
+msgstr "Delete reading (comes from a service, fill-up or inspection)"
+
+msgid "Supprimer les pneus"
+msgstr "Delete tyres"

@@ -116,7 +116,7 @@ jobs:
           }
           $texte = ($notes -join "`n").Trim()
           if (-not $texte) { $texte = "_Pas de notes de version dans CHANGELOG.md pour $version._" }
-          $texte += "`n`n---`n`n**Installateur Windows non signé** (Setup.exe ou MSI) : Windows affichera un avertissement SmartScreen au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Si Rouage est déjà installé, il signale lui-même la nouvelle version au lancement. **Version portable** : ``Rouage_${version}_x64_portable.exe`` seul, sans installation. Vos fichiers ``.rouage`` ne sont jamais touchés."
+          $texte += "`n`n---`n`n**Installateur Windows non signé** (Setup.exe ou MSI) : Windows affichera un avertissement SmartScreen au premier lancement (« Informations complémentaires » puis « Exécuter quand même »). Si Rouage est déjà installé, il signale lui-même la nouvelle version au lancement. **Version portable** : ``Rouage_${version}_x64_portable.exe`` seul, sans installation. Vos fichiers ``.rge`` ne sont jamais touchés."
           "NOTES<<EOF_NOTES`n$texte`nEOF_NOTES" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       # cargo-packager lance `beforePackagingCommand` (cargo build --release -p rouage), puis produit

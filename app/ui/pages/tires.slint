@@ -11,6 +11,7 @@ export component TiresPage inherits VerticalLayout {
     in-out property <int> view; // 0 historique d'entretien, 1 pneus
     callback new-tires();
     callback edit(int);
+    callback delete(int);
 
     padding: 24px;
     padding-top: 20px;
@@ -153,6 +154,24 @@ export component TiresPage inherits VerticalLayout {
                             Badge {
                                 text: t.age;
                                 kind: t.age-state == 2 ? BadgeKind.danger : t.age-state == 1 ? BadgeKind.warning : BadgeKind.neutral;
+                            }
+                        }
+                    }
+                }
+                // Clic droit (ou touche Menu) : actions sur cette ligne.
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Modifier les pneus");
+                            activated => {
+                                root.edit(t.id);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: @tr("Supprimer les pneus");
+                            activated => {
+                                root.delete(t.id);
                             }
                         }
                     }
