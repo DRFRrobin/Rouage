@@ -7,6 +7,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.31] - 2026-12-07
+
+Nouveau véhicule : un assistant pose une question par écran, comme des diapositives.
+
+### Ajouté
+
+- **Assistant de création d'un véhicule** : au lieu d'un long formulaire, huit écrans courts (type, nom, marque et modèle, immatriculation, énergie, carte grise, achat, récapitulatif), avec un fil d'étapes en haut. Le type et l'énergie se choisissent d'un clic sur de grandes cases ; Entrée passe à la question suivante, « Précédent » revient en arrière et chaque étape déjà vue reste cliquable dans le fil.
+- Seul le nom est obligatoire : sur une étape facultative laissée vide, le bouton devient « Passer », et « Aller au résumé » saute directement à la fin. Le récapitulatif montre toutes les réponses, chaque ligne ramène à sa question, puis « Créer le véhicule ».
+- Aperçu de la plaque pendant la saisie de l'immatriculation.
+
+### Modifié
+
+- **Échap ou « Annuler » pendant la création** demandent confirmation si quelque chose a déjà été saisi (« Abandonner la saisie ? »), au lieu de tout perdre sans prévenir.
+- La fiche d'un véhicule existant garde son formulaire complet sur une page.
+
 ## [0.1.30] - 2026-12-07
 
 Clic droit partout : les actions d'une ligne sont à portée de souris.

@@ -175,6 +175,8 @@ export component TextField inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     // Variante pour fond sombre (barre latérale).
     in property <bool> on-dark: false;
+    // Grand champ (une question par écran, assistant de création).
+    in property <bool> large: false;
     out property <bool> has-focus: input.has-focus;
     callback edited(string);
     callback accepted(string);
@@ -184,7 +186,7 @@ export component TextField inherits Rectangle {
     }
 
     forward-focus: input;
-    height: Theme.control-height;
+    height: root.large ? 46px : Theme.control-height;
     min-width: 60px;
     border-radius: Theme.radius-sm;
     border-width: input.has-focus ? 2px : 1px;
@@ -238,8 +240,8 @@ export component TextField inherits Rectangle {
         }
 
         HorizontalLayout {
-            padding-left: 10px;
-            padding-right: 10px;
+            padding-left: root.large ? 14px : 10px;
+            padding-right: root.large ? 14px : 10px;
             spacing: 8px;
             if root.icon.width > 0: Icon {
                 y: (parent.height - self.height) / 2;
@@ -255,7 +257,7 @@ export component TextField inherits Rectangle {
                     height: 100%;
                     text: root.placeholder;
                     color: root.on-dark ? Theme.sidebar-muted : Theme.ink-faint;
-                    font-size: Theme.text-md;
+                    font-size: root.large ? Theme.title-sm : Theme.text-md;
                     vertical-alignment: center;
                     horizontal-alignment: root.alignment;
                     overflow: elide;
@@ -272,7 +274,7 @@ export component TextField inherits Rectangle {
                     color: root.on-dark ? Theme.sidebar-ink : root.enabled ? Theme.ink : Theme.ink-muted;
                     selection-background-color: Theme.focus-soft;
                     selection-foreground-color: Theme.ink;
-                    font-size: Theme.text-md;
+                    font-size: root.large ? Theme.title-sm : Theme.text-md;
                     vertical-alignment: center;
                     horizontal-alignment: root.alignment;
                     single-line: true;
@@ -380,12 +382,14 @@ export component Select inherits Rectangle {
     in property <bool> enabled: true;
     callback selected(int);
 
+    // Même hauteur qu'un grand champ (TextField `large`).
+    in property <bool> large: false;
     property <length> item-height: 30px;
 
     forward-focus: fs;
     accessible-role: combobox;
     accessible-value: root.model[root.current-index];
-    height: Theme.control-height;
+    height: root.large ? 46px : Theme.control-height;
     min-width: 80px;
     border-radius: Theme.radius-sm;
     border-width: fs.has-focus ? 2px : 1px;

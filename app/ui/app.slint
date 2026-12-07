@@ -11,6 +11,7 @@ import { Badge, BadgeKind, Button, ButtonKind, Icon, IconButton, Icons, Modal, P
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
 import { VehicleFormPage } from "pages/vehicle-form.slint";
+import { VehicleWizard } from "pages/vehicle-wizard.slint";
 import { MaintenanceEditor, MaintenanceTable } from "pages/maintenance.slint";
 import { OdometerPage } from "pages/odometer.slint";
 import { PhotosPage } from "pages/photos.slint";
@@ -453,7 +454,8 @@ export component AppWindow inherits Window {
     // pleine page. Les autres suppressions se font sans question : la barre d'état propose
     // « Annuler » (Ctrl+Z).
     property <int> confirm: 0;
-    // Formulaire dont l'abandon attend confirmation : 1 entretien, 2 contrôle, 3 contact.
+    // Formulaire dont l'abandon attend confirmation : 1 entretien, 2 contrôle, 3 contact,
+    // 4 nouveau véhicule (assistant).
     property <int> discard-target;
     // Contact tel qu'à l'ouverture de sa fiche.
     property <ProviderForm> provider-initial;
@@ -475,6 +477,8 @@ export component AppWindow inherits Window {
             root.cancel-maintenance();
         } else if target == 2 {
             root.cancel-inspection();
+        } else if target == 4 {
+            root.select-vehicle(-1);
         } else {
             root.cancel-provider();
         }
@@ -1110,45 +1114,20 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                // Nouveau véhicule
-                if root.section == 0 && root.selected-id == 0: VerticalLayout {
-                    Rectangle {
-                        background: Theme.surface;
-                        height: 84px;
-                        HorizontalLayout {
-                            padding-left: 24px;
-                            padding-right: 24px;
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: 2px;
-                                Text {
-                                    text: @tr("Nouveau véhicule");
-                                    color: Theme.ink;
-                                    font-family: Theme.font-display;
-                                    font-weight: Theme.weight-display;
-                                    font-size: Theme.title-md;
-                                }
-                                Text {
-                                    text: @tr("Seul le nom est obligatoire ; le reste peut être complété plus tard.");
-                                    color: Theme.ink-muted;
-                                }
-                            }
-                        }
-                        Rectangle {
-                            y: parent.height - 1px;
-                            height: 1px;
-                            background: Theme.line;
-                        }
+                // Nouveau véhicule : assistant, une question par écran.
+                if root.section == 0 && root.selected-id == 0: VehicleWizard {
+                    form <=> root.vehicle-form;
+                    plate-ok: root.plate-ok(root.vehicle-form.plate);
+                    vin-ok: root.vin-ok(root.vehicle-form.vin);
+                    refocus: root.modal-closed;
+                    save => {
+                        root.save-vehicle();
                     }
-                    VehicleFormPage {
-                        vertical-stretch: 1;
-                        form <=> root.vehicle-form;
-                        plate-ok: root.plate-ok(root.vehicle-form.plate);
-                        vin-ok: root.vin-ok(root.vehicle-form.vin);
-                        save => {
-                            root.save-vehicle();
-                        }
-                        cancel => {
+                    cancel => {
+                        if self.dirty {
+                            root.discard-target = 4;
+                            root.confirm = 8;
+                        } else {
                             root.select-vehicle(-1);
                         }
                     }

@@ -1,0 +1,759 @@
+// Assistant de création d'un véhicule : une question par écran, comme des diapositives.
+// Seul le nom est obligatoire ; chaque autre étape peut être passée et complétée plus tard
+// dans la fiche du véhicule.
+
+import { ScrollView } from "std-widgets.slint";
+import { Motion, Theme } from "../theme.slint";
+import { Labels, VehicleForm } from "../data.slint";
+import { Button, ButtonKind, FormField, Icon, Icons, Plate, Select, TextField } from "../widgets.slint";
+
+// Pastille d'une étape dans le fil d'Ariane du haut.
+component StepPill inherits Rectangle {
+    in property <int> number;
+    in property <string> label;
+    in property <bool> current;
+    in property <bool> reached;
+    in property <bool> show-label;
+    callback clicked();
+
+    accessible-role: button;
+    accessible-label: @tr("Étape {} : {}", root.number, root.label);
+    accessible-enabled: root.reached && !root.current;
+    accessible-action-default => {
+        root.clicked();
+    }
+    height: 28px;
+    border-radius: 14px;
+    border-width: root.current ? 0 : 1px;
+    border-color: root.reached ? Theme.line-strong : Theme.line;
+    background: root.current ? Theme.ink : touch.has-hover && root.reached ? Theme.hover : root.reached ? Theme.surface : transparent;
+    animate background { duration: Motion.fast; }
+    touch := TouchArea {
+        enabled: root.reached && !root.current;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => {
+            root.clicked();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        Text {
+            text: root.number;
+            color: root.current ? Theme.surface : root.reached ? Theme.ink-muted : Theme.ink-disabled;
+            font-size: Theme.text-sm;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+        if root.show-label: Text {
+            text: root.label;
+            color: root.current ? Theme.surface : root.reached ? Theme.ink : Theme.ink-faint;
+            font-size: Theme.text-sm;
+            font-weight: root.current ? Theme.weight-semibold : Theme.weight-medium;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Grande case à cocher d'un choix unique (type de véhicule, énergie).
+component ChoiceTile inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> autofocus;
+    callback chosen();
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checked: root.selected;
+    accessible-action-default => {
+        root.chosen();
+    }
+    border-radius: Theme.radius;
+    border-width: root.selected || fs.has-focus ? 2px : 1px;
+    border-color: fs.has-focus ? Theme.focus : root.selected ? Theme.ink : touch.has-hover ? Theme.line-strong : Theme.line;
+    background: root.selected ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface;
+    animate background, border-color { duration: Motion.fast; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.chosen();
+        }
+    }
+    fs := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.chosen();
+                return accept;
+            }
+            reject
+        }
+        init => {
+            if root.autofocus {
+                self.focus();
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            color: Theme.ink;
+            font-size: Theme.text-lg;
+            font-weight: root.selected ? Theme.weight-semibold : Theme.weight-medium;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.selected: Icon {
+            y: (parent.height - self.height) / 2;
+            source: Icons.check;
+            color: Theme.ink;
+        }
+    }
+}
+
+// Grille de choix : 4 colonnes, 3 en fenêtre étroite.
+component ChoiceGrid inherits Rectangle {
+    in property <[string]> choices;
+    in-out property <int> current;
+    callback chosen(int);
+    property <int> cols: Theme.narrow ? 3 : 4;
+    property <length> gap: 10px;
+    property <length> tile-height: 56px;
+    property <length> tile-width: (self.width - (self.cols - 1) * self.gap) / self.cols;
+    height: ceil(root.choices.length / root.cols) * (root.tile-height + root.gap) - root.gap;
+    for c[i] in root.choices: ChoiceTile {
+        x: mod(i, root.cols) * (root.tile-width + root.gap);
+        y: floor(i / root.cols) * (root.tile-height + root.gap);
+        width: root.tile-width;
+        height: root.tile-height;
+        text: c;
+        selected: i == root.current;
+        autofocus: i == root.current;
+        chosen => {
+            root.current = i;
+            root.chosen(i);
+        }
+    }
+}
+
+// Ligne du récapitulatif : intitulé, valeur, lien « Modifier ».
+component SummaryRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    callback edit();
+    min-height: 40px;
+    background: touch.has-hover ? Theme.hover : transparent;
+    border-radius: Theme.radius-sm;
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.edit();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 4px;
+        spacing: 12px;
+        Text {
+            width: 34%;
+            text: root.label;
+            color: Theme.ink-muted;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.value != "" ? root.value : @tr("Non renseigné");
+            color: root.value != "" ? Theme.ink : Theme.ink-faint;
+            font-weight: root.value != "" ? Theme.weight-medium : Theme.weight-regular;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: @tr("Modifier");
+            kind: ButtonKind.ghost;
+            small: true;
+            clicked => {
+                root.edit();
+            }
+        }
+    }
+}
+
+// Question en grand, avec une phrase d'aide dessous.
+component Question inherits VerticalLayout {
+    in property <string> title;
+    in property <string> hint;
+    spacing: 8px;
+    Text {
+        text: root.title;
+        color: Theme.ink;
+        font-family: Theme.font-display;
+        font-weight: Theme.weight-bold;
+        font-size: Theme.title-lg;
+        wrap: word-wrap;
+    }
+    if root.hint != "": Text {
+        text: root.hint;
+        color: Theme.ink-muted;
+        font-size: Theme.text-lg;
+        wrap: word-wrap;
+    }
+}
+
+// Contenu d'une étape : apparaît en glissant depuis le côté d'où l'on vient.
+component Slide inherits Rectangle {
+    in property <int> direction;
+    property <bool> shown: false;
+    height: content.preferred-height;
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.normal; easing: ease-out; }
+    // Un changement fait dans `init` ne s'anime pas : il est donc fait juste après le premier rendu.
+    Timer {
+        interval: 1ms;
+        running: !root.shown;
+        triggered => {
+            root.shown = true;
+        }
+    }
+    content := VerticalLayout {
+        x: root.shown ? 0px : root.direction * Motion.shift * 3;
+        animate x { duration: Motion.normal; easing: ease-out; }
+        width: root.width;
+        spacing: 20px;
+        alignment: start;
+        @children
+    }
+}
+
+export component VehicleWizard inherits Rectangle {
+    in-out property <VehicleForm> form;
+    in property <bool> plate-ok;
+    in property <bool> vin-ok;
+    // Saisie commencée : Échap ou « Annuler » demandent confirmation avant de tout perdre.
+    out property <bool> dirty: root.form.name != "" || root.form.make != "" || root.form.model != "" || root.form.plate != "" || root.form.vin != "" || root.form.first-registration != "" || root.form.purchase-date != "" || root.form.purchase-price != "" || root.form.purchase-km != "";
+    // Incrémenté à la fermeture d'une boîte de dialogue (abandon refusé) : le clavier revient ici.
+    in property <int> refocus;
+    changed refocus => {
+        keys.focus();
+    }
+    callback save();
+    callback cancel();
+
+    property <[string]> steps: [@tr("Type"), @tr("Nom"), @tr("Modèle"), @tr("Plaque"), @tr("Énergie"), @tr("Carte grise"), @tr("Achat"), @tr("Résumé")];
+    property <int> last: root.steps.length - 1;
+    property <int> step: 0;
+    // Étape la plus avancée déjà atteinte : les pastilles jusque-là sont cliquables.
+    property <int> reached: 0;
+    // Sens du dernier déplacement (1 en avant, -1 en arrière), pour le glissement.
+    property <int> direction: 1;
+    property <bool> name-error: false;
+    property <bool> can-create: root.form.name != "" && root.vin-ok;
+    // Étape facultative sans réponse : le bouton dit « Passer » au lieu de « Suivant ».
+    property <bool> step-empty: root.step == 2 ? root.form.make == "" && root.form.model == ""
+        : root.step == 3 ? root.form.plate == ""
+        : root.step == 5 ? root.form.vin == "" && root.form.first-registration == ""
+        : root.step == 6 ? root.form.purchase-date == "" && root.form.purchase-price == "" && root.form.purchase-km == ""
+        : false;
+
+    function go(target: int) {
+        if target < 0 || target > root.last || target == root.step {
+            return;
+        }
+        // Le nom est la seule réponse obligatoire : on ne le dépasse pas sans lui.
+        if target > 1 && root.form.name == "" {
+            root.name-error = true;
+            root.direction = target > root.step ? 1 : -1;
+            root.step = 1;
+            return;
+        }
+        root.direction = target > root.step ? 1 : -1;
+        root.step = target;
+        root.reached = max(root.reached, target);
+    }
+    function next() {
+        if root.step == root.last {
+            if root.can-create {
+                root.save();
+            }
+        } else if root.step == 5 && !root.vin-ok {
+            // Le VIN saisi est invalide : le message reste affiché sous le champ.
+        } else {
+            root.go(root.step + 1);
+        }
+    }
+    function previous() {
+        root.go(root.step - 1);
+    }
+
+    background: Theme.surface-alt;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel();
+                return accept;
+            }
+            // Entrée hors d'un champ (choix déjà fait, récapitulatif) : on avance.
+            if event.text == "\n" {
+                root.next();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // --- En-tête : titre et fil des étapes
+            Rectangle {
+                background: Theme.surface;
+                VerticalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 16px;
+                    padding-bottom: 14px;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: @tr("Nouveau véhicule");
+                            color: Theme.ink;
+                            font-family: Theme.font-display;
+                            font-weight: Theme.weight-display;
+                            font-size: Theme.title-md;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.form.name != "" ? @tr("« {} »", root.form.name) : "";
+                            color: Theme.ink-muted;
+                            font-size: Theme.text-lg;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: @tr("Étape {} sur {}", root.step + 1, root.steps.length);
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            vertical-alignment: center;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for s[i] in root.steps: HorizontalLayout {
+                            spacing: 6px;
+                            if i > 0: Text {
+                                text: "›";
+                                color: Theme.ink-faint;
+                                vertical-alignment: center;
+                            }
+                            StepPill {
+                                number: i + 1;
+                                label: s;
+                                current: i == root.step;
+                                reached: i <= root.reached;
+                                show-label: !Theme.narrow || i == root.step;
+                                clicked => {
+                                    root.go(i);
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            // --- La question de l'étape
+            sv := ScrollView {
+                vertical-stretch: 1;
+                HorizontalLayout {
+                    padding-top: 48px;
+                    padding-bottom: 32px;
+                    alignment: center;
+                    VerticalLayout {
+                        width: min(640px, sv.visible-width - 48px);
+                        alignment: start;
+
+                        if root.step == 0: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Quel type de véhicule voulez-vous ajouter ?");
+                                hint: @tr("Choisissez la catégorie qui lui correspond le mieux.");
+                            }
+                            ChoiceGrid {
+                                choices: Labels.kinds;
+                                current <=> root.form.kind;
+                                chosen => {
+                                    root.next();
+                                }
+                            }
+                        }
+
+                        if root.step == 1: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Comment voulez-vous l'appeler ?");
+                                hint: @tr("Un nom qui vous parle : « la Clio de Julie », « la moto du week-end »… C'est le seul renseignement obligatoire.");
+                            }
+                            FormField {
+                                error: root.name-error && root.form.name == "" ? @tr("Donnez un nom au véhicule pour continuer.") : "";
+                                TextField {
+                                    large: true;
+                                    label: @tr("Nom du véhicule");
+                                    text <=> root.form.name;
+                                    error: root.name-error && root.form.name == "";
+                                    placeholder: @tr("Ex. : la Clio de Julie");
+                                    accepted => {
+                                        root.next();
+                                    }
+                                    init => {
+                                        self.focus();
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.step == 2: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Quelle est sa marque, et quel modèle ?");
+                                hint: @tr("Facultatif : vous pourrez les ajouter plus tard, à la main ou depuis la carte grise.");
+                            }
+                            HorizontalLayout {
+                                spacing: 16px;
+                                FormField {
+                                    label: @tr("Marque");
+                                    TextField {
+                                        large: true;
+                                        label: @tr("Marque");
+                                        text <=> root.form.make;
+                                        placeholder: @tr("Ex. : Renault");
+                                        accepted => {
+                                            model-field.focus();
+                                        }
+                                        init => {
+                                            self.focus();
+                                        }
+                                    }
+                                }
+                                FormField {
+                                    label: @tr("Modèle");
+                                    model-field := TextField {
+                                        large: true;
+                                        label: @tr("Modèle");
+                                        text <=> root.form.model;
+                                        placeholder: @tr("Ex. : Clio V");
+                                        accepted => {
+                                            root.next();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.step == 3: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Quelle est son immatriculation ?");
+                                hint: @tr("Facultatif. Elle s'affiche dans la liste des véhicules pour les distinguer d'un coup d'œil.");
+                            }
+                            FormField {
+                                warning: root.plate-ok ? "" : @tr("Format SIV attendu (AB-123-CD) ; une ancienne plaque ou une plaque étrangère reste acceptée.");
+                                TextField {
+                                    large: true;
+                                    label: @tr("Immatriculation");
+                                    text <=> root.form.plate;
+                                    placeholder: "AB-123-CD";
+                                    accepted => {
+                                        root.next();
+                                    }
+                                    init => {
+                                        self.focus();
+                                    }
+                                }
+                            }
+                            if root.form.plate != "": HorizontalLayout {
+                                alignment: start;
+                                spacing: 10px;
+                                Text {
+                                    text: @tr("Aperçu :");
+                                    color: Theme.ink-faint;
+                                    font-size: Theme.text-sm;
+                                    vertical-alignment: center;
+                                }
+                                Plate {
+                                    text: root.form.plate;
+                                }
+                            }
+                        }
+
+                        if root.step == 4: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Quelle énergie utilise-t-il ?");
+                                hint: @tr("Sert à proposer la bonne unité pour les pleins (litres) ou les recharges (kWh).");
+                            }
+                            ChoiceGrid {
+                                choices: Labels.energies;
+                                current <=> root.form.energy;
+                                chosen => {
+                                    root.next();
+                                }
+                            }
+                        }
+
+                        if root.step == 5: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Avez-vous sa carte grise sous la main ?");
+                                hint: @tr("Facultatif. Vous pourrez aussi la numériser plus tard depuis l'onglet Papiers.");
+                            }
+                            FormField {
+                                label: @tr("VIN (numéro de série, rubrique E)");
+                                error: root.vin-ok ? "" : @tr("17 caractères, chiffres et lettres sauf I, O et Q.");
+                                TextField {
+                                    large: true;
+                                    label: @tr("VIN (numéro de série, rubrique E)");
+                                    text <=> root.form.vin;
+                                    error: !root.vin-ok;
+                                    placeholder: @tr("17 caractères");
+                                    accepted => {
+                                        reg-field.focus();
+                                    }
+                                    init => {
+                                        self.focus();
+                                    }
+                                }
+                            }
+                            FormField {
+                                label: @tr("1re mise en circulation (rubrique B)");
+                                hint: @tr("Sert à calculer la date du premier contrôle technique.");
+                                reg-field := TextField {
+                                    large: true;
+                                    label: @tr("1re mise en circulation (rubrique B)");
+                                    text <=> root.form.first-registration;
+                                    placeholder: @tr("JJ/MM/AAAA");
+                                    icon: Icons.calendar;
+                                    accepted => {
+                                        root.next();
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.step == 6: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Quand et à combien l'avez-vous acheté ?");
+                                hint: @tr("Facultatif : sert aux statistiques de coûts et de kilométrage.");
+                            }
+                            HorizontalLayout {
+                                spacing: 16px;
+                                FormField {
+                                    label: @tr("Date d'achat");
+                                    TextField {
+                                        large: true;
+                                        label: @tr("Date d'achat");
+                                        text <=> root.form.purchase-date;
+                                        placeholder: @tr("JJ/MM/AAAA");
+                                        icon: Icons.calendar;
+                                        accepted => {
+                                            price-field.focus();
+                                        }
+                                        init => {
+                                            self.focus();
+                                        }
+                                    }
+                                }
+                                FormField {
+                                    label: @tr("Prix d'achat (€)");
+                                    price-field := TextField {
+                                        large: true;
+                                        label: @tr("Prix d'achat (€)");
+                                        text <=> root.form.purchase-price;
+                                        placeholder: @tr("0,00");
+                                        alignment: right;
+                                        accepted => {
+                                            km-field.focus();
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 16px;
+                                FormField {
+                                    label: @tr("Compteur à l'achat");
+                                    km-field := TextField {
+                                        large: true;
+                                        label: @tr("Compteur à l'achat");
+                                        text <=> root.form.purchase-km;
+                                        placeholder: "0";
+                                        alignment: right;
+                                        accepted => {
+                                            root.next();
+                                        }
+                                    }
+                                }
+                                FormField {
+                                    label: @tr("Unité du compteur");
+                                    Select {
+                                        large: true;
+                                        model: Labels.units;
+                                        current-index <=> root.form.unit;
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.step == 7: Slide {
+                            direction: root.direction;
+                            Question {
+                                title: @tr("Tout est bon ?");
+                                hint: @tr("Vérifiez avant de créer le véhicule. Un clic sur une ligne y retourne ; tout reste modifiable ensuite dans la fiche.");
+                            }
+                            Rectangle {
+                                background: Theme.surface;
+                                border-radius: Theme.radius;
+                                border-width: 1px;
+                                border-color: Theme.line;
+                                VerticalLayout {
+                                    padding: 6px;
+                                    SummaryRow {
+                                        label: @tr("Type");
+                                        value: Labels.kinds[root.form.kind];
+                                        edit => {
+                                            root.go(0);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Nom");
+                                        value: root.form.name;
+                                        edit => {
+                                            root.go(1);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Marque et modèle");
+                                        value: root.form.make == "" ? root.form.model : root.form.model == "" ? root.form.make : root.form.make + " " + root.form.model;
+                                        edit => {
+                                            root.go(2);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Immatriculation");
+                                        value: root.form.plate;
+                                        edit => {
+                                            root.go(3);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Énergie");
+                                        value: root.form.energy == 0 ? "" : Labels.energies[root.form.energy];
+                                        edit => {
+                                            root.go(4);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Carte grise");
+                                        value: root.form.vin == "" ? root.form.first-registration
+                                            : root.form.first-registration == "" ? root.form.vin
+                                            : @tr("{} · en circulation depuis le {}", root.form.vin, root.form.first-registration);
+                                        edit => {
+                                            root.go(5);
+                                        }
+                                    }
+                                    SummaryRow {
+                                        label: @tr("Achat");
+                                        value: (root.form.purchase-date == "" ? "" : @tr("le {}", root.form.purchase-date))
+                                            + (root.form.purchase-price == "" ? "" : (root.form.purchase-date == "" ? "" : " · ") + @tr("{} €", root.form.purchase-price))
+                                            + (root.form.purchase-km == "" ? "" : (root.form.purchase-date == "" && root.form.purchase-price == "" ? "" : " · ") + root.form.purchase-km + " " + (root.form.unit == 0 ? "km" : "mi"));
+                                        edit => {
+                                            root.go(6);
+                                        }
+                                    }
+                                }
+                            }
+                            init => {
+                                keys.focus();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- Barre du bas : Annuler à gauche, navigation à droite
+            Rectangle {
+                background: Theme.surface;
+                height: 60px;
+                Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 13px;
+                    padding-bottom: 13px;
+                    spacing: 8px;
+                    Button {
+                        text: @tr("Annuler");
+                        kind: ButtonKind.ghost;
+                        clicked => {
+                            root.cancel();
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: Theme.narrow ? "" : @tr("Entrée pour continuer · Échap pour annuler");
+                        color: Theme.ink-faint;
+                        font-size: Theme.text-sm;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                    if root.step > 1 && root.step < root.last: Button {
+                        text: @tr("Aller au résumé");
+                        kind: ButtonKind.ghost;
+                        clicked => {
+                            root.go(root.last);
+                        }
+                    }
+                    if root.step > 0: Button {
+                        text: @tr("Précédent");
+                        icon: Icons.arrow-left;
+                        clicked => {
+                            root.previous();
+                        }
+                    }
+                    if root.step < root.last: Button {
+                        text: root.step-empty ? @tr("Passer") : @tr("Suivant");
+                        icon: Icons.arrow-right;
+                        kind: root.step-empty ? ButtonKind.secondary : ButtonKind.primary;
+                        clicked => {
+                            root.next();
+                        }
+                    }
+                    if root.step == root.last: Button {
+                        text: @tr("Créer le véhicule");
+                        icon: Icons.check;
+                        kind: ButtonKind.primary;
+                        enabled: root.can-create;
+                        clicked => {
+                            root.save();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
