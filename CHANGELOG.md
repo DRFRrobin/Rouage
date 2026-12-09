@@ -7,6 +7,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.32] - 2026-12-09
+
+La mise à jour automatique ne revient plus à l'ancienne version au lancement suivant.
+
+### Corrigé
+
+- **Mise à jour qui « ne tenait pas »** : sur un Rouage installé avec le MSI (dans `C:\Program Files\Rouage`), la mise à jour automatique téléchargeait le Setup.exe, qui installait une seconde copie à part (dans `%LOCALAPPDATA%\Rouage`) sans retirer la première. Rouage redémarrait bien dans la nouvelle version, mais les raccourcis (menu Démarrer, Bureau, barre des tâches) relançaient l'ancienne : il fallait remettre à jour à chaque lancement. Désormais, chaque installation se met à jour avec son propre installateur : MSI par le MSI, Setup.exe par le Setup.exe, toujours sur place.
+- **Version portable** (`rouage.exe` lancé seul) : la mise à jour n'installe plus rien à côté ; Rouage signale la nouvelle version et ouvre la page de téléchargement.
+- Le lancement au démarrage de l'ordinateur suit l'exécutable réellement utilisé, au lieu de pointer encore vers une ancienne copie.
+
+### Si vous avez déjà deux copies de Rouage
+
+Cette version ne peut pas supprimer elle-même une copie déjà en double. Dans Paramètres → Applications, désinstallez toutes les lignes « Rouage », puis installez `Rouage_0.1.32_x64-setup.exe`. Vos fichiers `.rge` ne sont pas touchés.
+
 ## [0.1.31] - 2026-12-07
 
 Nouveau véhicule : un assistant pose une question par écran, comme des diapositives.

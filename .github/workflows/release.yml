@@ -143,14 +143,20 @@ jobs:
 
       # Manifeste lu par l'application à chaque lancement :
       # https://github.com/<dépôt>/releases/latest/download/latest.json
+      # Une entrée par installateur : l'application choisit celle de sa propre installation
+      # (app/src/update.rs, Installation). La version portable n'en utilise aucune.
       - name: Écrire latest.json (mise à jour automatique, mode signé)
         if: steps.signature.outputs.signe == 'true'
         shell: pwsh
         run: |
           $version = $env:TAG.TrimStart('v')
           $setup = Get-ChildItem dist -Filter '*-setup.exe' | Select-Object -First 1
+          $msi = Get-ChildItem dist -Filter '*.msi' | Select-Object -First 1
           $sig = "$($setup.FullName).sig"
-          if (-not (Test-Path $sig)) { throw "Signature $sig introuvable : la clé de signature a-t-elle été prise en compte ?" }
+          $sigMsi = "$($msi.FullName).sig"
+          foreach ($s in @($sig, $sigMsi)) {
+            if (-not (Test-Path $s)) { throw "Signature $s introuvable : la clé de signature a-t-elle été prise en compte ?" }
+          }
           @{
             version  = $version
             notes    = $env:NOTES
@@ -160,6 +166,13 @@ jobs:
                 signature = (Get-Content -Raw $sig).Trim()
                 url       = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/Rouage_${version}_x64-setup.exe"
                 format    = "nsis"
+              }
+              # Installation faite avec le MSI : elle se met à jour avec le MSI, qui la remplace sur
+              # place (même UpgradeCode). Le Setup.exe installerait une seconde copie à côté.
+              "windows-x86_64-msi" = @{
+                signature = (Get-Content -Raw $sigMsi).Trim()
+                url       = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/Rouage_${version}_x64.msi"
+                format    = "wix"
               }
             }
           } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM latest.json
