@@ -29,6 +29,16 @@ pub fn set_enabled(on: bool) -> std::io::Result<()> {
     }
 }
 
+/// Garde l'inscription au démarrage sur l'exécutable lancé : il a pu changer de dossier (passage
+/// d'une installation à une autre), et l'ancienne inscription relancerait une ancienne version.
+pub fn refresh() {
+    if is_enabled()
+        && let Err(e) = set_enabled(true)
+    {
+        eprintln!("inscription au démarrage non mise à jour : {e}");
+    }
+}
+
 /// Rouage est-il inscrit au démarrage ?
 pub fn is_enabled() -> bool {
     platform::is_enabled()

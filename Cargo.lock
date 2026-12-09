@@ -4440,7 +4440,7 @@ dependencies = [
 
 [[package]]
 name = "rouage"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "cargo-packager-updater",
  "image",
@@ -4464,14 +4464,14 @@ dependencies = [
 
 [[package]]
 name = "rouage-core"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "rouage-ocr"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "image",
  "ocrs",
@@ -4483,7 +4483,7 @@ dependencies = [
 
 [[package]]
 name = "rouage-storage"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "jiff",
  "rouage-core",

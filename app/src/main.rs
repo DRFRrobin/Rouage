@@ -110,6 +110,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         return Ok(());
     }
+    autostart::refresh();
     // Rouage est déjà ouvert : c'est sa fenêtre qui ouvre le fichier double-cliqué.
     if let Some(file) = file_argument()
         && instance::hand_over(&file)
