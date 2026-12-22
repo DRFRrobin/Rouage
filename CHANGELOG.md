@@ -7,6 +7,27 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.33] - 2026-12-22
+
+Première étape de la version 0.2 « Fiabilité » : des chiffres justes et des fichiers mieux protégés.
+
+### Corrigé
+
+- **Entretien sans « Prix total »** : la somme de ses lignes compte maintenant aussi dans le Récap, les Statistiques, le coût au km et le tableau annuel du PDF. Elle y valait 0 €.
+- **Statistiques** : la page s'ouvre sur l'année en cours et non plus sur l'année suivante quand un contrat d'assurance s'y termine. La prime des mois à venir ne gonfle plus le total ni la moyenne par mois.
+- **Contrôle technique des bus et cars** : tous les 6 mois, au lieu d'un an.
+- **Copie du fichier pendant que Rouage est ouvert** (cloud, clé USB) : les dernières saisies sont toujours dans le `.rge`, plus dans un fichier voisin `-wal`. Les fichiers existants sont convertis à l'ouverture.
+- **« Enregistrer sous » et « Nouveau fichier »** : le fichier remplacé n'est effacé qu'une fois le nouveau écrit en entier. Il reste intact si le disque est plein.
+
+### Modifié
+
+- **Fichier introuvable ou illisible au lancement** : Rouage dit pourquoi et propose de réessayer, d'ouvrir un autre fichier ou d'en créer un. Il n'ouvre plus un autre fichier sans le dire, et ne s'arrête plus sans fenêtre.
+- **Un fichier, une fenêtre** : Rouage refuse d'ouvrir un fichier déjà ouvert dans une autre fenêtre, et prévient s'il semble encore ouvert sur un autre ordinateur. Lancer Rouage une seconde fois ramène la fenêtre existante au premier plan. Un petit fichier caché `.~lock.…` est posé à côté du `.rge` pendant qu'il est ouvert.
+
+### Sécurité
+
+- **Pièces jointes** : seuls les PDF et les images s'ouvrent directement. Pour tout autre type (programme, script…), Rouage propose de l'enregistrer.
+
 ## [0.1.32] - 2026-12-09
 
 La mise à jour automatique ne revient plus à l'ancienne version au lancement suivant.

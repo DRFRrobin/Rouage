@@ -6,7 +6,9 @@
 //!   circulation, puis tous les 2 ans ;
 //! - deux-roues, trois-roues et quadricycles à moteur : avant le 5e anniversaire, puis tous les
 //!   3 ans ; les véhicules immatriculés avant 2022 suivent un calendrier de transition ;
-//! - camion et bus : tous les ans ;
+//! - camion : tous les ans ;
+//! - bus et car (transport en commun, plus de 9 places) : tous les 6 mois (fiche F22299, vérifiée le
+//!   22 décembre 2026) ;
 //! - contre-visite : dans les 2 mois qui suivent un contrôle défavorable.
 
 use jiff::{Span, civil::Date};
@@ -83,27 +85,31 @@ impl Inspection {
     }
 }
 
-/// Périodicité du contrôle technique d'un type de véhicule, en années.
+/// Périodicité du contrôle technique d'un type de véhicule, en mois.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InspectionPeriod {
-    pub first_years: i16,
-    pub then_years: i16,
+    pub first_months: i64,
+    pub then_months: i64,
 }
 
 /// `None` : pas de contrôle technique périodique connu pour ce type (remorque, autre).
 pub fn inspection_period(kind: VehicleKind) -> Option<InspectionPeriod> {
     match kind {
         VehicleKind::Car | VehicleKind::Van => Some(InspectionPeriod {
-            first_years: 4,
-            then_years: 2,
+            first_months: 48,
+            then_months: 24,
         }),
         VehicleKind::Motorcycle => Some(InspectionPeriod {
-            first_years: 5,
-            then_years: 3,
+            first_months: 60,
+            then_months: 36,
         }),
-        VehicleKind::Truck | VehicleKind::Bus => Some(InspectionPeriod {
-            first_years: 1,
-            then_years: 1,
+        VehicleKind::Truck => Some(InspectionPeriod {
+            first_months: 12,
+            then_months: 12,
+        }),
+        VehicleKind::Bus => Some(InspectionPeriod {
+            first_months: 6,
+            then_months: 6,
         }),
         VehicleKind::Trailer | VehicleKind::Other => None,
     }
@@ -162,7 +168,7 @@ pub fn next_inspection_due(
                     .last()
                     .map_or(last.date, |p| p.date);
                 Some((
-                    add(base, Span::new().years(period.then_years))?,
+                    add(base, Span::new().months(period.then_months))?,
                     DueSource::LastInspection,
                 ))
             }
@@ -174,7 +180,7 @@ pub fn next_inspection_due(
         return Some((moto_transition_due(reg)?, DueSource::FirstRegistration));
     }
     Some((
-        add(reg, Span::new().years(period.first_years))?,
+        add(reg, Span::new().months(period.first_months))?,
         DueSource::FirstRegistration,
     ))
 }
@@ -295,6 +301,11 @@ mod tests {
         assert_eq!(
             next_inspection_due(VehicleKind::Truck, None, &list).map(|d| d.0),
             Some(date(2027, 1, 31))
+        );
+        // Bus : tous les 6 mois.
+        assert_eq!(
+            next_inspection_due(VehicleKind::Bus, None, &list).map(|d| d.0),
+            Some(date(2026, 7, 31))
         );
         assert_eq!(next_inspection_due(VehicleKind::Trailer, None, &list), None);
         assert_eq!(next_inspection_due(VehicleKind::Car, None, &[]), None);

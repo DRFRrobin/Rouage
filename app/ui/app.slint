@@ -276,6 +276,9 @@ export component AppWindow inherits Window {
     in property <string> password-file;
     in property <string> password-error;
     in property <bool> password-startup;
+    // --- Fichier du lancement impossible à ouvrir : la raison (vide : tout va bien).
+    in property <string> start-problem;
+    callback retry-start();
     callback password-open(int);
     callback password-submit(string, string, string);
     callback password-cancel();
@@ -433,11 +436,15 @@ export component AppWindow inherits Window {
         if status-code == 72 { return @tr("Relevé supprimé."); }
         if status-code == 73 { return @tr("Suppression annulée : l'élément est de retour."); }
         if status-code == 74 { return @tr("Impossible d'annuler la suppression : {}", status-a); }
+        if status-code == 75 { return @tr("« {} » est déjà ouvert dans une autre fenêtre de Rouage.", status-a); }
+        if status-code == 76 { return @tr("Attention : ce fichier semble encore ouvert sur l'ordinateur « {} ». Fermez-le là-bas pour ne pas perdre de saisies.", status-a); }
+        if status-code == 77 { return @tr("Par sécurité, seuls les PDF et les images s'ouvrent directement. Copié vers {}.", status-a); }
+        if status-code == 78 { return @tr("« {} » est toujours introuvable.", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 74 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 74 && status-code <= 76) || status-code == 78 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -2043,6 +2050,59 @@ export component AppWindow inherits Window {
             }
         }
     }
+    // Au lancement : le fichier n'a pas pu être ouvert. Pas de fermeture par Échap ni par un clic à
+    // côté : aucun fichier n'est ouvert.
+    if root.start-problem != "" && root.password-mode == 0: Modal {
+        title: @tr("Aucun fichier ouvert");
+        closable: false;
+        card-width: 560px;
+        Text {
+            text: root.start-problem;
+            color: Theme.ink-muted;
+            wrap: word-wrap;
+        }
+        if root.has-backup: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Restaurer la dernière copie");
+                icon: Icons.refresh;
+                kind: ButtonKind.ghost;
+                clicked => {
+                    root.restore-backup();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            Button {
+                text: @tr("Quitter");
+                kind: ButtonKind.ghost;
+                clicked => {
+                    root.quit();
+                }
+            }
+            Button {
+                text: @tr("Nouveau fichier…");
+                clicked => {
+                    root.new-file();
+                }
+            }
+            Button {
+                text: @tr("Ouvrir un autre fichier…");
+                clicked => {
+                    root.open-file();
+                }
+            }
+            Button {
+                text: @tr("Réessayer");
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.retry-start();
+                }
+            }
+        }
+    }
     if root.show-help: HelpDialog {
         show-shortcuts => {
             root.show-help = false;
@@ -2088,7 +2148,7 @@ export component AppWindow inherits Window {
 
     // Voile affiché pendant le survol d'un fichier.
     // Une fenêtre de dialogue est ouverte (mêmes conditions que ci-dessus).
-    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
+    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.start-problem != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
     property <int> modal-closed: 0;
     changed modal-open => {
         if !root.modal-open {

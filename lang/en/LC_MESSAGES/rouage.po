@@ -2666,3 +2666,30 @@ msgstr "Skip"
 
 msgid "Suivant"
 msgstr "Next"
+
+msgid "« {} » est introuvable. S'il est sur une clé USB ou un disque externe, branchez-le puis réessayez."
+msgstr "“{}” cannot be found. If it is on a USB stick or an external drive, plug it in and try again."
+
+msgid "« {} » est déjà ouvert dans une autre fenêtre de Rouage. Fermez-la, puis réessayez."
+msgstr "“{}” is already open in another Rouage window. Close it, then try again."
+
+msgid "« {} » est déjà ouvert dans une autre fenêtre de Rouage."
+msgstr "“{}” is already open in another Rouage window."
+
+msgid "Ce fichier est déjà ouvert dans une autre fenêtre de Rouage."
+msgstr "This file is already open in another Rouage window."
+
+msgid "Attention : ce fichier semble encore ouvert sur l'ordinateur « {} ». Fermez-le là-bas pour ne pas perdre de saisies."
+msgstr "Warning: this file still seems to be open on the computer “{}”. Close it there to avoid losing entries."
+
+msgid "Par sécurité, seuls les PDF et les images s'ouvrent directement. Copié vers {}."
+msgstr "For safety, only PDFs and images open directly. Copied to {}."
+
+msgid "« {} » est toujours introuvable."
+msgstr "“{}” still cannot be found."
+
+msgid "Aucun fichier ouvert"
+msgstr "No file open"
+
+msgid "Réessayer"
+msgstr "Try again"

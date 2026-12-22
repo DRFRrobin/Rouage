@@ -7,8 +7,11 @@ use crate::{Result, Store};
 impl Store {
     /// Toutes les dépenses du véhicule (prime d'assurance répartie par mois).
     pub fn spends(&self, vehicle_id: i64) -> Result<Vec<Spend>> {
+        // Entretien : le total saisi, sinon la somme des lignes (`Maintenance::effective_total`).
+        let maintenance_total = "COALESCE(total_price, (SELECT SUM(i.price) FROM maintenance_item i
+             WHERE i.maintenance_id = maintenance.id))";
         let sources = [
-            ("maintenance", "total_price", CostCategory::Maintenance),
+            ("maintenance", maintenance_total, CostCategory::Maintenance),
             ("inspection", "price", CostCategory::Inspection),
             ("fuel_entry", "price", CostCategory::Fuel),
             ("fine", "amount", CostCategory::Fines),
@@ -17,8 +20,8 @@ impl Store {
         let mut out = Vec::new();
         for (table, column, category) in sources {
             let mut stmt = self.conn.prepare(&format!(
-                "SELECT date, {column} FROM {table}
-                 WHERE vehicle_id = ?1 AND {column} IS NOT NULL AND {column} != 0"
+                "SELECT date, amount FROM (SELECT date, vehicle_id, {column} AS amount FROM {table})
+                 WHERE vehicle_id = ?1 AND amount IS NOT NULL AND amount != 0"
             ))?;
             let rows = stmt.query_map([vehicle_id], |r| {
                 Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
@@ -46,9 +49,40 @@ impl Store {
 mod tests {
     use jiff::civil::date;
     use rouage_core::stats::{CostCategory, year_stats};
-    use rouage_core::{Expense, ExpenseCategory, Fine, InsurancePolicy, Vehicle, VehicleKind};
+    use rouage_core::{
+        Expense, ExpenseCategory, Fine, InsurancePolicy, ItemCategory, Maintenance,
+        MaintenanceItem, MaintenanceKind, Vehicle, VehicleKind,
+    };
 
     use crate::Store;
+
+    #[test]
+    fn maintenance_without_total_counts_its_lines() {
+        let s = Store::open_in_memory().unwrap();
+        let v = s
+            .insert_vehicle(&Vehicle::new(VehicleKind::Car, "Clio"))
+            .unwrap();
+        let mut m = Maintenance::new(v, date(2026, 3, 1), MaintenanceKind::Service);
+        for price in [Some(5_000), Some(3_000), None] {
+            m.items.push(MaintenanceItem {
+                category: ItemCategory::ALL[0],
+                part: None,
+                quantity: None,
+                price,
+            });
+        }
+        s.insert_maintenance(&m).unwrap();
+        // Le total saisi l'emporte sur les lignes, même s'il en diffère.
+        m.total_price = Some(7_500);
+        s.insert_maintenance(&m).unwrap();
+        // Aucun prix : aucune dépense.
+        m.total_price = None;
+        m.items.clear();
+        s.insert_maintenance(&m).unwrap();
+        let mut amounts: Vec<i64> = s.spends(v).unwrap().iter().map(|s| s.amount).collect();
+        amounts.sort_unstable();
+        assert_eq!(amounts, [7_500, 8_000]);
+    }
 
     #[test]
     fn spends_from_every_table() {

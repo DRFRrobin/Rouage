@@ -4,8 +4,8 @@
 use rouage_core::fuel::{format_consumption, summarize};
 use rouage_core::input::{format_amount, format_km};
 use rouage_core::stats::{
-    Spend, change_percent, cost_per_100km, cost_per_km, distance_in_year, largest, year_stats,
-    year_totals, years,
+    Spend, change_percent, cost_per_100km, cost_per_km, distance_in_year, largest, until,
+    year_stats, year_totals, years,
 };
 use rouage_core::{DistanceUnit, FuelEntry, FuelUnit, Km};
 use slint::{Model, ModelRc, SharedString, VecModel};
@@ -104,7 +104,7 @@ pub(super) fn refresh(st: &mut State, ui: &AppWindow) -> Result<(), Notice> {
     };
     let per_vehicle: Vec<(i64, Vec<Spend>)> = shown
         .iter()
-        .map(|&id| Ok((id, st.store.spends(id)?)))
+        .map(|&id| Ok((id, until(st.store.spends(id)?, today()))))
         .collect::<Result<_, Notice>>()?;
     let all: Vec<Spend> = per_vehicle
         .iter()

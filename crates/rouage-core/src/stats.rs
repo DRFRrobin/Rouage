@@ -87,6 +87,13 @@ pub fn spread_premium(p: &InsurancePolicy) -> Vec<Spend> {
     out
 }
 
+/// Dépenses déjà faites : rien après `today`. La prime d'assurance, répartie jusqu'à la fin du
+/// contrat, ne doit ni gonfler l'année en cours ni faire apparaître l'année suivante.
+pub fn until(mut spends: Vec<Spend>, today: Date) -> Vec<Spend> {
+    spends.retain(|s| s.date <= today);
+    spends
+}
+
 /// Dépenses d'une année : par mois et par poste.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct YearStats {
@@ -332,6 +339,18 @@ mod tests {
             km,
             source: OdometerSource::Manual,
         }
+    }
+
+    #[test]
+    fn premium_of_coming_months_is_left_out() {
+        let mut p = InsurancePolicy::new(1, date(2026, 12, 1));
+        p.end_date = Some(date(2027, 11, 30));
+        p.premium = Some(60_000);
+        let spends = until(spread_premium(&p), date(2026, 12, 22));
+        assert_eq!(years(&spends), [2026]);
+        let spends = until(spread_premium(&p), date(2027, 1, 15));
+        // Janvier seulement, pas les onze mois de 2027.
+        assert_eq!(year_stats(&spends, 2027).total, 5_096);
     }
 
     #[test]

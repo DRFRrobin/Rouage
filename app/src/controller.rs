@@ -35,6 +35,7 @@ mod stats;
 mod tires;
 
 use crate::files;
+use crate::lock::{FileLock, Locked};
 use crate::settings::{self, Settings};
 use crate::{
     AlertRow, AppWindow, ExpenseRow, FineRow, FuelRow, InspectionRow, InsuranceRow, ItemRow,
@@ -119,6 +120,10 @@ enum Msg {
     ReadingDeleted = 72,
     DeletionUndone = 73,
     UndoFailed = 74,
+    OpenElsewhere = 75,
+    MaybeOpenElsewhere = 76,
+    ExportedNotOpened = 77,
+    StillMissing = 78,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -203,6 +208,8 @@ struct State {
     /// Au lancement, le fichier à ouvrir était protégé : `store` n'est qu'une base vide en
     /// mémoire en attendant le mot de passe.
     placeholder: bool,
+    /// Empêche une autre fenêtre d'ouvrir le même fichier.
+    lock: Option<FileLock>,
     /// Dernière suppression, annulable tant que son message est affiché.
     undo: Option<Undo>,
     /// L'action en cours vient de supprimer quelque chose : son message propose « Annuler ».
@@ -290,6 +297,7 @@ impl State {
             fine_deadline_proposed: String::new(),
             unlock_path: None,
             placeholder,
+            lock: None,
             undo: None,
             undo_offered: false,
             editor_initial: EditorValues::None,
@@ -348,16 +356,37 @@ fn today() -> Date {
     jiff::ZonedDateTime::now().date()
 }
 
-/// `locked` : le fichier `path` est protégé par mot de passe ; `store` est alors une base vide en
-/// mémoire, remplacée dès que le bon mot de passe est saisi.
-pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settings, locked: bool) {
+/// Fichier du lancement.
+pub struct Start {
+    pub store: Store,
+    pub path: PathBuf,
+    pub state: StartState,
+}
+
+/// Dans les deux derniers cas, `Start::store` n'est qu'une base vide en mémoire, remplacée dès
+/// qu'un fichier est ouvert.
+pub enum StartState {
+    Ready(FileLock),
+    /// Protégé : le mot de passe sera demandé dans la fenêtre.
+    Protected,
+    /// Pas ouvert, avec la raison à afficher : un autre fichier n'est jamais ouvert à la place.
+    Failed(String),
+}
+
+pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
+    let Start {
+        store,
+        path,
+        state: start,
+    } = start;
     // Pièces jointes laissées par une saisie abandonnée lors d'un lancement précédent.
     let _ = store.purge_orphan_attachments();
     settings.push_recent(&path);
     settings.save();
     ui.set_theme_mode(settings.theme);
 
-    let mut state = State::new(store, path, settings, locked);
+    let placeholder = !matches!(start, StartState::Ready(_));
+    let mut state = State::new(store, path, settings, placeholder);
     ui.set_vehicles(ModelRc::from(state.vehicles.clone()));
     ui.set_photos(ModelRc::from(state.photos.clone()));
     ui.set_maintenance(ModelRc::from(state.maintenance.clone()));
@@ -413,12 +442,23 @@ pub fn install(ui: &AppWindow, store: Store, path: PathBuf, mut settings: Settin
         ui.set_notifications_enabled(st.settings.notifications);
         ui.set_animations_enabled(st.settings.animations);
         ui.set_language(lang_code().into());
-        if locked {
-            let path = st.path.clone();
-            password::ask(&mut st, ui, &path);
-        } else {
-            safety::check(&st, ui);
-            on_file_ready(&st, ui);
+        match start {
+            StartState::Ready(lock) => {
+                let other = lock.other.clone();
+                st.lock = Some(lock);
+                safety::check(&st, ui);
+                on_file_ready(&st, ui);
+                if let Some(other) = other {
+                    set_status(ui, Msg::MaybeOpenElsewhere, &other, "");
+                }
+            }
+            StartState::Protected => {
+                let path = st.path.clone();
+                password::ask(&mut st, ui, &path);
+            }
+            StartState::Failed(problem) => {
+                safety::show_start_problem(&st, ui, &problem);
+            }
         }
     }
     ui.set_autostart_enabled(crate::autostart::is_enabled());
@@ -470,7 +510,9 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
                 return Err(Notice::new(Msg::AlreadyOpen, ""));
             }
             // La boîte de dialogue a déjà fait confirmer le remplacement d'un fichier existant.
-            remove_database(&path).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
+            let lock = lock(&path)?;
+            Store::create(&path)?;
+            drop(lock);
             switch_to(st, ui, &path)?;
             Ok(Some(Notice::new(Msg::FileCreated, file_label(&path))))
         })
@@ -528,9 +570,10 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
                 return Err(Notice::new(Msg::AlreadyOpen, ""));
             }
             ui.set_editor(Editor::NONE);
-            remove_database(&path).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
             // Copie cohérente de tout le fichier, puis on continue de travailler sur la copie.
+            let lock = lock(&path)?;
             st.store.backup_to(&path)?;
+            drop(lock);
             switch_to(st, ui, &path)?;
             Ok(Some(Notice::new(Msg::SavedAs, file_label(&path))))
         })
@@ -614,7 +657,20 @@ fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
         return Err(Notice::new(Msg::AlreadyOpen, ""));
     }
     switch_to(st, ui, path)?;
-    Ok(Some(Notice::new(Msg::FileOpened, file_label(path))))
+    Ok(Some(opened(st, path)))
+}
+
+/// Message d'un fichier qui vient d'être ouvert.
+fn opened(st: &State, path: &Path) -> Notice {
+    match st.lock.as_ref().and_then(|l| l.other.clone()) {
+        Some(other) => Notice::new(Msg::MaybeOpenElsewhere, other),
+        None => Notice::new(Msg::FileOpened, file_label(path)),
+    }
+}
+
+/// Réserve le fichier à cette fenêtre.
+fn lock(path: &Path) -> Result<FileLock, Notice> {
+    FileLock::acquire(path).map_err(|Locked| Notice::new(Msg::OpenElsewhere, file_label(path)))
 }
 
 /// Remplace le fichier ouvert ; en cas d'échec, le fichier courant reste ouvert.
@@ -642,6 +698,8 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
 
 /// Fait de `store` (ouvert depuis `path`) le fichier courant.
 fn use_store(st: &mut State, ui: &AppWindow, store: Store, path: &Path) -> Result<(), Notice> {
+    st.lock = Some(lock(path)?);
+    ui.set_start_problem(SharedString::default());
     // Facture jointe à une saisie abandonnée dans l'ancien fichier.
     let _ = st.store.purge_orphan_attachments();
     let _ = store.purge_orphan_attachments();
@@ -674,19 +732,6 @@ fn same_file(a: &Path, b: &Path) -> bool {
         (Ok(a), Ok(b)) => a == b,
         _ => settings::absolute(a) == settings::absolute(b),
     }
-}
-
-/// Efface un fichier SQLite et ses fichiers annexes (`-wal`, `-shm`) avant de le recréer.
-fn remove_database(path: &Path) -> std::io::Result<()> {
-    for suffix in ["", "-wal", "-shm"] {
-        let mut p = path.as_os_str().to_owned();
-        p.push(suffix);
-        match std::fs::remove_file(PathBuf::from(p)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-            _ => {}
-        }
-    }
-    Ok(())
 }
 
 fn file_label(path: &Path) -> String {
@@ -1090,6 +1135,9 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
     ui.on_open_attachment(move |id| {
         c.run(|st, _| {
             let info = st.store.attachment_info(i64::from(id))?;
+            if !files::can_open(&info.file_name) {
+                return export_attachment(st, info.id, Msg::ExportedNotOpened);
+            }
             let data = st.store.attachment_data(info.id)?;
             files::open_with_default_app(&info.file_name, &data)
                 .map_err(|e| Notice::new(Msg::OpenFailed, e.to_string()))?;
@@ -1099,16 +1147,19 @@ fn install_photos(ui: &AppWindow, ctx: &Ctx) {
 
     let c = ctx.clone();
     ui.on_export_attachment(move |id| {
-        c.run(|st, _| {
-            let info = st.store.attachment_info(i64::from(id))?;
-            let Some(dest) = files::pick_export_path(&info.file_name) else {
-                return Ok(None);
-            };
-            let data = st.store.attachment_data(info.id)?;
-            std::fs::write(&dest, data).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
-            Ok(Some(Notice::new(Msg::Exported, dest.display().to_string())))
-        })
+        c.run(|st, _| export_attachment(st, i64::from(id), Msg::Exported))
     });
+}
+
+/// Copie une pièce jointe à l'endroit choisi par l'utilisateur.
+fn export_attachment(st: &State, id: i64, success: Msg) -> Outcome {
+    let info = st.store.attachment_info(id)?;
+    let Some(dest) = files::pick_export_path(&info.file_name) else {
+        return Ok(None);
+    };
+    let data = st.store.attachment_data(info.id)?;
+    std::fs::write(&dest, data).map_err(|e| Notice::new(Msg::Error, e.to_string()))?;
+    Ok(Some(Notice::new(success, dest.display().to_string())))
 }
 
 /// Ajoute des images à la galerie du véhicule affiché.

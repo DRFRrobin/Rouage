@@ -241,8 +241,11 @@ impl Store {
         } else if app_id != APPLICATION_ID {
             return Err(StorageError::NotARouageFile);
         }
-        // WAL n'a de sens que sur disque ; ignoré en mémoire.
-        let _: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
+        // Pas de WAL : les dernières saisies y restent dans un fichier voisin (`-wal`), absent d'une
+        // copie du seul `.rge` (cloud, clé USB). Un ancien fichier en WAL est converti ici. S'il
+        // est ouvert ailleurs, la conversion se fera à une prochaine ouverture.
+        let _ =
+            conn.pragma_update_and_check(None, "journal_mode", "DELETE", |r| r.get::<_, String>(0));
 
         let mut store = Self { conn, password };
         if let Some(path) = path
@@ -280,15 +283,48 @@ impl Store {
     }
 
     /// Copie de sécurité cohérente du fichier (faite avant chaque migration).
-    /// Une copie précédente au même endroit est remplacée.
+    /// Un fichier précédent au même endroit n'est remplacé qu'une fois la copie écrite en entier
+    /// et vérifiée : si le disque est plein, il reste intact.
     pub fn backup_to(&self, path: impl AsRef<Path>) -> Result<()> {
         let path = path.as_ref();
-        if path.exists() {
-            std::fs::remove_file(path).map_err(|_| StorageError::BackupFailed)?;
+        let tmp = sibling(path, "copie");
+        let _ = std::fs::remove_file(&tmp);
+        let result = self
+            .conn
+            .execute("VACUUM INTO ?1", [tmp.to_string_lossy().as_ref()])
+            .map_err(StorageError::from)
+            .and_then(|_| self.check_copy(&tmp))
+            .and_then(|()| replace_database(&tmp, path));
+        if result.is_err() {
+            let _ = std::fs::remove_file(&tmp);
         }
-        let path = path.to_string_lossy();
-        self.conn.execute("VACUUM INTO ?1", [path.as_ref()])?;
-        Ok(())
+        result
+    }
+
+    /// Relit une copie, sans la migrer.
+    fn check_copy(&self, copy: &Path) -> Result<()> {
+        let conn = Connection::open_with_flags(copy, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        if let Some(p) = &self.password {
+            conn.pragma_update(None, "key", p)?;
+        }
+        let state: String = conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+        if state == "ok" {
+            Ok(())
+        } else {
+            Err(StorageError::BackupFailed)
+        }
+    }
+
+    /// Crée un fichier vide à `path`. Un fichier existant n'est remplacé qu'une fois le nouveau
+    /// écrit.
+    pub fn create(path: impl AsRef<Path>) -> Result<()> {
+        let path = path.as_ref();
+        let tmp = sibling(path, "nouveau");
+        let _ = std::fs::remove_file(&tmp);
+        drop(Self::open(&tmp)?);
+        replace_database(&tmp, path).inspect_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+        })
     }
 
     pub fn integrity_ok(&self) -> Result<bool> {
@@ -387,6 +423,18 @@ fn sibling(path: &Path, tag: &str) -> std::path::PathBuf {
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
     path.with_file_name(format!("{stem}.{tag}.tmp"))
+}
+
+/// Met la base `tmp` à la place de `dest`, puis efface les journaux de l'ancien fichier : SQLite
+/// ne doit pas les appliquer au nouveau.
+fn replace_database(tmp: &Path, dest: &Path) -> Result<()> {
+    std::fs::rename(tmp, dest).map_err(StorageError::Io)?;
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut p = dest.as_os_str().to_owned();
+        p.push(suffix);
+        let _ = std::fs::remove_file(p);
+    }
+    Ok(())
 }
 
 /// `garage.rouage` en schéma 1 → `garage.avant-schema-1.rouage`.
@@ -531,6 +579,57 @@ mod tests {
             Err(_) => false,
         };
         assert!(!healthy);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn copying_the_open_file_keeps_everything() {
+        let dir = std::env::temp_dir().join(format!("rouage-copie-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("garage.rge");
+        let _ = std::fs::remove_file(&path);
+        let car = |n: &str| rouage_core::Vehicle::new(rouage_core::VehicleKind::Car, n);
+        // Fichier d'une ancienne version, resté en WAL.
+        let store = Store::open(&path).unwrap();
+        store
+            .conn
+            .execute_batch("PRAGMA journal_mode = WAL")
+            .unwrap();
+        store.insert_vehicle(&car("Clio")).unwrap();
+        drop(store);
+
+        let store = Store::open(&path).unwrap();
+        store.insert_vehicle(&car("Zoe")).unwrap();
+        // Copie du seul `.rge`, Rouage ouvert.
+        let copy = dir.join("cle-usb.rge");
+        std::fs::copy(&path, &copy).unwrap();
+        assert_eq!(
+            Store::open(&copy).unwrap().list_vehicles().unwrap().len(),
+            2
+        );
+        assert!(!dir.join("garage.rge-wal").exists());
+        drop(store);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn failed_copy_leaves_the_previous_file() {
+        let dir = std::env::temp_dir().join(format!("rouage-remplace-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("copie.rge");
+        std::fs::write(&dest, b"ancien contenu").unwrap();
+        let store = Store::open_in_memory().unwrap();
+        // Un dossier à la place du fichier de travail : l'écriture échoue.
+        let tmp = sibling(&dest, "copie");
+        std::fs::create_dir(&tmp).unwrap();
+        assert!(store.backup_to(&dest).is_err());
+        assert_eq!(std::fs::read(&dest).unwrap(), b"ancien contenu");
+        std::fs::remove_dir(&tmp).unwrap();
+
+        store.backup_to(&dest).unwrap();
+        assert!(Store::open(&dest).unwrap().integrity_ok().unwrap());
+        assert!(!tmp.exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

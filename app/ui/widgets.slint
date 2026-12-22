@@ -909,6 +909,8 @@ export component Modal inherits Rectangle {
     // quand `form-ready` est vrai, et pas de fermeture par un clic à côté (saisie perdue).
     in property <bool> form-ready: false;
     in property <bool> is-form: false;
+    // Faux : pas de croix, quand il faut choisir une des actions proposées.
+    in property <bool> closable: true;
     // Incrémenté par la fenêtre (Ctrl+S du menu) pour enregistrer le formulaire affiché.
     in property <int> submit-request;
     // Formulaire modifié depuis l'ouverture : Échap, la croix ou « Annuler » demandent d'abord
@@ -1006,7 +1008,7 @@ export component Modal inherits Rectangle {
                         wrap: word-wrap;
                         vertical-alignment: center;
                     }
-                    IconButton {
+                    if root.closable: IconButton {
                         icon: Icons.close;
                         label: @tr("Fermer");
                         clicked => {
