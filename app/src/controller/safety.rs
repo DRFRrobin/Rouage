@@ -34,6 +34,17 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     ui.on_restore_backup(move || c.run(restore_latest));
 
     let c = ctx.clone();
+    ui.on_retry_start(move || {
+        c.run(|st, ui| {
+            let path = st.path.clone();
+            if path.is_file() {
+                return open_path(st, ui, &path);
+            }
+            Err(Notice::new(Msg::StillMissing, file_label(&path)))
+        })
+    });
+
+    let c = ctx.clone();
     ui.on_compact_file(move || {
         c.run(|st, _| {
             let before = st.store.file_size()?;
@@ -46,6 +57,13 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
             )))
         })
     });
+}
+
+/// Au lancement, le fichier n'a pas pu être ouvert : dit pourquoi et propose la suite.
+pub(super) fn show_start_problem(st: &State, ui: &AppWindow, problem: &str) {
+    let backup = backups_dir(st).is_some_and(|d| !backups::list(&d).is_empty());
+    ui.set_has_backup(backup);
+    ui.set_start_problem(problem.into());
 }
 
 fn backups_dir(st: &State) -> Option<PathBuf> {

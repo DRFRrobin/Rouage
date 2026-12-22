@@ -7,7 +7,7 @@ use rouage_core::input::{format_amount, format_date, format_km};
 use rouage_core::stats::{
     CostCategory, Spend, TimeTick, change_percent, cost_per_100km, cost_per_km, distance_in_year,
     km_per_year, km_scale, km_series, largest, months_between, time_ticks, totals_by_category,
-    year_stats, year_totals,
+    until, year_stats, year_totals,
 };
 use rouage_core::{Cents, FuelEntry, Km};
 use slint::{ModelRc, VecModel};
@@ -238,12 +238,7 @@ pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
     let now = today();
     // Rien après aujourd'hui : la prime d'assurance est répartie jusqu'à la fin du contrat.
-    let spends: Vec<Spend> = st
-        .store
-        .spends(id)?
-        .into_iter()
-        .filter(|s| s.date <= now)
-        .collect();
+    let spends: Vec<Spend> = until(st.store.spends(id)?, now);
     let readings = st.store.list_odometer_readings(id)?;
     let series = vehicle_series(st, id)?;
     let total: Cents = spends.iter().map(|s| s.amount).sum();

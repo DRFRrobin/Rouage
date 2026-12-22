@@ -6,7 +6,7 @@ use std::path::Path;
 use rouage_storage::{MIN_PASSWORD_LEN, StorageError, Store};
 use slint::SharedString;
 
-use super::{Ctx, Msg, Notice, State, done, file_label, use_store};
+use super::{Ctx, Msg, Notice, State, done, file_label, opened, use_store};
 use crate::AppWindow;
 use crate::i18n::{tr, trf};
 
@@ -94,9 +94,16 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
                             ));
                         }
                     };
+                    // Un fichier ouvert ailleurs laisse la demande affichée.
+                    if let Err(Notice(..)) = super::lock(&path) {
+                        return error(
+                            ui,
+                            tr("Ce fichier est déjà ouvert dans une autre fenêtre de Rouage."),
+                        );
+                    }
                     close(st, ui);
                     use_store(st, ui, store, &path)?;
-                    done_with(Msg::FileOpened, &path)
+                    Ok(Some(opened(st, &path)))
                 }
                 SET | CHANGE => {
                     if mode == CHANGE && !st.store.password_matches(&current) {
@@ -132,10 +139,6 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
             }
         })
     });
-}
-
-fn done_with(msg: Msg, path: &Path) -> Result<Option<Notice>, Notice> {
-    Ok(Some(Notice::new(msg, file_label(path))))
 }
 
 #[cfg(test)]

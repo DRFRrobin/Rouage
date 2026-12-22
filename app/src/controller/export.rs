@@ -368,7 +368,7 @@ fn vehicle_report(st: &State, v: &Vehicle) -> Result<Report, Notice> {
         .collect();
 
     // Dépenses par année, avec le coût au km quand le compteur le permet.
-    let spends = st.store.spends(id)?;
+    let spends = rouage_core::stats::until(st.store.spends(id)?, today());
     let readings = st.store.list_odometer_readings(id)?;
     let cost_rows: Vec<Vec<String>> = rouage_core::stats::years(&spends)
         .into_iter()

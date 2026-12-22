@@ -9,6 +9,7 @@ mod controller;
 mod files;
 mod i18n;
 mod instance;
+mod lock;
 mod notify;
 mod ocr;
 mod pdf;
@@ -18,6 +19,7 @@ mod update;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use controller::{Start, StartState};
 use rouage_storage::{StorageError, Store};
 use settings::Settings;
 
@@ -44,49 +46,45 @@ fn file_argument() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Fichier à ouvrir : celui passé en argument, sinon le dernier ouvert, sinon le fichier par
-/// défaut. Si le fichier passé en argument ne s'ouvre pas, Rouage démarre sur le dernier fichier
-/// et le dernier élément du résultat dit pourquoi.
-///
-/// Le booléen dit si le fichier est protégé par mot de passe : il sera demandé dans la fenêtre,
-/// et la base renvoyée n'est en attendant qu'une base vide en mémoire.
-#[allow(clippy::type_complexity)]
-fn open_start_file(
-    settings: &Settings,
-) -> Result<(Store, PathBuf, bool, Option<String>), rouage_storage::StorageError> {
-    let open = |path: PathBuf| match Store::open(&path) {
-        Err(StorageError::PasswordRequired) => Ok((Store::open_in_memory()?, path, true)),
-        r => r.map(|s| (s, path, false)),
-    };
-    let mut failure = None;
-    if let Some(path) = file_argument() {
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        if !path.is_file() {
-            failure = Some(i18n::trf(
-                "Impossible d'ouvrir « {} » : {}",
-                &[&name, &i18n::tr("fichier introuvable")],
-            ));
-        } else {
-            match open(path) {
-                Ok((s, p, locked)) => return Ok((s, p, locked, None)),
-                Err(e) => {
-                    failure = Some(i18n::trf(
-                        "Impossible d'ouvrir « {} » : {}",
-                        &[&name, &e.to_string()],
-                    ))
-                }
+/// Ouvre le fichier du lancement : celui passé en argument, sinon le dernier ouvert, sinon le
+/// fichier par défaut (créé s'il n'existe pas). S'il ne s'ouvre pas, la fenêtre dit pourquoi et
+/// laisse choisir : ouvrir un autre fichier à la place ferait saisir au mauvais endroit.
+fn open_start_file(settings: &Settings) -> Result<Start, StorageError> {
+    let chosen = file_argument().or_else(|| settings.recent.first().cloned());
+    let must_exist = chosen.is_some();
+    let path = chosen.unwrap_or_else(default_file);
+    let name = files::file_name(&path);
+    let (store, state) = if must_exist && !path.is_file() {
+        let text = i18n::trf(
+            "« {} » est introuvable. S'il est sur une clé USB ou un disque externe, branchez-le puis réessayez.",
+            &[&name],
+        );
+        (None, StartState::Failed(text))
+    } else {
+        match lock::FileLock::acquire(&path) {
+            Err(lock::Locked) => {
+                let text = i18n::trf(
+                    "« {} » est déjà ouvert dans une autre fenêtre de Rouage. Fermez-la, puis réessayez.",
+                    &[&name],
+                );
+                (None, StartState::Failed(text))
             }
+            Ok(lock) => match Store::open(&path) {
+                Ok(store) => (Some(store), StartState::Ready(lock)),
+                Err(StorageError::PasswordRequired) => (None, StartState::Protected),
+                Err(e) => {
+                    let text =
+                        i18n::trf("Impossible d'ouvrir « {} » : {}", &[&name, &e.to_string()]);
+                    (None, StartState::Failed(text))
+                }
+            },
         }
-    }
-    if let Some(last) = settings.recent.iter().find(|p| p.is_file())
-        && let Ok((s, p, locked)) = open(last.clone())
-    {
-        return Ok((s, p, locked, failure));
-    }
-    open(default_file()).map(|(s, p, locked)| (s, p, locked, failure))
+    };
+    let store = match store {
+        Some(store) => store,
+        None => Store::open_in_memory()?,
+    };
+    Ok(Start { store, path, state })
 }
 
 /// Remet la fenêtre au premier plan (fichier envoyé par un double-clic).
@@ -111,31 +109,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     autostart::refresh();
-    // Rouage est déjà ouvert : c'est sa fenêtre qui ouvre le fichier double-cliqué.
-    if let Some(file) = file_argument()
-        && instance::hand_over(&file)
-    {
+    // Rouage est déjà ouvert : sa fenêtre passe devant et ouvre le fichier double-cliqué.
+    if instance::hand_over(file_argument().as_deref()) {
         return Ok(());
     }
     let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
     i18n::set_rust_language(&lang);
-    let (store, path, locked, failure) = open_start_file(&settings)?;
+    let start = open_start_file(&settings)?;
 
     let ui = AppWindow::new()?;
     // Après la création de la fenêtre seulement (exigence de Slint). Sans cet appel, Slint suit
     // la langue du système. `ROUAGE_LANG` remplace le réglage (captures d'écran, tests).
     i18n::set_language(&lang);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    controller::install(&ui, store, path, settings, locked);
-    if let Some(msg) = failure {
-        ui.set_status_text(msg.into());
-    }
+    controller::install(&ui, start, settings);
 
     // Fichiers double-cliqués pendant que cette fenêtre est ouverte.
     let weak = ui.as_weak();
     instance::listen(move |file| {
         let _ = weak.upgrade_in_event_loop(move |ui| {
-            ui.invoke_open_recent(file.to_string_lossy().as_ref().into());
+            if let Some(file) = file {
+                ui.invoke_open_recent(file.to_string_lossy().as_ref().into());
+            }
             bring_to_front(&ui);
         });
     });

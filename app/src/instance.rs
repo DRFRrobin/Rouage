@@ -2,8 +2,8 @@
 //! ouvert fait ouvrir ce fichier par la fenêtre existante, au lieu d'en lancer une seconde.
 //!
 //! La première instance écoute sur un canal local (tube nommé sous Windows, socket abstraite sous
-//! Linux) propre à l'utilisateur. Une instance lancée avec un fichier s'y connecte, envoie le
-//! chemin et s'arrête. Si personne n'écoute, elle continue comme une instance normale.
+//! Linux) propre à l'utilisateur. Une instance lancée ensuite s'y connecte, envoie le chemin de son
+//! fichier (ou une ligne vide) et s'arrête. Si personne n'écoute, elle continue comme une instance normale.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -24,9 +24,9 @@ fn channel_name() -> std::io::Result<Name<'static>> {
     format!("fr.rouage.app.{user}.sock").to_ns_name::<GenericNamespaced>()
 }
 
-/// Confie `path` à la fenêtre Rouage déjà ouverte. `true` : c'est fait, cette instance peut
+/// Confie `path` à la fenêtre Rouage déjà ouverte ; sans fichier, lui demande de se montrer. `true` : c'est fait, cette instance peut
 /// s'arrêter ; `false` : aucune fenêtre n'écoute.
-pub fn hand_over(path: &Path) -> bool {
+pub fn hand_over(path: Option<&Path>) -> bool {
     let Ok(name) = channel_name() else {
         return false;
     };
@@ -34,15 +34,17 @@ pub fn hand_over(path: &Path) -> bool {
         return false;
     };
     // Chemin absolu : l'autre instance n'a pas le même dossier courant.
-    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let path = path
+        .map(|p| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
+        .unwrap_or_default();
     allow_foreground();
     let line = format!("{}\n", path.to_string_lossy());
     stream.write_all(line.as_bytes()).is_ok() && stream.flush().is_ok()
 }
 
 /// Écoute les fichiers envoyés par les instances suivantes ; `on_file` est appelé (dans un fil
-/// d'exécution à part) pour chacun.
-pub fn listen(on_file: impl Fn(PathBuf) + Send + 'static) {
+/// d'exécution à part) pour chacun, avec `None` pour une instance lancée sans fichier.
+pub fn listen(on_file: impl Fn(Option<PathBuf>) + Send + 'static) {
     let Ok(name) = channel_name() else { return };
     let listener = match ListenerOptions::new().name(name).create_sync() {
         Ok(l) => l,
@@ -57,9 +59,7 @@ pub fn listen(on_file: impl Fn(PathBuf) + Send + 'static) {
             let mut line = String::new();
             if BufReader::new(conn).read_line(&mut line).is_ok() {
                 let path = line.trim_end_matches(['\r', '\n']);
-                if !path.is_empty() {
-                    on_file(PathBuf::from(path));
-                }
+                on_file((!path.is_empty()).then(|| PathBuf::from(path)));
             }
         }
     });

@@ -141,16 +141,39 @@ fn temp_dir() -> PathBuf {
     std::env::temp_dir().join(format!("rouage-{}", std::process::id()))
 }
 
+/// Seuls les documents et les images s'ouvrent directement. Un programme ou un script joint à un
+/// fichier reçu d'un tiers serait sinon lancé d'un clic.
+pub fn can_open(file_name: &str) -> bool {
+    mime_for(Path::new(&safe_name(file_name))) != "application/octet-stream"
+}
+
+/// Nom utilisable sur le disque : dernière composante seulement, sans les caractères que Windows
+/// interprète (`:` désigne un flux caché du fichier) ni point ou espace final (Windows les retire).
+fn safe_name(file_name: &str) -> String {
+    let last = file_name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let name: String = last
+        .chars()
+        .map(|c| {
+            if c.is_control() || r#"<>:"|?*"#.contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let name = name.trim_end_matches(['.', ' ']);
+    if name.is_empty() {
+        "piece-jointe".into()
+    } else {
+        name.into()
+    }
+}
+
 /// Copie l'original dans le dossier temporaire et l'ouvre avec l'application par défaut.
 pub fn open_with_default_app(file_name: &str, bytes: &[u8]) -> std::io::Result<()> {
     let dir = temp_dir();
     std::fs::create_dir_all(&dir)?;
-    // Le nom vient du fichier importé : on n'en garde que la dernière composante.
-    let safe = Path::new(file_name)
-        .file_name()
-        .map(|n| n.to_owned())
-        .unwrap_or_else(|| "piece-jointe".into());
-    let path = dir.join(safe);
+    let path = dir.join(safe_name(file_name));
     std::fs::write(&path, bytes)?;
     open::that_detached(&path)
 }
@@ -191,6 +214,26 @@ mod tests {
         let decoded = image::load_from_memory(&thumb).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (320, 213));
         assert!(make_thumbnail(b"%PDF-1.7").is_none());
+    }
+
+    #[test]
+    fn only_documents_open_directly() {
+        for ok in ["Facture.PDF", "photo.jpeg", "a/b/scan.png", "x.webp"] {
+            assert!(can_open(ok), "{ok}");
+        }
+        for no in [
+            "setup.exe",
+            "facture.pdf.bat",
+            "facture.pdf.exe. ",
+            "a.lnk",
+            "page.html",
+            "sans-extension",
+            "",
+        ] {
+            assert!(!can_open(no), "{no}");
+        }
+        assert_eq!(safe_name(r"..\..\x.exe:facture.pdf"), "x.exe_facture.pdf");
+        assert_eq!(safe_name(".."), "piece-jointe");
     }
 
     #[test]
