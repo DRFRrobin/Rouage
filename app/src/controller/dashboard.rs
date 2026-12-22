@@ -106,6 +106,8 @@ fn due_notification(st: &State) -> Option<(String, String)> {
                 super::tires::notify_label()
             } else if a.category == -3 {
                 tr("Amende à payer")
+            } else if a.category == -5 {
+                tr("Contrôle pollution")
             } else if a.category < 0 {
                 tr("Contrôle technique")
             } else if !a.label.is_empty() {

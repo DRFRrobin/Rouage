@@ -9,11 +9,13 @@
 //! - camion : tous les ans ;
 //! - bus et car (transport en commun, plus de 9 places) : tous les 6 mois (fiche F22299, vérifiée le
 //!   22 décembre 2026) ;
+//! - utilitaire léger : en plus, contrôle de la pollution dans les 2 mois qui précèdent la fin de
+//!   l'année suivant chaque contrôle technique (fiche F33353, vérifiée le 22 décembre 2026) ;
 //! - contre-visite : dans les 2 mois qui suivent un contrôle défavorable.
 
 use jiff::{Span, civil::Date};
 
-use crate::vehicle::VehicleKind;
+use crate::vehicle::{Energy, VehicleKind};
 use crate::{Cents, Km};
 
 /// Résultat d'un contrôle. La valeur texte est celle stockée dans le fichier.
@@ -66,6 +68,8 @@ pub struct Inspection {
     /// Procès-verbal joint (table `attachment`).
     pub report_id: Option<i64>,
     pub price: Option<Cents>,
+    /// Contrôle complémentaire « pollution » d'un utilitaire léger, et non un contrôle technique.
+    pub pollution: bool,
 }
 
 impl Inspection {
@@ -81,6 +85,7 @@ impl Inspection {
             next_due: None,
             report_id: None,
             price: None,
+            pollution: false,
         }
     }
 }
@@ -141,8 +146,7 @@ pub fn next_inspection_due(
     inspections: &[Inspection],
 ) -> Option<(Date, DueSource)> {
     let period = inspection_period(kind)?;
-    let mut sorted: Vec<&Inspection> = inspections.iter().collect();
-    sorted.sort_by_key(|i| (i.date, i.id));
+    let sorted = technical(inspections);
 
     if let Some(last) = sorted.last() {
         if let Some(due) = last.next_due {
@@ -153,25 +157,13 @@ pub fn next_inspection_due(
                 add(last.date, Span::new().months(RECHECK_MONTHS))?,
                 DueSource::Recheck,
             )),
-            InspectionResult::Pass => {
-                // Contre-visite favorable : la validité court depuis le contrôle initial, s'il a eu
-                // lieu dans les 2 mois qui précèdent.
-                let base = sorted
-                    .iter()
-                    .rev()
-                    .skip(1)
-                    .take_while(|p| {
-                        p.result != InspectionResult::Pass
-                            && add(p.date, Span::new().months(RECHECK_MONTHS))
-                                .is_some_and(|limit| limit >= last.date)
-                    })
-                    .last()
-                    .map_or(last.date, |p| p.date);
-                Some((
-                    add(base, Span::new().months(period.then_months))?,
-                    DueSource::LastInspection,
-                ))
-            }
+            InspectionResult::Pass => Some((
+                add(
+                    validity_start(&sorted)?,
+                    Span::new().months(period.then_months),
+                )?,
+                DueSource::LastInspection,
+            )),
         };
     }
 
@@ -183,6 +175,63 @@ pub fn next_inspection_due(
         add(reg, Span::new().months(period.first_months))?,
         DueSource::FirstRegistration,
     ))
+}
+
+/// Contrôles techniques seulement (sans les contrôles pollution), du plus ancien au plus récent.
+fn technical(inspections: &[Inspection]) -> Vec<&Inspection> {
+    let mut sorted: Vec<&Inspection> = inspections.iter().filter(|i| !i.pollution).collect();
+    sorted.sort_by_key(|i| (i.date, i.id));
+    sorted
+}
+
+/// Début de validité du dernier contrôle de `sorted`, s'il est favorable. Contre-visite
+/// favorable : la validité court depuis le contrôle initial, s'il a eu lieu dans les 2 mois qui
+/// précèdent.
+fn validity_start(sorted: &[&Inspection]) -> Option<Date> {
+    let last = sorted
+        .last()
+        .filter(|i| i.result == InspectionResult::Pass)?;
+    let first = sorted
+        .iter()
+        .rev()
+        .skip(1)
+        .take_while(|p| {
+            p.result != InspectionResult::Pass
+                && add(p.date, Span::new().months(RECHECK_MONTHS))
+                    .is_some_and(|limit| limit >= last.date)
+        })
+        .last()
+        .unwrap_or(last);
+    Some(first.date)
+}
+
+/// Dernier jour pour passer le contrôle pollution d'un utilitaire léger : un an après le dernier
+/// contrôle technique favorable. `None` s'il n'est pas concerné, s'il est déjà fait, ou si le
+/// contrôle technique est lui-même à passer.
+pub fn next_pollution_due(
+    kind: VehicleKind,
+    energy: Option<Energy>,
+    first_registration: Option<Date>,
+    inspections: &[Inspection],
+) -> Option<Date> {
+    // Véhicules exemptés : électriques, essence d'avant octobre 1972, diesel d'avant 1980.
+    let exempt_before = match energy {
+        Some(Energy::Electric) => return None,
+        Some(Energy::Diesel) => Date::constant(1980, 1, 1),
+        _ => Date::constant(1972, 10, 1),
+    };
+    if kind != VehicleKind::Van || first_registration.is_some_and(|d| d < exempt_before) {
+        return None;
+    }
+    let sorted = technical(inspections);
+    let start = validity_start(&sorted)?;
+    let done = inspections
+        .iter()
+        .any(|i| i.pollution && i.result == InspectionResult::Pass && i.date > start);
+    if done {
+        return None;
+    }
+    add(start, Span::new().years(1))
 }
 
 /// Deux-roues immatriculés avant 2022 : premier contrôle l'année fixée par le calendrier de
@@ -293,6 +342,42 @@ mod tests {
                 .map(|d| d.0),
             Some(date(2026, 12, 31))
         );
+    }
+
+    #[test]
+    fn pollution_check_of_vans() {
+        // Exemple de la fiche F33353 : contrôle du 1er octobre 2025 → avant le 30 septembre 2026.
+        let mut list = vec![ct(date(2025, 10, 1), InspectionResult::Pass)];
+        let due = |kind, energy, list: &[Inspection]| next_pollution_due(kind, energy, None, list);
+        let van = VehicleKind::Van;
+        assert_eq!(
+            due(van, Some(Energy::Diesel), &list),
+            Some(date(2026, 9, 30))
+        );
+        assert_eq!(due(van, None, &list), Some(date(2026, 9, 30)));
+        assert_eq!(due(van, Some(Energy::Electric), &list), None);
+        assert_eq!(due(VehicleKind::Car, Some(Energy::Diesel), &list), None);
+        assert_eq!(due(van, None, &[]), None);
+        assert_eq!(
+            next_pollution_due(van, Some(Energy::Diesel), Some(date(1979, 5, 1)), &list),
+            None
+        );
+
+        // Fait : plus d'échéance, et celle du contrôle technique ne bouge pas.
+        let mut pollution = ct(date(2026, 9, 2), InspectionResult::Fail);
+        pollution.pollution = true;
+        list.push(pollution.clone());
+        assert_eq!(due(van, None, &list), Some(date(2026, 9, 30)));
+        pollution.result = InspectionResult::Pass;
+        list.push(pollution);
+        assert_eq!(due(van, None, &list), None);
+        assert_eq!(
+            next_inspection_due(van, None, &list),
+            Some((date(2027, 9, 30), DueSource::LastInspection))
+        );
+        // Contrôle technique suivant : le cycle repart.
+        list.push(ct(date(2027, 9, 10), InspectionResult::Pass));
+        assert_eq!(due(van, None, &list), Some(date(2028, 9, 9)));
     }
 
     #[test]

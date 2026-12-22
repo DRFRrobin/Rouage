@@ -72,7 +72,20 @@ impl Store {
         km: Km,
         ignore: Option<ReadingOwner>,
     ) -> Result<()> {
-        let readings = self.readings_except(vehicle_id, ignore)?;
+        if date > jiff::ZonedDateTime::now().date() {
+            return Err(StorageError::FutureReading(date));
+        }
+        let mut readings = self.readings_except(vehicle_id, ignore)?;
+        // Le compteur à l'achat compte comme un relevé.
+        let v = self.get_vehicle(vehicle_id)?;
+        if let (Some(date), Some(km)) = (v.purchase_date, v.purchase_km) {
+            readings.push(OdometerReading {
+                id: None,
+                date,
+                km,
+                source: OdometerSource::Manual,
+            });
+        }
         check_reading(&readings, date, km, None).map_err(StorageError::Odometer)
     }
 
@@ -114,6 +127,33 @@ mod tests {
     use super::*;
     use jiff::civil::date;
     use rouage_core::{OdometerConflict, Vehicle, VehicleKind};
+
+    #[test]
+    fn future_and_below_purchase_are_refused() {
+        let store = Store::open_in_memory().unwrap();
+        let mut v = Vehicle::new(VehicleKind::Car, "Clio");
+        v.purchase_date = Some(date(2025, 6, 1));
+        v.purchase_km = Some(80_000);
+        let vid = store.insert_vehicle(&v).unwrap();
+        assert!(matches!(
+            store.add_manual_reading(vid, date(2962, 1, 1), 90_000),
+            Err(StorageError::FutureReading(_))
+        ));
+        assert!(matches!(
+            store.add_manual_reading(vid, date(2025, 7, 1), 8_000),
+            Err(StorageError::Odometer(OdometerConflict::LowerThanEarlier {
+                km: 80_000,
+                ..
+            }))
+        ));
+        store
+            .add_manual_reading(vid, date(2025, 7, 1), 81_000)
+            .unwrap();
+        // Avant l'achat : carnet repris du propriétaire précédent.
+        store
+            .add_manual_reading(vid, date(2024, 7, 1), 70_000)
+            .unwrap();
+    }
 
     #[test]
     fn manual_readings_are_checked() {

@@ -7,6 +7,37 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.1.34] - 2026-12-23
+
+Fin de la version 0.2 « Fiabilité » de la feuille de route : sauvegardes à deux endroits, rappels par fichier, contrôle pollution des utilitaires.
+
+### Ajouté
+
+- **Contrôle pollution des utilitaires** : Rouage rappelle ce contrôle, à passer un an après chaque contrôle technique. Il se note dans l'onglet Contrôles techniques avec l'option « Contrôle pollution ». Les utilitaires électriques ne sont pas concernés.
+- **Second dossier pour les copies de sécurité** (Fichier → Sécurité du fichier) : autre disque, clé USB ou dossier synchronisé. S'il est introuvable, Rouage prévient.
+- **Copie à la fermeture** si le fichier a changé, en plus de celle de l'ouverture.
+- **Journal d'erreurs** et **Signaler un problème** dans le menu Aide. Le journal reste sur votre ordinateur.
+
+### Modifié
+
+- **Copies de sécurité espacées** : les 4 derniers jours, puis une par semaine (3) et une par mois (3), au lieu des 10 derniers jours. Au premier lancement, les copies en trop sont effacées.
+- **Copie de sécurité impossible** : un message le dit, au lieu d'un échec silencieux.
+- **Rappels au démarrage de l'ordinateur** : ils se règlent maintenant fichier par fichier. Un fichier protégé donne un rappel neutre au lieu d'être ignoré.
+
+### Corrigé
+
+- **Photos de téléphone couchées** : elles s'affichent dans le bon sens. Les miniatures déjà enregistrées sont refaites à la première ouverture.
+- **Kilométrage** : un relevé daté dans le futur, ou inférieur à celui de l'achat, est refusé. Il bloquait ensuite les vrais relevés.
+- **Fichier abîmé** : Rouage propose de restaurer la dernière copie, au lieu de demander un mot de passe.
+
+### Sécurité
+
+- Les pièces jointes ouvertes puis laissées en clair dans le dossier temporaire par un plantage sont effacées au lancement suivant.
+
+### À savoir
+
+Un fichier ouvert avec cette version ne s'ouvre plus avec une version plus ancienne. Une copie d'avant la conversion est gardée à côté de lui.
+
 ## [0.1.33] - 2026-12-22
 
 Première étape de la version 0.2 « Fiabilité » : des chiffres justes et des fichiers mieux protégés.

@@ -124,6 +124,11 @@ enum Msg {
     MaybeOpenElsewhere = 76,
     ExportedNotOpened = 77,
     StillMissing = 78,
+    FutureReading = 79,
+    BackupFailed = 80,
+    BackupDirSet = 81,
+    BackupDirCleared = 82,
+    JournalEmpty = 83,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -153,6 +158,7 @@ impl From<StorageError> for Notice {
             StorageError::Odometer(OdometerConflict::HigherThanLater { date, km }) => {
                 Self(Msg::KmHigherThanLater, format_km(km), format_date(date))
             }
+            StorageError::FutureReading(date) => Self::new(Msg::FutureReading, format_date(date)),
             e => Self::new(Msg::Error, e.to_string()),
         }
     }
@@ -210,6 +216,10 @@ struct State {
     placeholder: bool,
     /// Empêche une autre fenêtre d'ouvrir le même fichier.
     lock: Option<FileLock>,
+    /// Pourquoi la copie de sécurité de l'ouverture n'a pas pu être faite.
+    backup_error: Option<String>,
+    /// Fichier abîmé dont on propose de restaurer la copie (aucun : le fichier ouvert).
+    restore_from: Option<PathBuf>,
     /// Dernière suppression, annulable tant que son message est affiché.
     undo: Option<Undo>,
     /// L'action en cours vient de supprimer quelque chose : son message propose « Annuler ».
@@ -298,6 +308,8 @@ impl State {
             unlock_path: None,
             placeholder,
             lock: None,
+            backup_error: None,
+            restore_from: None,
             undo: None,
             undo_offered: false,
             editor_initial: EditorValues::None,
@@ -305,14 +317,37 @@ impl State {
     }
 }
 
-/// Lancement au démarrage de l'ordinateur : notification des échéances du fichier `path`, sans
-/// fenêtre. Un fichier protégé par mot de passe est ignoré (le mot de passe n'est pas connu).
-pub fn notify_only(path: PathBuf, settings: Settings) {
-    let Ok(store) = Store::open(&path) else {
-        return;
-    };
-    let st = State::new(store, path, settings, false);
-    dashboard::notify_due_blocking(&st);
+/// Lancement au démarrage de l'ordinateur : notification des échéances des fichiers suivis, sans
+/// fenêtre. D'un fichier protégé, on ne peut que rappeler qu'il faut l'ouvrir.
+pub fn notify_only(settings: &Settings) {
+    // Un fichier absent (disque débranché) est sauté : `Store::open` en créerait un vide.
+    for path in settings.watched.iter().filter(|p| p.is_file()) {
+        match Store::open(path) {
+            Ok(store) => {
+                let st = State::new(store, path.clone(), settings.clone(), false);
+                dashboard::notify_due_blocking(&st);
+            }
+            Err(StorageError::PasswordRequired) => crate::notify::show_blocking(
+                "Rouage",
+                &crate::i18n::trf(
+                    "« {} » est protégé : ouvrez-le pour voir ses échéances.",
+                    &[&file_label(path)],
+                ),
+            ),
+            Err(e) => {
+                crate::journal::note(&format!("échéances de {} illisibles : {e}", path.display()))
+            }
+        }
+    }
+}
+
+/// À appeler à la fermeture de la fenêtre.
+pub struct Closing(Rc<RefCell<State>>);
+
+impl Closing {
+    pub fn run(self) {
+        safety::closing_copy(&self.0.borrow());
+    }
 }
 
 #[derive(Clone)]
@@ -340,7 +375,16 @@ impl Ctx {
                     ui.set_undo_tick(ui.get_status_tick());
                 }
             }
-            Err(Notice(msg, a, b)) => set_status(&ui, msg, &a, &b),
+            Err(Notice(msg, a, b)) => {
+                // Erreurs techniques seulement : une date mal saisie n'a rien à faire au journal.
+                if matches!(
+                    msg,
+                    Msg::Error | Msg::FileOpenFailed | Msg::OpenFailed | Msg::OcrFailed
+                ) {
+                    crate::journal::note(&format!("{a} {b}"));
+                }
+                set_status(&ui, msg, &a, &b)
+            }
         }
     }
 }
@@ -373,7 +417,7 @@ pub enum StartState {
     Failed(String),
 }
 
-pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
+pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing {
     let Start {
         store,
         path,
@@ -381,6 +425,7 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
     } = start;
     // Pièces jointes laissées par une saisie abandonnée lors d'un lancement précédent.
     let _ = store.purge_orphan_attachments();
+    let _ = files::fix_thumbnails(&store);
     settings.push_recent(&path);
     settings.save();
     ui.set_theme_mode(settings.theme);
@@ -446,10 +491,12 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
             StartState::Ready(lock) => {
                 let other = lock.other.clone();
                 st.lock = Some(lock);
-                safety::check(&st, ui);
+                safety::check(&mut st, ui);
                 on_file_ready(&st, ui);
                 if let Some(other) = other {
                     set_status(ui, Msg::MaybeOpenElsewhere, &other, "");
+                } else if let Some(e) = &st.backup_error {
+                    set_status(ui, Msg::BackupFailed, e, "");
                 }
             }
             StartState::Protected => {
@@ -457,21 +504,38 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
                 password::ask(&mut st, ui, &path);
             }
             StartState::Failed(problem) => {
-                safety::show_start_problem(&st, ui, &problem);
+                let path = st.path.clone();
+                safety::show_problem(&mut st, ui, &path, &problem);
             }
         }
     }
-    ui.set_autostart_enabled(crate::autostart::is_enabled());
+    ui.set_backup_dir(
+        ctx.state
+            .borrow()
+            .settings
+            .backup_dir
+            .as_ref()
+            .map(|d| d.display().to_string())
+            .unwrap_or_default()
+            .into(),
+    );
     let c = ctx.clone();
     ui.on_autostart_changed(move |on| {
         c.run(|st, ui| {
-            crate::autostart::set_enabled(on)
+            // Rouage n'était plus lancé au démarrage : les fichiers suivis avant ne le sont plus.
+            if !crate::autostart::is_enabled() {
+                st.settings.watched.clear();
+            }
+            let path = st.path.clone();
+            st.settings.set_watched(&path, on);
+            st.settings.save();
+            crate::autostart::set_enabled(!st.settings.watched.is_empty())
                 .map_err(|e| Notice::new(Msg::AutostartFailed, e.to_string()))?;
             ui.set_autostart_enabled(on);
             Ok(Some(if on {
                 Notice::new(Msg::AutostartOn, file_label(&st.path))
             } else {
-                Notice::new(Msg::AutostartOff, "")
+                Notice::new(Msg::AutostartOff, file_label(&st.path))
             }))
         })
     });
@@ -493,6 +557,8 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
             Ok(None)
         })
     });
+
+    Closing(ctx.state)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -664,7 +730,10 @@ fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
 fn opened(st: &State, path: &Path) -> Notice {
     match st.lock.as_ref().and_then(|l| l.other.clone()) {
         Some(other) => Notice::new(Msg::MaybeOpenElsewhere, other),
-        None => Notice::new(Msg::FileOpened, file_label(path)),
+        None => match &st.backup_error {
+            Some(e) => Notice::new(Msg::BackupFailed, e),
+            None => Notice::new(Msg::FileOpened, file_label(path)),
+        },
     }
 }
 
@@ -691,14 +760,28 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
                 }
             }
         }
-        r => r.map_err(|e| Notice(Msg::FileOpenFailed, file_label(path), e.to_string()))?,
+        Err(e) => {
+            if matches!(e, StorageError::Damaged) {
+                let text = crate::i18n::trf(
+                    "Impossible d'ouvrir « {} » : {}",
+                    &[&file_label(path), &e.to_string()],
+                );
+                safety::show_problem(st, ui, path, &text);
+            }
+            return Err(Notice(Msg::FileOpenFailed, file_label(path), e.to_string()));
+        }
+        Ok(store) => store,
     };
     use_store(st, ui, store, path)
 }
 
 /// Fait de `store` (ouvert depuis `path`) le fichier courant.
 fn use_store(st: &mut State, ui: &AppWindow, store: Store, path: &Path) -> Result<(), Notice> {
-    st.lock = Some(lock(path)?);
+    let lock = lock(path)?;
+    safety::closing_copy(st);
+    st.lock = Some(lock);
+    st.restore_from = None;
+    let _ = files::fix_thumbnails(&store);
     ui.set_start_problem(SharedString::default());
     // Facture jointe à une saisie abandonnée dans l'ancien fichier.
     let _ = st.store.purge_orphan_attachments();
@@ -742,6 +825,7 @@ fn file_label(path: &Path) -> String {
 fn show_file(st: &State, ui: &AppWindow) {
     ui.set_file_path(st.path.display().to_string().into());
     ui.set_file_name(file_label(&st.path).into());
+    ui.set_autostart_enabled(crate::autostart::is_enabled() && st.settings.is_watched(&st.path));
     let recent: Vec<RecentFile> = st
         .settings
         .recent

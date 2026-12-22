@@ -9,6 +9,7 @@ mod controller;
 mod files;
 mod i18n;
 mod instance;
+mod journal;
 mod lock;
 mod notify;
 mod ocr;
@@ -98,14 +99,13 @@ fn bring_to_front(ui: &AppWindow) {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    journal::init();
     let settings = Settings::load();
     if std::env::args_os().any(|a| a == autostart::FLAG) {
         // Lancement au démarrage de l'ordinateur : notification des échéances, sans fenêtre.
         let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
         i18n::set_rust_language(&lang);
-        if let Some(path) = settings.recent.iter().find(|p| p.is_file()).cloned() {
-            controller::notify_only(path, settings);
-        }
+        controller::notify_only(&settings);
         return Ok(());
     }
     autostart::refresh();
@@ -113,6 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if instance::hand_over(file_argument().as_deref()) {
         return Ok(());
     }
+    files::cleanup_old_temp();
     let lang = std::env::var("ROUAGE_LANG").unwrap_or_else(|_| settings.language.clone());
     i18n::set_rust_language(&lang);
     let start = open_start_file(&settings)?;
@@ -122,7 +123,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // la langue du système. `ROUAGE_LANG` remplace le réglage (captures d'écran, tests).
     i18n::set_language(&lang);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
-    controller::install(&ui, start, settings);
+    let closing = controller::install(&ui, start, settings);
 
     // Fichiers double-cliqués pendant que cette fenêtre est ouverte.
     let weak = ui.as_weak();
@@ -138,6 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     start_update_check(&ui);
 
     let result = ui.run();
+    closing.run();
     files::cleanup_temp();
     result?;
     Ok(())
@@ -165,7 +167,7 @@ fn start_update_check(ui: &AppWindow) {
         }
         Ok(None) => {}
         // Hors ligne ou pas encore de release : on n'embête pas l'utilisateur.
-        Err(e) => eprintln!("vérification des mises à jour impossible : {e}"),
+        Err(e) => journal::note(&format!("vérification des mises à jour impossible : {e}")),
     });
 
     let weak = ui.as_weak();

@@ -162,7 +162,11 @@ fn journal_csv(st: &State) -> Result<String, Notice> {
         for i in st.store.list_inspections(id)? {
             lines.push(line(
                 i.date,
-                tr("Contrôle technique"),
+                if i.pollution {
+                    tr("Contrôle pollution")
+                } else {
+                    tr("Contrôle technique")
+                },
                 i.km,
                 result_name(i.result),
                 provider(st, i.provider_id),
@@ -339,7 +343,11 @@ fn vehicle_report(st: &State, v: &Vehicle) -> Result<Report, Notice> {
             vec![
                 format_date(i.date),
                 i.km.map(km_text).unwrap_or_default(),
-                result_name(i.result),
+                if i.pollution {
+                    format!("{} · {}", tr("Contrôle pollution"), result_name(i.result))
+                } else {
+                    result_name(i.result)
+                },
                 provider(st, i.provider_id),
                 i.next_due.map(format_date).unwrap_or_default(),
             ]

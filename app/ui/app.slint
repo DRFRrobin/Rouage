@@ -277,7 +277,14 @@ export component AppWindow inherits Window {
     in property <string> password-error;
     in property <bool> password-startup;
     // --- Fichier du lancement impossible à ouvrir : la raison (vide : tout va bien).
-    in property <string> start-problem;
+    in-out property <string> start-problem;
+    // Vrai au lancement (aucun fichier ouvert) ; faux quand un autre fichier reste ouvert.
+    in property <bool> problem-at-start;
+    // Second emplacement des copies de sécurité (vide : aucun).
+    in property <string> backup-dir;
+    callback choose-backup-dir();
+    callback clear-backup-dir();
+    callback open-journal();
     callback retry-start();
     callback password-open(int);
     callback password-submit(string, string, string);
@@ -430,7 +437,7 @@ export component AppWindow inherits Window {
         if status-code == 66 { return @tr("Fichier protégé par mot de passe et chiffré."); }
         if status-code == 67 { return @tr("Mot de passe changé."); }
         if status-code == 69 { return @tr("Au démarrage de l'ordinateur, Rouage vérifiera les échéances de « {} » et les signalera par une notification, sans ouvrir de fenêtre.", status-a); }
-        if status-code == 70 { return @tr("Rappels au démarrage désactivés."); }
+        if status-code == 70 { return @tr("« {} » ne sera plus vérifié au démarrage de l'ordinateur.", status-a); }
         if status-code == 71 { return @tr("Impossible de modifier le lancement au démarrage : {}", status-a); }
         if status-code == 68 { return @tr("Mot de passe retiré : le fichier est de nouveau en clair."); }
         if status-code == 72 { return @tr("Relevé supprimé."); }
@@ -440,11 +447,16 @@ export component AppWindow inherits Window {
         if status-code == 76 { return @tr("Attention : ce fichier semble encore ouvert sur l'ordinateur « {} ». Fermez-le là-bas pour ne pas perdre de saisies.", status-a); }
         if status-code == 77 { return @tr("Par sécurité, seuls les PDF et les images s'ouvrent directement. Copié vers {}.", status-a); }
         if status-code == 78 { return @tr("« {} » est toujours introuvable.", status-a); }
+        if status-code == 79 { return @tr("Un kilométrage ne peut pas être relevé dans le futur ({}).", status-a); }
+        if status-code == 80 { return @tr("La copie de sécurité n'a pas pu être faite : {}", status-a); }
+        if status-code == 81 { return @tr("Les copies de sécurité iront aussi dans {}.", status-a); }
+        if status-code == 82 { return @tr("Second dossier retiré : les copies déjà faites y restent."); }
+        if status-code == 83 { return @tr("Aucune erreur notée jusqu'ici."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 74 && status-code <= 76) || status-code == 78 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -662,6 +674,20 @@ export component AppWindow inherits Window {
                     enabled: !root.modal-open;
                     activated => {
                         root.open-backups();
+                    }
+                }
+                MenuItem {
+                    title: root.backup-dir == "" ? @tr("Copier aussi dans un second dossier…") : @tr("Second dossier des copies : {}", root.backup-dir);
+                    enabled: !root.modal-open;
+                    activated => {
+                        root.choose-backup-dir();
+                    }
+                }
+                if root.backup-dir != "": MenuItem {
+                    title: @tr("Ne plus copier dans le second dossier");
+                    enabled: !root.modal-open;
+                    activated => {
+                        root.clear-backup-dir();
                     }
                 }
                 MenuItem {
@@ -902,7 +928,7 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Rappels au démarrage de l'ordinateur");
+                title: @tr("Rappels de ce fichier au démarrage de l'ordinateur");
                 checkable: true;
                 checked: root.autostart-enabled;
                 activated => {
@@ -986,6 +1012,18 @@ export component AppWindow inherits Window {
                 title: @tr("Notes de version");
                 activated => {
                     root.open-url("https://github.com/DRFRrobin/Rouage/releases");
+                }
+            }
+            MenuItem {
+                title: @tr("Signaler un problème…");
+                activated => {
+                    root.open-url("https://github.com/DRFRrobin/Rouage/issues/new");
+                }
+            }
+            MenuItem {
+                title: @tr("Journal d'erreurs");
+                activated => {
+                    root.open-journal();
                 }
             }
             MenuSeparator { }
@@ -1156,7 +1194,7 @@ export component AppWindow inherits Window {
                         root.papers-view = r == -1 ? 1 : root.papers-view;
                         root.costs-view = r <= -100000 && r > -200000 ? 0 : root.costs-view;
                         root.maintenance-view = r <= -200000 ? 1 : root.maintenance-view;
-                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : r <= -200000 ? Tab.maintenance : r <= -100000 ? Tab.costs : Tab.alerts;
+                        root.page = r == 0 || r == -2 ? Tab.inspections : r == -1 ? Tab.registration : r <= -200000 ? Tab.maintenance : r <= -100000 ? Tab.costs : Tab.alerts;
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -2053,7 +2091,7 @@ export component AppWindow inherits Window {
     // Au lancement : le fichier n'a pas pu être ouvert. Pas de fermeture par Échap ni par un clic à
     // côté : aucun fichier n'est ouvert.
     if root.start-problem != "" && root.password-mode == 0: Modal {
-        title: @tr("Aucun fichier ouvert");
+        title: root.problem-at-start ? @tr("Aucun fichier ouvert") : @tr("Fichier illisible");
         closable: false;
         card-width: 560px;
         Text {
@@ -2076,13 +2114,17 @@ export component AppWindow inherits Window {
             spacing: 8px;
             alignment: end;
             Button {
-                text: @tr("Quitter");
+                text: root.problem-at-start ? @tr("Quitter") : @tr("Fermer");
                 kind: ButtonKind.ghost;
                 clicked => {
-                    root.quit();
+                    if root.problem-at-start {
+                        root.quit();
+                    } else {
+                        root.start-problem = "";
+                    }
                 }
             }
-            Button {
+            if root.problem-at-start: Button {
                 text: @tr("Nouveau fichier…");
                 clicked => {
                     root.new-file();
@@ -2094,7 +2136,7 @@ export component AppWindow inherits Window {
                     root.open-file();
                 }
             }
-            Button {
+            if root.problem-at-start: Button {
                 text: @tr("Réessayer");
                 kind: ButtonKind.primary;
                 clicked => {

@@ -194,7 +194,8 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
             last: st
                 .store
                 .list_inspections(vehicle_id)?
-                .first()
+                .iter()
+                .find(|i| !i.pollution)
                 .map(|i| format_date(i.date))
                 .unwrap_or_default()
                 .into(),
@@ -203,6 +204,12 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
         });
     }
 
+    // Contrôle technique dépassé : c'est lui qu'il faut passer, le contrôle pollution suivra.
+    if ct.status != 2
+        && let Some(row) = inspections::pollution_alert(st, vehicle_id)?
+    {
+        rows.push(row);
+    }
     if let Some(row) = super::insurance::alert_row(st, vehicle_id, &v.name)? {
         rows.push(row);
     }

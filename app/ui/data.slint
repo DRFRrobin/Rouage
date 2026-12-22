@@ -190,6 +190,7 @@ export struct InspectionRow {
     price: string,
     defects: string, // première ligne
     report-id: int, // 0 : pas de procès-verbal
+    pollution: bool, // contrôle pollution d'un utilitaire
 }
 
 export struct InspectionForm {
@@ -203,6 +204,8 @@ export struct InspectionForm {
     next-due: string,
     report-id: int,
     report-name: string,
+    pollution: bool, // contrôle pollution d'un utilitaire, et non un contrôle technique
+    can-pollution: bool, // le choix est proposé (utilitaires)
 }
 
 // Prochaine échéance du contrôle technique.
@@ -220,7 +223,7 @@ export struct AlertRow {
     rule-id: int, // 0 : contrôle technique, calculé
     vehicle-id: int,
     vehicle-name: string,
-    category: int, // index dans categories ; -1 : contrôle technique
+    category: int, // index dans categories ; -1 : contrôle technique, -5 : contrôle pollution
     label: string, // libellé libre (vide : celui de la catégorie)
     months: int, // 0 : pas de limite en temps
     km: string, // vide : pas de limite en distance

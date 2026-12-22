@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use rouage_core::input::{amount_for_input, format_amount, format_date, format_km, non_empty};
-use rouage_core::inspection::{DueSource, next_inspection_due};
+use rouage_core::inspection::{DueSource, next_inspection_due, next_pollution_due};
 use rouage_core::{Inspection, InspectionResult, ProviderKind};
 use slint::{ModelRc, SharedString, VecModel};
 
@@ -11,7 +11,7 @@ use super::{
     Ctx, Editor, Msg, Notice, Outcome, State, amount_field, date_field, done, import_document,
     km_field, refresh_readings, today, unit_label,
 };
-use crate::{AppWindow, InspectionDue, InspectionForm, InspectionRow, files};
+use crate::{AlertRow, AppWindow, InspectionDue, InspectionForm, InspectionRow, files};
 
 /// Préavis avant l'échéance du contrôle technique (passage en « bientôt »).
 pub const WARN_DAYS: i64 = 60;
@@ -49,6 +49,8 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
                 next_due: i.next_due.map(format_date).unwrap_or_default().into(),
                 report_id: i.report_id.unwrap_or_default() as i32,
                 report_name: report_name.into(),
+                pollution: i.pollution,
+                can_pollution: i.pollution || is_van(st),
             });
             refresh_center_names(st, ui);
             super::open_editor(st, ui, Editor::INSPECTION);
@@ -119,10 +121,18 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Seuls les utilitaires ont un contrôle pollution à part.
+fn is_van(st: &State) -> bool {
+    st.store
+        .get_vehicle(st.selected)
+        .is_ok_and(|v| v.kind == rouage_core::VehicleKind::Van)
+}
+
 /// Ouvre le formulaire d'un nouveau contrôle, daté du jour.
 pub(super) fn start_new(st: &mut State, ui: &AppWindow) {
     ui.set_inspection_form(InspectionForm {
         date: format_date(today()).into(),
+        can_pollution: is_van(st),
         ..Default::default()
     });
     refresh_center_names(st, ui);
@@ -147,6 +157,7 @@ fn from_form(st: &State, f: &InspectionForm) -> Result<Inspection, Notice> {
         InspectionResult::from_index(f.result.max(0) as usize),
     );
     i.id = (f.id > 0).then_some(i64::from(f.id));
+    i.pollution = f.pollution;
     i.km = km_field(&f.km)?;
     i.price = amount_field(&f.price)?;
     i.defects = non_empty(&f.defects);
@@ -176,7 +187,8 @@ fn refresh_center_names(st: &State, ui: &AppWindow) {
 /// Échéance du contrôle technique d'un véhicule, pour l'onglet et le tableau de bord.
 pub(super) fn due_of(st: &State, vehicle_id: i64) -> Result<InspectionDue, Notice> {
     let v = st.store.get_vehicle(vehicle_id)?;
-    let list = st.store.list_inspections(vehicle_id)?;
+    let mut list = st.store.list_inspections(vehicle_id)?;
+    list.retain(|i| !i.pollution);
     let applicable = rouage_core::inspection::inspection_period(v.kind).is_some();
     // Sans contrôle saisi, la date X.1 de la carte grise prime sur le calcul depuis la mise en
     // circulation.
@@ -222,6 +234,39 @@ pub(super) fn due_of(st: &State, vehicle_id: i64) -> Result<InspectionDue, Notic
     })
 }
 
+/// Échéance du contrôle pollution d'un utilitaire et dernier contrôle pollution fait.
+pub(super) fn pollution_alert(st: &State, vehicle_id: i64) -> Result<Option<AlertRow>, Notice> {
+    let v = st.store.get_vehicle(vehicle_id)?;
+    let list = st.store.list_inspections(vehicle_id)?;
+    let Some(date) = next_pollution_due(v.kind, v.energy, v.first_registration, &list) else {
+        return Ok(None);
+    };
+    let days = (date - today()).get_days();
+    Ok(Some(AlertRow {
+        rule_id: -2,
+        vehicle_id: vehicle_id as i32,
+        vehicle_name: v.name.as_str().into(),
+        category: -5,
+        status: if days < 0 {
+            2
+        } else if i64::from(days) <= WARN_DAYS {
+            1
+        } else {
+            0
+        },
+        due_date: format_date(date).into(),
+        days,
+        last: list
+            .iter()
+            .find(|i| i.pollution)
+            .map(|i| format_date(i.date))
+            .unwrap_or_default()
+            .into(),
+        active: true,
+        ..Default::default()
+    }))
+}
+
 /// Recharge l'historique et l'échéance du véhicule affiché.
 pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
@@ -251,6 +296,7 @@ pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
                 .unwrap_or_default()
                 .into(),
             report_id: i.report_id.unwrap_or_default() as i32,
+            pollution: i.pollution,
         })
         .collect();
     st.inspections.set_vec(rows);

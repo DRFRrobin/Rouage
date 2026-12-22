@@ -37,6 +37,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/002_odometer_maintenance_link.sql"),
     include_str!("../migrations/003_inspection_fuel_links.sql"),
     include_str!("../migrations/004_tire_set.sql"),
+    include_str!("../migrations/005_pollution_check.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -47,6 +48,10 @@ pub enum StorageError {
         "ce fichier a été créé par une version plus récente de Rouage (schéma {found}, maximum {supported})"
     )]
     TooNew { found: i64, supported: i64 },
+    #[error("ce fichier est abîmé, ou n'est pas un fichier Rouage")]
+    Damaged,
+    #[error("un kilométrage ne peut pas être relevé dans le futur ({0})")]
+    FutureReading(jiff::civil::Date),
     #[error("impossible d'écrire la copie de sécurité")]
     BackupFailed,
     #[error("ce fichier est protégé par un mot de passe")]
@@ -84,17 +89,49 @@ pub struct Store {
 /// octets aléatoires.
 const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
 
-/// Le fichier est-il chiffré (protégé par mot de passe) ? Un fichier absent ou vide ne l'est pas.
-pub fn is_encrypted(path: impl AsRef<Path>) -> bool {
+/// Taille d'une page SQLCipher : un fichier chiffré en contient au moins une.
+const PAGE: usize = 4096;
+
+/// Ce que dit le début d'un fichier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Content {
+    /// Absent ou vide : à créer.
+    Empty,
+    Plain,
+    Encrypted,
+    /// Ni une base en clair, ni une base chiffrée.
+    Unknown,
+}
+
+fn content(path: &Path) -> Content {
     use std::io::Read;
-    let Ok(mut f) = std::fs::File::open(path) else {
-        return false;
-    };
-    let mut head = [0u8; 16];
-    match f.read_exact(&mut head) {
-        Ok(()) => &head != SQLITE_HEADER,
-        Err(_) => false,
+    let mut head = Vec::with_capacity(PAGE);
+    if let Ok(f) = std::fs::File::open(path) {
+        let _ = f.take(PAGE as u64).read_to_end(&mut head);
     }
+    if head.is_empty() {
+        return Content::Empty;
+    }
+    if head.starts_with(SQLITE_HEADER) {
+        return Content::Plain;
+    }
+    // Des octets chiffrés sont répartis au hasard : chaque valeur revient environ 16 fois par page.
+    // La première page d'une base en clair (zéros, texte du schéma) en est très loin.
+    let mut counts = [0usize; 256];
+    for b in &head {
+        counts[usize::from(*b)] += 1;
+    }
+    if head.len() == PAGE && counts.iter().all(|n| *n < 64) {
+        Content::Encrypted
+    } else {
+        Content::Unknown
+    }
+}
+
+/// Le fichier est-il chiffré (protégé par mot de passe) ? Un fichier absent, vide ou abîmé ne
+/// l'est pas.
+pub fn is_encrypted(path: impl AsRef<Path>) -> bool {
+    content(path.as_ref()) == Content::Encrypted
 }
 
 /// Longueur minimale d'un mot de passe.
@@ -107,8 +144,10 @@ impl Store {
     /// Un fichier protégé donne [`StorageError::PasswordRequired`] : voir [`Store::open_with_password`].
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
-        if is_encrypted(path) {
-            return Err(StorageError::PasswordRequired);
+        match content(path) {
+            Content::Encrypted => return Err(StorageError::PasswordRequired),
+            Content::Unknown => return Err(StorageError::Damaged),
+            Content::Empty | Content::Plain => {}
         }
         let conn = Connection::open_with_flags(
             path,
@@ -356,6 +395,13 @@ impl Store {
             problems.push(row?);
         }
         Ok(problems)
+    }
+
+    /// Des lignes ont-elles été ajoutées, modifiées ou supprimées depuis l'ouverture ?
+    pub fn changed(&self) -> Result<bool> {
+        Ok(self
+            .conn
+            .query_row("SELECT total_changes() > 0", [], |r| r.get(0))?)
     }
 
     /// Réglage enregistré dans le fichier (table `setting`).
@@ -630,6 +676,24 @@ mod tests {
         store.backup_to(&dest).unwrap();
         assert!(Store::open(&dest).unwrap().integrity_ok().unwrap());
         assert!(!tmp.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn damaged_file_does_not_ask_for_a_password() {
+        let dir = std::env::temp_dir().join(format!("rouage-entete-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("garage.rge");
+        let _ = std::fs::remove_file(&path);
+        drop(Store::open(&path).unwrap());
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[..16].fill(0xA5);
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(!is_encrypted(&path));
+        assert!(matches!(Store::open(&path), Err(StorageError::Damaged)));
+        // Un fichier texte non plus.
+        std::fs::write(&path, "Liste de courses. ".repeat(400)).unwrap();
+        assert!(matches!(Store::open(&path), Err(StorageError::Damaged)));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

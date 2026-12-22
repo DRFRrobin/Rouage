@@ -2302,8 +2302,8 @@ msgstr "File → Export the journal (CSV) writes every event of every vehicle to
 msgid "Fichier → Exporter le carnet du véhicule (PDF) produit un carnet à imprimer ou à remettre à l'acheteur : identité du véhicule, entretiens, contrôles, pneus et dépenses par année."
 msgstr "File → Export the vehicle logbook (PDF) produces a logbook to print or hand to a buyer: vehicle identity, servicing, tests, tyres and spending per year."
 
-msgid "À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour (les dix dernières sont gardées). Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."
-msgstr "Each time a file is opened, Rouage checks it and makes one backup per day (the last ten are kept). File → File safety → Backups opens their folder; if the file is damaged, Rouage offers to restore the latest backup."
+msgid "À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour, puis une autre à la fermeture si vous avez changé quelque chose. Les plus anciennes s'espacent : une par semaine, puis une par mois. Le menu Sécurité du fichier permet d'en garder aussi dans un second dossier, sur un autre disque par exemple. Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."
+msgstr "Each time a file is opened, Rouage checks it and makes one backup a day, plus another on closing if you changed something. Older ones are thinned out: one a week, then one a month. The File safety menu can also keep copies in a second folder, for example on another drive. File → File safety → Backups opens their folder; if the file is damaged, Rouage offers to restore the latest backup."
 
 msgid "Compacter le fichier récupère la place laissée par les photos et factures supprimées."
 msgstr "Compact the file reclaims the space left by deleted photos and invoices."
@@ -2693,3 +2693,63 @@ msgstr "No file open"
 
 msgid "Réessayer"
 msgstr "Try again"
+
+msgid "Contrôle pollution"
+msgstr "Emissions check"
+
+msgid "Type de contrôle"
+msgstr "Type of inspection"
+
+msgid "Contrôle pollution complémentaire (un an après le contrôle technique)"
+msgstr "Additional emissions check (one year after the roadworthiness test)"
+
+msgid "Un an après le contrôle technique"
+msgstr "One year after the roadworthiness test"
+
+msgid "Fichier illisible"
+msgstr "File cannot be read"
+
+msgid "Copier aussi dans un second dossier…"
+msgstr "Also back up to a second folder…"
+
+msgid "Second dossier des copies : {}"
+msgstr "Second backup folder: {}"
+
+msgid "Ne plus copier dans le second dossier"
+msgstr "Stop backing up to the second folder"
+
+msgid "Signaler un problème…"
+msgstr "Report a problem…"
+
+msgid "Journal d'erreurs"
+msgstr "Error log"
+
+msgid "Rappels de ce fichier au démarrage de l'ordinateur"
+msgstr "Reminders for this file at computer startup"
+
+msgid "Un kilométrage ne peut pas être relevé dans le futur ({})."
+msgstr "A mileage reading cannot be in the future ({})."
+
+msgid "La copie de sécurité n'a pas pu être faite : {}"
+msgstr "The backup could not be made: {}"
+
+msgid "Les copies de sécurité iront aussi dans {}."
+msgstr "Backups will also go to {}."
+
+msgid "Second dossier retiré : les copies déjà faites y restent."
+msgstr "Second folder removed: existing backups stay there."
+
+msgid "Aucune erreur notée jusqu'ici."
+msgstr "No errors logged so far."
+
+msgid "« {} » ne sera plus vérifié au démarrage de l'ordinateur."
+msgstr "“{}” will no longer be checked at computer startup."
+
+msgid "« {} » est protégé : ouvrez-le pour voir ses échéances."
+msgstr "“{}” is protected: open it to see its due dates."
+
+msgid "« {} » est introuvable"
+msgstr "“{}” cannot be found"
+
+msgid "dossier des réglages introuvable"
+msgstr "settings folder not found"

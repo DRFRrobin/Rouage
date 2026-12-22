@@ -104,7 +104,7 @@ export component HelpDialog inherits Modal {
         {
             title: @tr("Sauvegarde et sécurité"),
             body: [
-                @tr("À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour (les dix dernières sont gardées). Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."),
+                @tr("À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour, puis une autre à la fermeture si vous avez changé quelque chose. Les plus anciennes s'espacent : une par semaine, puis une par mois. Le menu Sécurité du fichier permet d'en garder aussi dans un second dossier, sur un autre disque par exemple. Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."),
                 @tr("Compacter le fichier récupère la place laissée par les photos et factures supprimées."),
                 @tr("Protéger par mot de passe chiffre tout le fichier. Le mot de passe est demandé à chaque ouverture, y compris pour les copies de sécurité. Un mot de passe oublié ne peut pas être récupéré : notez-le en lieu sûr."),
                 @tr("Les rappels au démarrage ne lisent pas un fichier protégé, faute de mot de passe."),

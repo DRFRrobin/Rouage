@@ -24,6 +24,9 @@ export global AlertText {
         if a.category == -2 {
             return a.label == "" ? @tr("Fin de l'assurance") : @tr("Fin de l'assurance · {}", a.label);
         }
+        if a.category == -5 {
+            return @tr("Contrôle pollution");
+        }
         return a.category < 0 ? @tr("Contrôle technique") : a.label != "" ? a.label : Labels.categories[a.category];
     }
 
@@ -60,6 +63,9 @@ export global AlertText {
         }
         if a.category == -2 {
             return @tr("Échéance du contrat");
+        }
+        if a.category == -5 {
+            return @tr("Un an après le contrôle technique");
         }
         if a.category < 0 {
             return @tr("Selon le type de véhicule");
@@ -140,7 +146,7 @@ export component AlertsPage inherits VerticalLayout {
                 area := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
-                        if a.rule-id == 0 {
+                        if a.rule-id == 0 || a.rule-id == -2 {
                             root.show-inspections();
                         } else if a.rule-id == -1 {
                             root.show-insurance();
