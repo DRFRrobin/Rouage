@@ -27,6 +27,12 @@ export global AlertText {
         if a.category == -5 {
             return @tr("Contrôle pollution");
         }
+        if a.category == -6 || a.category == -7 {
+            return a.label;
+        }
+        if a.category == -8 {
+            return @tr("Permis de conduire à renouveler");
+        }
         return a.category < 0 ? @tr("Contrôle technique") : a.label != "" ? a.label : Labels.categories[a.category];
     }
 
@@ -67,6 +73,12 @@ export global AlertText {
         if a.category == -5 {
             return @tr("Un an après le contrôle technique");
         }
+        if a.category == -6 {
+            return @tr("Travaux à prévoir");
+        }
+        if a.category == -7 {
+            return @tr("Fin de validité");
+        }
         if a.category < 0 {
             return @tr("Selon le type de véhicule");
         }
@@ -86,10 +98,8 @@ export component AlertsPage inherits VerticalLayout {
     callback add-templates();
     callback edit-rule(int);
     callback delete-rule(int);
-    callback show-inspections();
-    callback show-insurance();
-    callback show-fines();
-    callback show-tires();
+    // Ouvre l'écran où traiter une alerte qui n'est pas une règle.
+    callback show-alert(int);
 
     padding: 24px;
     spacing: 14px;
@@ -146,14 +156,8 @@ export component AlertsPage inherits VerticalLayout {
                 area := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
-                        if a.rule-id == 0 || a.rule-id == -2 {
-                            root.show-inspections();
-                        } else if a.rule-id == -1 {
-                            root.show-insurance();
-                        } else if a.rule-id <= -200000 {
-                            root.show-tires();
-                        } else if a.rule-id <= -100000 {
-                            root.show-fines();
+                        if a.rule-id <= 0 {
+                            root.show-alert(a.rule-id);
                         } else {
                             root.edit-rule(a.rule-id);
                         }
@@ -170,7 +174,7 @@ export component AlertsPage inherits VerticalLayout {
                         border-radius: 18px;
                         background: a.status == 2 ? Theme.danger-soft : a.status == 1 ? Theme.warning-soft : a.status == 0 ? Theme.success-soft : Theme.chrome;
                         Icon {
-                            source: a.category == -4 ? Icons.tire : a.category == -3 ? Icons.euro : a.category == -2 ? Icons.id-card : a.category < 0 ? Icons.check-circle : Icons.wrench;
+                            source: a.category == -4 ? Icons.tire : a.category == -3 ? Icons.euro : a.category == -2 ? Icons.id-card : a.category == -6 ? Icons.wrench : a.category == -7 ? Icons.file-text : a.category < 0 ? Icons.check-circle : Icons.wrench;
                             size: 18px;
                             color: a.status == 2 ? Theme.danger : a.status == 1 ? Theme.warning : a.status == 0 ? Theme.success : Theme.ink-faint;
                         }

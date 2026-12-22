@@ -3,14 +3,14 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, TextArea, DateField, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
 
 export component MaintenanceTable inherits VerticalLayout {
     in property <[MaintenanceRow]> rows;
     in property <string> total-text;
     in-out property <string> search-text;
-    in-out property <int> view; // 0 historique, 1 pneus
+    in-out property <int> view; // 0 historique, 1 pneus, 2 travaux à prévoir
     callback new-maintenance();
     callback edit(int);
     callback search(string);
@@ -30,7 +30,7 @@ export component MaintenanceTable inherits VerticalLayout {
     HorizontalLayout {
         spacing: 10px;
         Segmented {
-            items: [@tr("Historique"), @tr("Pneus")];
+            items: [@tr("Historique"), @tr("Pneus"), @tr("À prévoir")];
             current <=> root.view;
         }
         TextField {
@@ -369,11 +369,9 @@ export component MaintenanceEditor inherits VerticalLayout {
                             FormField {
                                 label: @tr("Date");
                                 required: true;
-                                date-field := TextField {
+                                date-field := DateField {
                                     label: @tr("Date");
                                     text <=> root.form.date;
-                                    placeholder: @tr("JJ/MM/AAAA");
-                                    icon: Icons.calendar;
                                 }
                             }
                             FormField {

@@ -45,7 +45,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
-fn safe_file_name(s: &str) -> String {
+pub(super) fn safe_file_name(s: &str) -> String {
     s.chars()
         .map(|c| if "\\/:*?\"<>|".contains(c) { '-' } else { c })
         .collect()

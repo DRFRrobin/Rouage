@@ -108,7 +108,9 @@ fn due_notification(st: &State) -> Option<(String, String)> {
                 tr("Amende à payer")
             } else if a.category == -5 {
                 tr("Contrôle pollution")
-            } else if a.category < 0 {
+            } else if a.category == -8 {
+                tr("Permis de conduire à renouveler")
+            } else if a.category < 0 && a.label.is_empty() {
                 tr("Contrôle technique")
             } else if !a.label.is_empty() {
                 a.label.to_string()
@@ -176,6 +178,9 @@ pub(super) fn upcoming(st: &State) -> Vec<AlertRow> {
         .into_iter()
         .filter_map(|v| v.id)
         .flat_map(|id| alerts::vehicle_alerts(st, id).unwrap_or_default())
+        .chain(
+            if super::is_fleet(st) {super::records::driver_alerts(st)} else {Vec::new()},
+        )
         .filter(|a| a.active && a.status != 3)
         .map(|mut a| {
             if let Some(d) = snoozed_until(st, &a) {

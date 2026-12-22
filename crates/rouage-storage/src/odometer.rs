@@ -11,15 +11,18 @@ pub(crate) enum ReadingOwner {
     Maintenance(i64),
     Inspection(i64),
     Fuel(i64),
+    /// Trajet ou état des lieux : colonne de liaison (`RecordKind::reading_link`) et fiche.
+    Record(&'static str, i64),
 }
 
 impl ReadingOwner {
-    fn columns(owner: Option<Self>) -> (Option<i64>, Option<i64>, Option<i64>) {
-        match owner {
-            None => (None, None, None),
-            Some(Self::Maintenance(id)) => (Some(id), None, None),
-            Some(Self::Inspection(id)) => (None, Some(id), None),
-            Some(Self::Fuel(id)) => (None, None, Some(id)),
+    /// Colonne de `odometer_reading` qui relie un relevé à sa fiche, et l'id de la fiche.
+    fn link(self) -> (&'static str, i64) {
+        match self {
+            Self::Maintenance(id) => ("maintenance_id", id),
+            Self::Inspection(id) => ("inspection_id", id),
+            Self::Fuel(id) => ("fuel_id", id),
+            Self::Record(column, id) => (column, id),
         }
     }
 }
@@ -36,16 +39,13 @@ impl Store {
         vehicle_id: i64,
         owner: Option<ReadingOwner>,
     ) -> Result<Vec<OdometerReading>> {
-        let (m, i, f) = ReadingOwner::columns(owner);
-        let mut stmt = self.conn.prepare(
+        let (column, id) = owner.map_or(("id", -1), ReadingOwner::link);
+        let mut stmt = self.conn.prepare(&format!(
             "SELECT id, date, km, source FROM odometer_reading
-             WHERE vehicle_id = ?1
-               AND (?2 IS NULL OR maintenance_id IS NOT ?2)
-               AND (?3 IS NULL OR inspection_id IS NOT ?3)
-               AND (?4 IS NULL OR fuel_id IS NOT ?4)
-             ORDER BY date, km, id",
-        )?;
-        let rows = stmt.query_map(params![vehicle_id, m, i, f], |r| {
+             WHERE vehicle_id = ?1 AND {column} IS NOT ?2
+             ORDER BY date, km, id"
+        ))?;
+        let rows = stmt.query_map(params![vehicle_id, id], |r| {
             let date: String = r.get(1)?;
             let source: String = r.get(3)?;
             Ok((r.get::<_, i64>(0)?, date, r.get::<_, Km>(2)?, source))

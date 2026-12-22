@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { RecentFile } from "../data.slint";
-import { Icon, Icons } from "../widgets.slint";
+import { Segmented, Icon, Icons } from "../widgets.slint";
 
 component ActionTile inherits Rectangle {
     in property <image> icon;
@@ -69,6 +69,9 @@ component ActionTile inherits Rectangle {
 
 export component WelcomePage inherits ScrollView {
     in property <bool> has-vehicles;
+    // Niveau d'options : faux « Particulier », vrai « Petit parc ».
+    in property <bool> fleet;
+    callback set-fleet(bool);
     in property <[RecentFile]> recent-files;
     in property <string> file-path;
     callback new-vehicle();
@@ -139,6 +142,33 @@ export component WelcomePage inherits ScrollView {
                     clicked => {
                         root.new-file();
                     }
+                }
+            }
+
+            if !root.has-vehicles: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("VOTRE USAGE");
+                    color: Theme.ink-muted;
+                    font-size: Theme.text-xs;
+                    font-weight: Theme.weight-semibold;
+                    letter-spacing: 0.6px;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Segmented {
+                        items: [@tr("Particulier"), @tr("Petit parc")];
+                        current: root.fleet ? 1 : 0;
+                        changed(i) => {
+                            root.set-fleet(i == 1);
+                        }
+                    }
+                }
+                Text {
+                    text: root.fleet ? @tr("Avec les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces.") : @tr("L'essentiel pour les véhicules du foyer. Le niveau se change à tout moment dans Affichage → Niveau d'options, sans rien effacer.");
+                    color: Theme.ink-muted;
+                    wrap: word-wrap;
                 }
             }
 

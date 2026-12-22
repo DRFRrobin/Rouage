@@ -13,6 +13,7 @@ mod maintenance;
 mod odometer;
 mod photos;
 mod providers;
+mod records;
 mod registration;
 mod reminders;
 mod stats;
@@ -38,6 +39,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/003_inspection_fuel_links.sql"),
     include_str!("../migrations/004_tire_set.sql"),
     include_str!("../migrations/005_pollution_check.sql"),
+    include_str!("../migrations/006_records.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

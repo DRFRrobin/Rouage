@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Motion, Theme } from "theme.slint";
-import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, Dates, MonthGrid, RecordField, RecordForm, RecordLine, RecordRow, RecordStat, RecordsView, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, IconButton, Icons, Modal, PageVeil, Plate, ScrimFade, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -26,11 +26,12 @@ import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
 import { StatsPage } from "pages/stats.slint";
 import { RecapPage } from "pages/recap.slint";
+import { GlobalRecordsPage, RecordDialog, RecordsPage } from "pages/records.slint";
 import { AboutDialog, ConfirmDialog, PasswordDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { HelpDialog } from "pages/help.slint";
 import { Splash } from "splash.slint";
 
-export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
+export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, Dates, MonthGrid, RecordField, RecordForm, RecordLine, RecordRow, RecordStat, RecordsView, VehicleForm, VehicleRow, VehicleSummary }
 
 // Onglets de la page d'un véhicule.
 enum Page { maintenance, odometer, photos, details }
@@ -217,6 +218,43 @@ export component AppWindow inherits Window {
     callback delete-expense();
     callback attach-expense-receipt();
 
+    // --- Fiches simples : travaux, documents, trajets, états des lieux, sinistres, conducteurs,
+    // pièces (controller/records.rs). Type affiché, dans l'ordre de RecordKind::ALL ; -1 : aucun.
+    property <int> records-kind: root.section == 4 ? 5 : root.section == 5 ? 6
+        : root.section != 0 || !root.has-vehicle ? -1
+        : root.page == Tab.maintenance && root.maintenance-view == 2 ? 0
+        : root.page == Tab.registration && root.papers-view == 2 ? 1
+        : root.page == Tab.fleet ? 2 + root.fleet-view : -1;
+    changed records-kind => {
+        root.show-records(root.records-kind);
+    }
+    // Onglet Parc : 0 trajets, 1 états des lieux, 2 sinistres.
+    in-out property <int> fleet-view: 0;
+    // Niveau d'options du fichier : faux « Particulier », vrai « Petit parc ».
+    in property <bool> fleet;
+    changed fleet => {
+        if !root.fleet && (root.section == 4 || root.section == 5) {
+            root.section = 2;
+        }
+        if !root.fleet && root.page == Tab.fleet {
+            root.page = Tab.recap;
+        }
+    }
+    callback set-fleet(bool);
+    in property <[RecordRow]> records;
+    in property <RecordsView> records-view;
+    in-out property <RecordForm> record-form: { id: -1 };
+    in-out property <[RecordField]> record-fields;
+    in property <[RecordLine]> record-lines;
+    callback show-records(int);
+    callback new-record();
+    callback edit-record(int);
+    callback save-record();
+    callback delete-record(int);
+    callback act-on-record(int);
+    callback attach-record-file();
+    callback export-records();
+
     // --- Assurance
     in property <[InsuranceRow]> insurance-rows;
     in-out property <InsuranceForm> insurance-form: { id: -1 };
@@ -226,7 +264,7 @@ export component AppWindow inherits Window {
     callback save-insurance();
     callback delete-insurance();
     callback attach-insurance-certificate();
-    // Onglet Papiers : 0 carte grise, 1 assurance.
+    // Onglet Papiers : 0 carte grise, 1 assurance, 2 documents.
     in-out property <int> papers-view: 0;
 
     // --- Carte grise
@@ -344,7 +382,7 @@ export component AppWindow inherits Window {
     }
     // Clés des transitions de page : quand l'une change, la nouvelle page apparaît en fondu.
     property <string> content-key: root.section + "/" + root.selected-id + "/" + root.editor + "/" + (root.maintenance-editing ? 1 : 0) + "/" + (root.has-vehicle ? 1 : 0);
-    property <string> tab-key: root.page + "/" + root.maintenance-view + "/" + root.papers-view + "/" + root.costs-view;
+    property <string> tab-key: root.page + "/" + root.maintenance-view + "/" + root.papers-view + "/" + root.costs-view + "/" + root.fleet-view;
     // Incrémenté à chaque message (même répété) : le message réapparaît en fondu.
     in-out property <int> status-tick;
     in property <string> status-a;
@@ -452,17 +490,23 @@ export component AppWindow inherits Window {
         if status-code == 81 { return @tr("Les copies de sécurité iront aussi dans {}.", status-a); }
         if status-code == 82 { return @tr("Second dossier retiré : les copies déjà faites y restent."); }
         if status-code == 83 { return @tr("Aucune erreur notée jusqu'ici."); }
+        if status-code == 84 { return @tr("Fiche enregistrée."); }
+        if status-code == 85 { return @tr("Fiche supprimée."); }
+        if status-code == 86 { return @tr("Champ à remplir : {}.", status-a); }
+        if status-code == 87 { return @tr("Pièce sortie du stock, il en reste {}.", status-a); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 86 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
-    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord.
+    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord,
+    // 3 statistiques, 4 conducteurs, 5 stock de pièces.
     in-out property <int> section: 0;
     in-out property <int> page: 0;
+    property <int> tab-count: root.fleet ? Tab.count + 1 : Tab.count;
     changed page => {
         if root.page == Tab.recap {
             root.show-recap();
@@ -507,13 +551,36 @@ export component AppWindow inherits Window {
     property <bool> show-about;
     property <bool> has-vehicle: root.selected-id > 0;
     // Dialogue de saisie ouvert (plein, amende, pneus…) : Ctrl+S l'enregistre via `submit-request`.
-    property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0;
+    property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.record-form.id >= 0;
     property <int> submit-request;
 
     function go-to(p: int) {
         if root.has-vehicle && !root.editing {
             root.section = 0;
             root.page = p;
+        }
+    }
+    // Onglet et vue où traiter une alerte (identifiants : voir controller/alerts.rs).
+    function show-alert(rule: int) {
+        if rule == 0 || rule == -2 {
+            root.page = Tab.inspections;
+        } else if rule == -1 {
+            root.papers-view = 1;
+            root.page = Tab.registration;
+        } else if rule > 0 {
+            root.page = Tab.alerts;
+        } else if rule <= -400000 {
+            root.papers-view = 2;
+            root.page = Tab.registration;
+        } else if rule <= -300000 {
+            root.maintenance-view = 2;
+            root.page = Tab.maintenance;
+        } else if rule <= -200000 {
+            root.maintenance-view = 1;
+            root.page = Tab.maintenance;
+        } else {
+            root.costs-view = 0;
+            root.page = Tab.costs;
         }
     }
     function start-maintenance() {
@@ -834,6 +901,29 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Travaux à prévoir");
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.maintenance-view = 2;
+                    root.go-to(Tab.maintenance);
+                }
+            }
+            MenuItem {
+                title: @tr("Documents et garanties");
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.papers-view = 2;
+                    root.go-to(Tab.registration);
+                }
+            }
+            MenuItem {
+                title: @tr("Trajets, états des lieux, sinistres");
+                enabled: root.fleet && root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.go-to(Tab.fleet);
+                }
+            }
+            MenuItem {
                 title: @tr("Fiche");
                 shortcut: @keys(Control + "9");
                 enabled: root.has-vehicle && !root.modal-open;
@@ -847,7 +937,7 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + PageDown);
                 enabled: root.has-vehicle && !root.modal-open;
                 activated => {
-                    root.go-to(Math.mod(root.page + 1, Tab.count));
+                    root.go-to(Math.mod(root.page + 1, root.tab-count));
                 }
             }
             MenuItem {
@@ -855,7 +945,7 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + PageUp);
                 enabled: root.has-vehicle && !root.modal-open;
                 activated => {
-                    root.go-to(Math.mod(root.page + Tab.count - 1, Tab.count));
+                    root.go-to(Math.mod(root.page + root.tab-count - 1, root.tab-count));
                 }
             }
             MenuSeparator { }
@@ -899,6 +989,41 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + T);
                 activated => {
                     root.show-stats();
+                }
+            }
+            MenuItem {
+                title: @tr("Conducteurs");
+                enabled: root.fleet && !root.modal-open;
+                activated => {
+                    root.editor = 0;
+                    root.section = 4;
+                }
+            }
+            MenuItem {
+                title: @tr("Stock de pièces");
+                enabled: root.fleet && !root.modal-open;
+                activated => {
+                    root.editor = 0;
+                    root.section = 5;
+                }
+            }
+            Menu {
+                title: @tr("Niveau d'options");
+                MenuItem {
+                    title: @tr("Particulier");
+                    checkable: true;
+                    checked: !root.fleet;
+                    activated => {
+                        root.set-fleet(false);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Petit parc : conducteurs, trajets, sinistres, stock");
+                    checkable: true;
+                    checked: root.fleet;
+                    activated => {
+                        root.set-fleet(true);
+                    }
                 }
             }
             MenuItem {
@@ -1106,6 +1231,11 @@ export component AppWindow inherits Window {
                     root.editor = 0;
                     root.section = 2;
                 }
+                fleet: root.fleet;
+                show-section(s) => {
+                    root.editor = 0;
+                    root.section = s;
+                }
                 upcoming-count: root.upcoming-overdue + root.upcoming-soon;
                 upcoming-overdue: root.upcoming-overdue > 0;
                 new-vehicle => {
@@ -1143,6 +1273,10 @@ export component AppWindow inherits Window {
 
                 if root.section == 0 && root.selected-id == -1: WelcomePage {
                     has-vehicles: root.vehicles.length > 0;
+                    fleet: root.fleet;
+                    set-fleet(f) => {
+                        root.set-fleet(f);
+                    }
                     recent-files: root.recent-files;
                     file-path: root.file-path;
                     new-vehicle => {
@@ -1190,11 +1324,13 @@ export component AppWindow inherits Window {
                         root.unsnooze-alert(v, r);
                     }
                     open-alert(v, r) => {
-                        root.select-vehicle(v);
-                        root.papers-view = r == -1 ? 1 : root.papers-view;
-                        root.costs-view = r <= -100000 && r > -200000 ? 0 : root.costs-view;
-                        root.maintenance-view = r <= -200000 ? 1 : root.maintenance-view;
-                        root.page = r == 0 || r == -2 ? Tab.inspections : r == -1 ? Tab.registration : r <= -200000 ? Tab.maintenance : r <= -100000 ? Tab.costs : Tab.alerts;
+                        // Permis d'un conducteur : aucun véhicule n'est concerné.
+                        if v == 0 {
+                            root.section = 4;
+                        } else {
+                            root.select-vehicle(v);
+                            root.show-alert(r);
+                        }
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -1239,6 +1375,29 @@ export component AppWindow inherits Window {
                     }
                     request-delete => {
                         root.delete-provider();
+                    }
+                }
+
+                if root.section == 4 || root.section == 5: GlobalRecordsPage {
+                            rows: root.records;
+                    view: root.records-view;
+                    new => {
+                        root.new-record();
+                    }
+                    edit(id) => {
+                        root.edit-record(id);
+                    }
+                    delete(id) => {
+                        root.delete-record(id);
+                    }
+                    act(id) => {
+                        root.act-on-record(id);
+                    }
+                    open-attachment(id) => {
+                        root.open-attachment(id);
+                    }
+                    export => {
+                        root.export-records();
                     }
                 }
 
@@ -1427,7 +1586,19 @@ export component AppWindow inherits Window {
 
                                 TabBar {
                                     current <=> root.page;
-                                    tabs: [
+                                    tabs: root.fleet ? [
+                                        { label: @tr("Récap"), icon: Icons.chart },
+                                        { label: @tr("Entretiens"), icon: Icons.wrench },
+                                        { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
+                                        { label: @tr("Carburant"), icon: Icons.fuel },
+                                        { label: @tr("Frais"), icon: Icons.euro },
+                                        { label: @tr("Alertes"), icon: Icons.alert },
+                                        { label: @tr("Kilométrage"), icon: Icons.gauge },
+                                        { label: @tr("Photos"), icon: Icons.image },
+                                        { label: @tr("Papiers"), icon: Icons.scan },
+                                        { label: @tr("Fiche"), icon: Icons.id-card },
+                                        { label: @tr("Parc"), icon: Icons.folder-open },
+                                    ] : [
                                         { label: @tr("Récap"), icon: Icons.chart },
                                         { label: @tr("Entretiens"), icon: Icons.wrench },
                                         { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
@@ -1493,6 +1664,24 @@ export component AppWindow inherits Window {
                             }
                             open-attachment(id) => {
                                 root.open-attachment(id);
+                            }
+                        }
+                        if root.page == Tab.maintenance && root.maintenance-view == 2: HorizontalLayout {
+                            padding-left: 24px;
+                            padding-top: 20px;
+                            alignment: start;
+                            Segmented {
+                                items: [@tr("Historique"), @tr("Pneus"), @tr("À prévoir")];
+                                current <=> root.maintenance-view;
+                            }
+                        }
+                        if root.page == Tab.fleet: HorizontalLayout {
+                            padding-left: 24px;
+                            padding-top: 20px;
+                            alignment: start;
+                            Segmented {
+                                items: [@tr("Trajets"), @tr("États des lieux"), @tr("Sinistres")];
+                                current <=> root.fleet-view;
                             }
                         }
                         if root.page == Tab.inspections: InspectionsPage {
@@ -1577,20 +1766,8 @@ export component AppWindow inherits Window {
                                 root.edit-rule(id);
                                 root.delete-rule();
                             }
-                            show-inspections => {
-                                root.page = Tab.inspections;
-                            }
-                            show-insurance => {
-                                root.papers-view = 1;
-                                root.page = Tab.registration;
-                            }
-                            show-fines => {
-                                root.costs-view = 0;
-                                root.page = Tab.costs;
-                            }
-                            show-tires => {
-                                root.maintenance-view = 1;
-                                root.page = Tab.maintenance;
+                            show-alert(r) => {
+                                root.show-alert(r);
                             }
                         }
                         if root.page == Tab.odometer: OdometerPage {
@@ -1637,7 +1814,7 @@ export component AppWindow inherits Window {
                             padding-top: 20px;
                             spacing: 10px;
                             Segmented {
-                                items: [@tr("Carte grise"), @tr("Assurance")];
+                                items: [@tr("Carte grise"), @tr("Assurance"), @tr("Documents")];
                                 current <=> root.papers-view;
                             }
                             Rectangle {
@@ -1703,6 +1880,29 @@ export component AppWindow inherits Window {
                             }
                             request-delete => {
                                 root.delete-registration();
+                            }
+                        }
+                        if root.records-kind >= 0 && root.records-kind < 5: RecordsPage {
+                            vertical-stretch: 1;
+                            rows: root.records;
+                            view: root.records-view;
+                            new => {
+                                root.new-record();
+                            }
+                            edit(id) => {
+                                root.edit-record(id);
+                            }
+                            delete(id) => {
+                                root.delete-record(id);
+                            }
+                            act(id) => {
+                                root.act-on-record(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                            export => {
+                                root.export-records();
                             }
                         }
                         if root.page == Tab.details: VehicleFormPage {
@@ -1999,6 +2199,30 @@ export component AppWindow inherits Window {
             root.export-attachment(id);
         }
     }
+    if root.record-form.id >= 0: RecordDialog {
+        submit-request: root.submit-request;
+        form <=> root.record-form;
+        fields <=> root.record-fields;
+        lines: root.record-lines;
+        close => {
+            root.record-form.id = -1;
+        }
+        save => {
+            root.save-record();
+        }
+        request-delete => {
+            root.delete-record(root.record-form.id);
+        }
+        attach => {
+            root.attach-record-file();
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export-attachment(id) => {
+            root.export-attachment(id);
+        }
+    }
     if root.insurance-form.id >= 0: InsuranceDialog {
         submit-request: root.submit-request;
         form <=> root.insurance-form;
@@ -2190,7 +2414,7 @@ export component AppWindow inherits Window {
 
     // Voile affiché pendant le survol d'un fichier.
     // Une fenêtre de dialogue est ouverte (mêmes conditions que ci-dessus).
-    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.start-problem != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
+    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.record-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.start-problem != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
     property <int> modal-closed: 0;
     changed modal-open => {
         if !root.modal-open {

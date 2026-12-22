@@ -3,7 +3,7 @@
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { Labels, ReadingRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, IconButton, Icons, Section, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, EmptyState, FormField, IconButton, Icons, Section, DateField, TextField } from "../widgets.slint";
 
 export component OdometerPage inherits HorizontalLayout {
     in property <[ReadingRow]> readings;
@@ -68,11 +68,9 @@ export component OdometerPage inherits HorizontalLayout {
             title: @tr("Nouveau relevé");
             FormField {
                 label: @tr("Date");
-                date-input := TextField {
+                date-input := DateField {
                     label: @tr("Date");
                     text: root.today;
-                    placeholder: @tr("JJ/MM/AAAA");
-                    icon: Icons.calendar;
                 }
             }
             FormField {

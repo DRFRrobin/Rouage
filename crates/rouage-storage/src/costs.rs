@@ -87,16 +87,6 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Conducteurs déjà saisis, pour les suggestions.
-    pub fn fine_drivers(&self) -> Result<Vec<String>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT driver FROM fine WHERE driver IS NOT NULL AND driver <> ''
-             GROUP BY driver ORDER BY count(*) DESC LIMIT 20",
-        )?;
-        let rows = stmt.query_map([], |r| r.get(0))?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
-    }
-
     pub fn insert_expense(&self, e: &Expense) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO expense (vehicle_id, date, category, amount, notes, receipt_id)
@@ -224,7 +214,7 @@ mod tests {
         f.status = FineStatus::Paid;
         s.update_fine(&f).unwrap();
         assert_eq!(s.list_fines(v).unwrap()[0].status, FineStatus::Paid);
-        assert_eq!(s.fine_drivers().unwrap(), vec!["Julie"]);
+        assert_eq!(s.driver_names().unwrap(), vec!["Julie"]);
         s.delete_fine(f.id.unwrap()).unwrap();
         assert!(s.attachment_info(notice).is_err());
 

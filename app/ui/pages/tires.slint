@@ -3,12 +3,12 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { Labels, TireForm, TireRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icons, Modal, Segmented, Select, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ComboField, EmptyState, FormField, Icons, Modal, Segmented, Select, DateField, TextField } from "../widgets.slint";
 import { DialogActions } from "costs.slint";
 
 export component TiresPage inherits VerticalLayout {
     in property <[TireRow]> rows;
-    in-out property <int> view; // 0 historique d'entretien, 1 pneus
+    in-out property <int> view; // 0 historique d'entretien, 1 pneus, 2 travaux à prévoir
     callback new-tires();
     callback edit(int);
     callback delete(int);
@@ -20,7 +20,7 @@ export component TiresPage inherits VerticalLayout {
     HorizontalLayout {
         spacing: 10px;
         Segmented {
-            items: [@tr("Historique"), @tr("Pneus")];
+            items: [@tr("Historique"), @tr("Pneus"), @tr("À prévoir")];
             current <=> root.view;
         }
         Rectangle {
@@ -259,10 +259,8 @@ export component TireDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Monté le");
             required: true;
-            TextField {
+            DateField {
                 text <=> root.form.mounted-date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
         FormField {
@@ -292,10 +290,8 @@ export component TireDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Démonté le");
             hint: @tr("Vide tant qu'ils sont montés.");
-            TextField {
+            DateField {
                 text <=> root.form.removed-date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
         FormField {
@@ -324,10 +320,8 @@ export component TireDialog inherits Modal {
         FormField {
             horizontal-stretch: 1;
             label: @tr("Mesurée le");
-            TextField {
+            DateField {
                 text <=> root.form.tread-date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
     }

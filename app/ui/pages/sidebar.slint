@@ -74,6 +74,9 @@ export component Sidebar inherits Rectangle {
     callback show-address-book();
     callback show-dashboard();
     callback show-stats();
+    // Conducteurs (4) et stock de pièces (5), au niveau « Petit parc ».
+    in property <bool> fleet;
+    callback show-section(int);
     // Échéances proches ou dépassées, affichées à côté de « À venir ».
     in property <int> upcoming-count;
     in property <bool> upcoming-overdue;
@@ -171,6 +174,22 @@ export component Sidebar inherits Rectangle {
                 on: root.section == 3;
                 clicked => {
                     root.show-stats();
+                }
+            }
+            if root.fleet: SidebarLink {
+                text: @tr("Conducteurs");
+                icon: Icons.id-card;
+                on: root.section == 4;
+                clicked => {
+                    root.show-section(4);
+                }
+            }
+            if root.fleet: SidebarLink {
+                text: @tr("Stock de pièces");
+                icon: Icons.archive;
+                on: root.section == 5;
+                clicked => {
+                    root.show-section(5);
                 }
             }
         }

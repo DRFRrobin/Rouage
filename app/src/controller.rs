@@ -21,6 +21,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 mod alerts;
 mod costs;
 mod dashboard;
+mod dates;
 mod drop;
 mod export;
 mod fuel;
@@ -29,6 +30,7 @@ mod insurance;
 mod password;
 mod providers;
 mod recap;
+mod records;
 mod registration;
 mod safety;
 mod stats;
@@ -39,8 +41,8 @@ use crate::lock::{FileLock, Locked};
 use crate::settings::{self, Settings};
 use crate::{
     AlertRow, AppWindow, ExpenseRow, FineRow, FuelRow, InspectionRow, InsuranceRow, ItemRow,
-    MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile, RegSection,
-    TireRow, VehicleForm, VehicleRow, VehicleSummary,
+    MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile, RecordField,
+    RecordRow, RegSection, TireRow, VehicleForm, VehicleRow, VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -129,6 +131,10 @@ enum Msg {
     BackupDirSet = 81,
     BackupDirCleared = 82,
     JournalEmpty = 83,
+    RecordSaved = 84,
+    RecordDeleted = 85,
+    FieldRequired = 86,
+    PartUsed = 87,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -203,6 +209,12 @@ struct State {
     fines: Rc<VecModel<FineRow>>,
     expenses: Rc<VecModel<ExpenseRow>>,
     tires: Rc<VecModel<TireRow>>,
+    /// Fiches simples : type affiché, liste et champs du formulaire ouvert.
+    record_kind: Option<rouage_core::RecordKind>,
+    records: Rc<VecModel<RecordRow>>,
+    record_fields: Rc<VecModel<RecordField>>,
+    /// Travaux à prévoir dont l'entretien est en cours de saisie (bouton « Fait »).
+    finishing_work: Option<i64>,
     /// Statistiques : véhicule affiché (aucun : tous), année, véhicules de la liste.
     stats_vehicle: Option<i64>,
     stats_year: Option<i16>,
@@ -301,6 +313,10 @@ impl State {
             fines: Rc::new(VecModel::default()),
             expenses: Rc::new(VecModel::default()),
             tires: Rc::new(VecModel::default()),
+            record_kind: None,
+            records: Rc::new(VecModel::default()),
+            record_fields: Rc::new(VecModel::default()),
+            finishing_work: None,
             stats_vehicle: None,
             stats_year: None,
             stats_vehicle_ids: Vec::new(),
@@ -447,6 +463,8 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing 
     ui.set_fines(ModelRc::from(state.fines.clone()));
     ui.set_expenses(ModelRc::from(state.expenses.clone()));
     ui.set_tires(ModelRc::from(state.tires.clone()));
+    ui.set_records(ModelRc::from(state.records.clone()));
+    ui.set_record_fields(ModelRc::from(state.record_fields.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -474,6 +492,8 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing 
     insurance::install(ui, &ctx);
     costs::install(ui, &ctx);
     tires::install(ui, &ctx);
+    dates::install(ui);
+    records::install(ui, &ctx);
     stats::install(ui, &ctx);
     recap::install(ui, &ctx);
     export::install(ui, &ctx);
@@ -683,8 +703,21 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
             let editor = ui.get_editor();
             select(st, ui, st.selected)?;
             ui.set_editor(editor);
+            records::refresh(st, ui)?;
             dashboard::refresh(st, ui);
             stats::refresh(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_set_fleet(move |on| {
+        c.run(|st, ui| {
+            // Change seulement ce qui est affiché : aucune donnée n'est effacée.
+            st.store
+                .set_setting(LEVEL_KEY, if on { "fleet" } else { "personal" })?;
+            ui.set_fleet(on);
+            alerts::refresh(st, ui)?;
             Ok(None)
         })
     });
@@ -841,6 +874,14 @@ fn show_file(st: &State, ui: &AppWindow) {
         })
         .collect();
     ui.set_recent_files(ModelRc::new(VecModel::from(recent)));
+    ui.set_fleet(is_fleet(st));
+}
+
+/// Réglage du fichier : niveau d'options « Petit parc ».
+const LEVEL_KEY: &str = "level";
+
+fn is_fleet(st: &State) -> bool {
+    st.store.setting(LEVEL_KEY).ok().flatten().as_deref() == Some("fleet")
 }
 
 /// Affiche le premier véhicule de la liste, ou l'accueil si elle est vide.
@@ -884,6 +925,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
             if undo.vehicle > 0 {
                 select(st, ui, undo.vehicle)?;
             } else {
+                records::refresh(st, ui)?;
                 dashboard::refresh(st, ui);
             }
             // Un formulaire ouvert entre-temps sur le même véhicule reste ouvert.
@@ -1054,6 +1096,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     inspections::refresh(st, ui)?;
     alerts::refresh(st, ui)?;
     recap::refresh(st, ui)?;
+    records::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
     Ok(())
 }
@@ -1433,8 +1476,10 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 Some(_) => st.store.update_maintenance(&m)?,
                 None => {
                     st.store.insert_maintenance(&m)?;
+                    records::work_finished(st)?;
                 }
             }
+            records::refresh(st, ui)?;
             ui.set_editor(Editor::NONE);
             refresh_maintenance(st, ui)?;
             refresh_readings(st, ui)?;
@@ -1492,6 +1537,7 @@ fn start_new_maintenance(st: &mut State, ui: &AppWindow) {
         date: format_date(today()).into(),
         ..Default::default()
     });
+    st.finishing_work = None;
     st.items.set_vec(vec![blank_item()]);
     open_editor(st, ui, Editor::MAINTENANCE);
 }

@@ -215,6 +215,7 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
     }
     rows.extend(super::costs::alert_rows(st, vehicle_id, &v.name)?);
     rows.extend(super::tires::alert_rows(st, vehicle_id, &v.name)?);
+    rows.extend(super::records::alert_rows(st, vehicle_id, &v.name)?);
 
     let rules = st.store.list_rules(vehicle_id)?;
     if rules.is_empty() {

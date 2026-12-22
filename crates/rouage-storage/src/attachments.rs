@@ -23,7 +23,14 @@ const ATTACHMENT_REFERENCES: &str = "
     UNION SELECT report_id FROM inspection WHERE report_id IS NOT NULL
     UNION SELECT certificate_id FROM insurance_policy WHERE certificate_id IS NOT NULL
     UNION SELECT notice_id FROM fine WHERE notice_id IS NOT NULL
-    UNION SELECT receipt_id FROM expense WHERE receipt_id IS NOT NULL";
+    UNION SELECT receipt_id FROM expense WHERE receipt_id IS NOT NULL
+    UNION SELECT file_id FROM planned_work WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM document WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM trip WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM handover WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM claim WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM driver WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM part WHERE file_id IS NOT NULL";
 
 /// Un fichier à ranger dans le `.rouage` (facture PDF, photo, scan).
 pub struct NewAttachment<'a> {

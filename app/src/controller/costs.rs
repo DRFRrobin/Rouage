@@ -267,7 +267,7 @@ fn expense_from_form(st: &State, f: &ExpenseForm) -> Result<Expense, Notice> {
 fn refresh_drivers(st: &State, ui: &AppWindow) {
     let names: Vec<SharedString> = st
         .store
-        .fine_drivers()
+        .driver_names()
         .unwrap_or_default()
         .into_iter()
         .map(Into::into)

@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { Labels, VehicleForm } from "../data.slint";
-import { Button, ButtonKind, FormField, Icons, Section, Select, TextField } from "../widgets.slint";
+import { Button, ButtonKind, FormField, Icons, Section, Select, DateField, TextField } from "../widgets.slint";
 
 // Barre d'actions collée en bas d'une page de formulaire.
 export component ActionBar inherits Rectangle {
@@ -131,11 +131,9 @@ export component VehicleFormPage inherits VerticalLayout {
                         FormField {
                             label: @tr("1re mise en circulation (rubrique B)");
                             hint: @tr("Sert à calculer le premier contrôle technique.");
-                            TextField {
+                            DateField {
                                 label: @tr("1re mise en circulation (rubrique B)");
                                 text <=> root.form.first-registration;
-                                placeholder: @tr("JJ/MM/AAAA");
-                                icon: Icons.calendar;
                             }
                         }
                         Rectangle { }
@@ -169,10 +167,9 @@ export component VehicleFormPage inherits VerticalLayout {
                         spacing: 16px;
                         FormField {
                             label: @tr("Date d'achat");
-                            TextField {
+                            DateField {
                                 label: @tr("Date d'achat");
                                 text <=> root.form.purchase-date;
-                                placeholder: @tr("JJ/MM/AAAA");
                             }
                         }
                         FormField {

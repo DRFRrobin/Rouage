@@ -89,7 +89,9 @@ export global Tab {
     out property <int> photos: 7;
     out property <int> registration: 8;
     out property <int> details: 9;
-    // Nombre d'onglets (navigation Ctrl+Page suivante / précédente).
+    // Trajets, états des lieux et sinistres : niveau « Petit parc » seulement.
+    out property <int> fleet: 10;
+    // Nombre d'onglets sans celui du parc.
     out property <int> count: 10;
 }
 
@@ -527,4 +529,75 @@ export struct StatsView {
     years: [YearRow], // toutes les années, pour comparer
     chart: KmChart, // un seul véhicule affiché
     chart-title: string,
+}
+
+// Fiches simples : voir pages/records.slint et controller/records.rs.
+export struct RecordRow {
+    id: int,
+    lead: string, // colonne de gauche (date), vide : absente
+    title: string,
+    detail: string,
+    amount: string,
+    badge: string,
+    level: int, // couleur de la pastille : 0 neutre, 1 bon, 2 à surveiller, 3 urgent
+    action: string, // bouton de la ligne, vide : aucun
+    file-id: int,
+}
+
+export struct RecordStat {
+    label: string,
+    value: string,
+    detail: string,
+    warning: bool,
+}
+
+export struct RecordsView {
+    title: string,
+    note: string,
+    add-text: string,
+    export-text: string,
+    empty-title: string,
+    empty-text: string,
+    stats: [RecordStat],
+}
+
+export struct RecordField {
+    label: string,
+    kind: int, // 0 texte, 1 texte long, 2 date, 3 montant, 4 nombre, 5 choix, 6 texte avec suggestions
+    value: string,
+    index: int,
+    options: [string],
+    required: bool,
+    hint: string,
+}
+
+// Une ligne du formulaire : positions des champs (`right` : -1 si un seul champ).
+export struct RecordLine {
+    left: int,
+    right: int,
+}
+
+export struct RecordForm {
+    id: int, // -1 : fermé, 0 : nouvelle fiche
+    title: string,
+    file-id: int,
+    file-name: string,
+    file-label: string,
+}
+
+// Mois affiché par le calendrier d'un champ date.
+export struct MonthGrid {
+    title: string,
+    offset: int, // jours vides avant le 1er (lundi en premier)
+    days: int,
+    selected: int, // jour choisi, 0 : aucun dans ce mois
+    today: int, // aujourd'hui, 0 : pas dans ce mois
+}
+
+export global Dates {
+    // Mois de la date saisie (ou du jour), décalé de `shift` mois.
+    pure callback month(string, int) -> MonthGrid;
+    pure callback pick(string, int, int) -> string;
+    // Date du jour décalée de quelques jours.
+    pure callback day(int) -> string;
 }
