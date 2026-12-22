@@ -2753,3 +2753,501 @@ msgstr "“{}” cannot be found"
 
 msgid "dossier des réglages introuvable"
 msgstr "settings folder not found"
+
+msgid "Choisir dans le calendrier"
+msgstr "Pick from the calendar"
+
+msgid "Mois précédent"
+msgstr "Previous month"
+
+msgid "Mois suivant"
+msgstr "Next month"
+
+msgid "lu"
+msgstr "Mo"
+
+msgid "ma"
+msgstr "Tu"
+
+msgid "me"
+msgstr "We"
+
+msgid "je"
+msgstr "Th"
+
+msgid "ve"
+msgstr "Fr"
+
+msgid "sa"
+msgstr "Sa"
+
+msgid "di"
+msgstr "Su"
+
+msgid "Hier"
+msgstr "Yesterday"
+
+msgid "Aujourd'hui"
+msgstr "Today"
+
+msgid "Fiche enregistrée."
+msgstr "Record saved."
+
+msgid "Fiche supprimée."
+msgstr "Record deleted."
+
+msgid "Champ à remplir : {}."
+msgstr "Please fill in: {}."
+
+msgid "Pièce sortie du stock, il en reste {}."
+msgstr "Part taken from stock, {} left."
+
+msgid "Travaux à prévoir"
+msgstr "Planned work"
+
+msgid "Documents et garanties"
+msgstr "Documents and warranties"
+
+msgid "Trajets, états des lieux, sinistres"
+msgstr "Trips, handovers, claims"
+
+msgid "Conducteurs"
+msgstr "Drivers"
+
+msgid "Stock de pièces"
+msgstr "Parts stock"
+
+msgid "Niveau d'options"
+msgstr "Feature level"
+
+msgid "Particulier"
+msgstr "Personal"
+
+msgid "Petit parc : conducteurs, trajets, sinistres, stock"
+msgstr "Small fleet: drivers, trips, claims, stock"
+
+msgid "Parc"
+msgstr "Fleet"
+
+msgid "À prévoir"
+msgstr "Planned"
+
+msgid "Trajets"
+msgstr "Trips"
+
+msgid "États des lieux"
+msgstr "Handovers"
+
+msgid "Sinistres"
+msgstr "Claims"
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "VOTRE USAGE"
+msgstr "HOW YOU USE IT"
+
+msgid "Petit parc"
+msgstr "Small fleet"
+
+msgid "Avec les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces."
+msgstr "With drivers, trips and mileage allowance, handovers, claims and parts stock."
+
+msgid "L'essentiel pour les véhicules du foyer. Le niveau se change à tout moment dans Affichage → Niveau d'options, sans rien effacer."
+msgstr "The essentials for household vehicles. You can change the level at any time in View → Feature level; nothing is erased."
+
+msgid "Permis de conduire à renouveler"
+msgstr "Driving licence to renew"
+
+msgid "Fin de validité"
+msgstr "End of validity"
+
+msgid "Ouvrir le document"
+msgstr "Open the document"
+
+msgid "Travaux"
+msgstr "Work"
+
+msgid "Nom du document"
+msgstr "Document name"
+
+msgid "État"
+msgstr "Status"
+
+msgid "Priorité"
+msgstr "Priority"
+
+msgid "Prévu le"
+msgstr "Planned for"
+
+msgid "Date du document"
+msgstr "Document date"
+
+msgid "Prévu à (compteur)"
+msgstr "Planned at (odometer)"
+
+msgid "Montant du devis"
+msgstr "Quote amount"
+
+msgid "Valable jusqu'au"
+msgstr "Valid until"
+
+msgid "Numéro ou référence"
+msgstr "Number or reference"
+
+msgid "Numéro de dossier"
+msgstr "Claim number"
+
+msgid "Référence"
+msgstr "Reference"
+
+msgid "Motif du déplacement"
+msgstr "Purpose of the trip"
+
+msgid "Départ"
+msgstr "From"
+
+msgid "Arrivée"
+msgstr "To"
+
+msgid "Compteur au départ"
+msgstr "Odometer at departure"
+
+msgid "Compteur à l'arrivée"
+msgstr "Odometer on arrival"
+
+msgid "Distance"
+msgstr "Distance"
+
+msgid "Sens"
+msgstr "Direction"
+
+msgid "Niveau de carburant ou de charge"
+msgstr "Fuel or charge level"
+
+msgid "État du véhicule"
+msgstr "Vehicle condition"
+
+msgid "Tiers en cause"
+msgstr "Other party"
+
+msgid "Coût des dégâts"
+msgstr "Cost of damage"
+
+msgid "Remboursé par l'assurance"
+msgstr "Paid by the insurer"
+
+msgid "Numéro de permis"
+msgstr "Licence number"
+
+msgid "Permis valable jusqu'au"
+msgstr "Licence valid until"
+
+msgid "Quantité en stock"
+msgstr "Quantity in stock"
+
+msgid "Prévenir à partir de"
+msgstr "Warn when down to"
+
+msgid "Prix unitaire"
+msgstr "Unit price"
+
+msgid "Emplacement"
+msgstr "Location"
+
+msgid "Véhicules compatibles"
+msgstr "Compatible vehicles"
+
+msgid "Vide : calculée avec les compteurs."
+msgstr "Empty: worked out from the odometer."
+
+msgid "Pour mémoire : notez aussi la réparation dans les entretiens."
+msgstr "For the record only: also enter the repair under Maintenance."
+
+msgid "À faire"
+msgstr "To do"
+
+msgid "Rendez-vous pris"
+msgstr "Booked"
+
+msgid "Normale"
+msgstr "Normal"
+
+msgid "Urgente"
+msgstr "Urgent"
+
+msgid "Peut attendre"
+msgstr "Can wait"
+
+msgid "Garantie"
+msgstr "Warranty"
+
+msgid "Contrat d'entretien"
+msgstr "Service contract"
+
+msgid "Crédit ou location"
+msgstr "Loan or lease"
+
+msgid "Certificat ou attestation"
+msgstr "Certificate"
+
+msgid "Notice"
+msgstr "Manual"
+
+msgid "Professionnel"
+msgstr "Business"
+
+msgid "Domicile-travail"
+msgstr "Commute"
+
+msgid "Privé"
+msgstr "Private"
+
+msgid "Remis au conducteur"
+msgstr "Handed to the driver"
+
+msgid "Rendu"
+msgstr "Returned"
+
+msgid "Non noté"
+msgstr "Not noted"
+
+msgid "Vide ou presque"
+msgstr "Empty or nearly"
+
+msgid "Rien à signaler"
+msgstr "Nothing to report"
+
+msgid "Petits défauts"
+msgstr "Minor marks"
+
+msgid "Dégâts"
+msgstr "Damaged"
+
+msgid "Accident"
+msgstr "Accident"
+
+msgid "Bris de glace"
+msgstr "Broken glass"
+
+msgid "Vol"
+msgstr "Theft"
+
+msgid "Vandalisme"
+msgstr "Vandalism"
+
+msgid "Intempéries"
+msgstr "Weather damage"
+
+msgid "Déclaré"
+msgstr "Reported"
+
+msgid "Expertise"
+msgstr "Being assessed"
+
+msgid "En réparation"
+msgstr "Under repair"
+
+msgid "Clos"
+msgstr "Closed"
+
+msgid "Nouveaux travaux"
+msgstr "New work"
+
+msgid "Nouveau document"
+msgstr "New document"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Nouveau trajet"
+msgstr "New trip"
+
+msgid "Trajet"
+msgstr "Trip"
+
+msgid "Nouvel état des lieux"
+msgstr "New handover"
+
+msgid "État des lieux"
+msgstr "Handover"
+
+msgid "Nouveau sinistre"
+msgstr "New claim"
+
+msgid "Sinistre"
+msgstr "Claim"
+
+msgid "Nouveau conducteur"
+msgstr "New driver"
+
+msgid "Nouvelle pièce"
+msgstr "New part"
+
+msgid "Pièce"
+msgstr "Part"
+
+msgid "Devis"
+msgstr "Quote"
+
+msgid "Photo ou fiche signée"
+msgstr "Photo or signed sheet"
+
+msgid "Constat ou déclaration"
+msgstr "Accident report or statement"
+
+msgid "Copie du permis"
+msgstr "Copy of the licence"
+
+msgid "Facture ou photo"
+msgstr "Invoice or photo"
+
+msgid "Rien à prévoir"
+msgstr "Nothing planned"
+
+msgid "Notez les travaux à faire, joignez le devis : une date ou un kilométrage suffit pour être prévenu."
+msgstr "Note the work to be done and attach the quote: a date or a mileage is enough to be reminded."
+
+msgid "Aucun document"
+msgstr "No documents"
+
+msgid "Garanties, contrats, certificats, notices : Rouage garde le fichier et prévient avant la fin de validité."
+msgstr "Warranties, contracts, certificates, manuals: Rouage keeps the file and warns you before it expires."
+
+msgid "Aucun trajet"
+msgstr "No trips"
+
+msgid "Notez les déplacements professionnels pour suivre les distances et estimer les frais kilométriques."
+msgstr "Log business trips to track distances and estimate the mileage allowance."
+
+msgid "Aucun état des lieux"
+msgstr "No handovers"
+
+msgid "Notez à qui le véhicule est remis et dans quel état, puis son retour : vous saurez toujours qui l'a."
+msgstr "Note who takes the vehicle and in what condition, then its return: you will always know who has it."
+
+msgid "Aucun sinistre"
+msgstr "No claims"
+
+msgid "Accident, bris de glace, vol : suivez le dossier, de la déclaration au remboursement."
+msgstr "Accident, broken glass, theft: follow the claim from report to payout."
+
+msgid "Aucun conducteur"
+msgstr "No drivers"
+
+msgid "Ajoutez les conducteurs du parc : Rouage prévient avant la fin de validité des permis."
+msgstr "Add the fleet's drivers: Rouage warns you before their licences expire."
+
+msgid "Aucune pièce en stock"
+msgstr "No parts in stock"
+
+msgid "Filtres, huile, ampoules, pneus : suivez ce qu'il reste et ce qu'il faut racheter."
+msgstr "Filters, oil, bulbs, tyres: track what is left and what to buy again."
+
+msgid "Fait"
+msgstr "Done"
+
+msgid "Expiré"
+msgstr "Expired"
+
+msgid "Permis expiré"
+msgstr "Licence expired"
+
+msgid "Permis jusqu'au {}"
+msgstr "Licence until {}"
+
+msgid "En stock : {}"
+msgstr "In stock: {}"
+
+msgid "Utiliser"
+msgstr "Use one"
+
+msgid "Urgents"
+msgstr "Urgent items"
+
+msgid "Montant prévu"
+msgstr "Planned amount"
+
+msgid "Total des devis non réalisés"
+msgstr "Total of quotes still to do"
+
+msgid "Bientôt expirés"
+msgstr "Expiring soon"
+
+msgid "Expirés"
+msgstr "Expired documents"
+
+msgid "Barème fiscal {}, {} CV"
+msgstr "French tax scale {}, {} fiscal hp"
+
+msgid "Notez la puissance fiscale (P.6) sur la carte grise"
+msgstr "Enter the fiscal power (P.6) on the registration card"
+
+msgid "Pas de barème pour ce véhicule"
+msgstr "No scale for this vehicle"
+
+msgid "Professionnel en {}"
+msgstr "Business in {}"
+
+msgid "Frais kilométriques estimés"
+msgstr "Estimated mileage allowance"
+
+msgid "Domicile-travail en {}"
+msgstr "Commute in {}"
+
+msgid "Disponible"
+msgstr "Available"
+
+msgid "Rendu le {}"
+msgstr "Returned on {}"
+
+msgid "Véhicule confié à"
+msgstr "Vehicle held by"
+
+msgid "Dossiers en cours"
+msgstr "Open claims"
+
+msgid "Resté à charge"
+msgstr "Out of pocket"
+
+msgid "Coût moins remboursements"
+msgstr "Cost less payouts"
+
+msgid "Permis à renouveler"
+msgstr "Licences to renew"
+
+msgid "Références"
+msgstr "Part numbers"
+
+msgid "À racheter"
+msgstr "To buy again"
+
+msgid "Valeur du stock"
+msgstr "Stock value"
+
+msgid "Estimation pour ce véhicule et l'année en cours, à vérifier avant toute déclaration."
+msgstr "Estimate for this vehicle and the current year; check it before any tax return."
+
+msgid "Relevé de l'année (PDF)…"
+msgstr "This year's log (PDF)…"
+
+msgid "Puissance fiscale"
+msgstr "Fiscal power"
+
+msgid "{} CV"
+msgstr "{} fiscal hp"
+
+msgid "Trajets professionnels"
+msgstr "Business trips"
+
+msgid "Frais professionnels, barème {}"
+msgstr "Business allowance, {} scale"
+
+msgid "Avec le domicile-travail"
+msgstr "Including commute"
+
+msgid "Trajets {}"
+msgstr "Trips {}"
+
+msgid "{}, édité le {} avec Rouage. Montants estimés, à vérifier avant toute déclaration."
+msgstr "{}, produced on {} with Rouage. Estimated amounts, check before any tax return."

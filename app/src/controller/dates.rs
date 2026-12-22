@@ -6,7 +6,6 @@ use rouage_core::input::{format_date, parse_date};
 use slint::ComponentHandle;
 
 use super::today;
-use crate::i18n::tr;
 use crate::{AppWindow, Dates, MonthGrid};
 
 /// Premier jour du mois de la date saisie (ou d'aujourd'hui), décalé de `shift` mois.
@@ -17,22 +16,27 @@ fn first_day(text: &str, shift: i32, today: Date) -> Date {
         .unwrap_or(base.first_of_month())
 }
 
-pub(super) fn month_name(month: i8) -> String {
+/// Mois et année en toutes lettres : « décembre 2026 ».
+pub(super) fn month_title(first: Date) -> String {
+    if crate::i18n::is_english() {
+        return first.strftime("%B %Y").to_string();
+    }
     let names = [
-        tr("janvier"),
-        tr("février"),
-        tr("mars"),
-        tr("avril"),
-        tr("mai"),
-        tr("juin"),
-        tr("juillet"),
-        tr("août"),
-        tr("septembre"),
-        tr("octobre"),
-        tr("novembre"),
-        tr("décembre"),
+        "janvier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "décembre",
     ];
-    names[usize::try_from(month - 1).unwrap_or(0).min(11)].clone()
+    let month = usize::try_from(first.month() - 1).unwrap_or(0);
+    format!("{} {}", names[month], first.year())
 }
 
 fn grid(text: &str, shift: i32, today: Date) -> MonthGrid {
@@ -42,7 +46,7 @@ fn grid(text: &str, shift: i32, today: Date) -> MonthGrid {
             .map_or(0, |d| i32::from(d.day()))
     };
     MonthGrid {
-        title: format!("{} {}", month_name(first.month()), first.year()).into(),
+        title: month_title(first).into(),
         offset: i32::from(first.weekday().to_monday_zero_offset()),
         days: i32::from(first.days_in_month()),
         selected: day_in_month(parse_date(text).ok().flatten()),
