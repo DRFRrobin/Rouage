@@ -285,7 +285,7 @@ fn decode(bytes: &[u8]) -> Option<String> {
         return Some(String::from_utf8_lossy(rest).into_owned());
     }
     let utf16 = |rest: &[u8], read: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = rest.chunks_exact(2).map(|c| read([c[0], c[1]])).collect();
+        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| read(*c)).collect();
         String::from_utf16_lossy(&units)
     };
     if let Some(rest) = bytes.strip_prefix(b"\xFF\xFE") {
