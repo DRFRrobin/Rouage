@@ -13,6 +13,16 @@ export component StatusBadge inherits Badge {
 }
 
 export global AlertText {
+    // « Fait » : ce que Rouage sait noter pour cette alerte (entretien, contrôle, amende, travaux).
+    public pure function can-finish(a: AlertRow) -> bool {
+        return a.category >= 0 || a.category == -1 || a.category == -3 || a.category == -5 || a.category == -6;
+    }
+
+    // Texte du bouton : sans historique, on demande d'abord quand c'était la dernière fois.
+    public pure function finish(a: AlertRow) -> string {
+        return a.status == 3 ? @tr("Dernière fois ?") : a.category == -3 ? @tr("Payée") : @tr("Fait");
+    }
+
     // Libellé d'une alerte : contrôle technique, libellé libre ou catégorie.
     public pure function title(a: AlertRow) -> string {
         if a.category == -4 {
@@ -100,6 +110,8 @@ export component AlertsPage inherits VerticalLayout {
     callback delete-rule(int);
     // Ouvre l'écran où traiter une alerte qui n'est pas une règle.
     callback show-alert(int);
+    // Note que c'est fait : règle, puis vrai pour noter une fois passée (« Dernière fois ? »).
+    callback finish(int, bool);
 
     padding: 24px;
     spacing: 14px;
@@ -212,6 +224,16 @@ export component AlertsPage inherits VerticalLayout {
                             color: Theme.ink-faint;
                             font-size: Theme.text-sm;
                             horizontal-alignment: right;
+                        }
+                    }
+                    if a.active && AlertText.can-finish(a): Button {
+                        y: (parent.height - self.height) / 2;
+                        small: true;
+                        kind: a.status == 1 || a.status == 2 ? ButtonKind.secondary : ButtonKind.ghost;
+                        text: AlertText.finish(a);
+                        icon: a.status == 3 ? Icons.calendar : Icons.check;
+                        clicked => {
+                            root.finish(a.rule-id, a.status == 3);
                         }
                     }
                     StatusBadge {

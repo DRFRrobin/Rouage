@@ -9,6 +9,26 @@ import { Button, ButtonKind, EmptyState, Icons, StatCard } from "../widgets.slin
 import { Panel, ShareRow } from "stats.slint";
 import { KmChartView } from "km-chart.slint";
 
+component CostLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> value;
+    in property <bool> strong;
+    spacing: 12px;
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        color: root.strong ? Theme.ink : Theme.ink-muted;
+        font-weight: root.strong ? Theme.weight-semibold : Theme.weight-regular;
+        overflow: elide;
+    }
+    Text {
+        text: root.value;
+        color: Theme.ink;
+        font-weight: root.strong ? Theme.weight-bold : Theme.weight-medium;
+        horizontal-alignment: right;
+    }
+}
+
 export component RecapPage inherits VerticalLayout {
     in property <RecapView> view;
     // Raccourcis de l'état vide : premières saisies d'un véhicule.
@@ -115,6 +135,65 @@ export component RecapPage inherits VerticalLayout {
                     label: @tr("Plus grosse dépense");
                     value: root.view.largest == "" ? "—" : root.view.largest;
                     detail: root.view.largest-detail;
+                }
+            }
+
+            if root.view.own-total != "" || root.view.budget != "": HorizontalLayout {
+                spacing: 16px;
+                if root.view.own-total != "": Panel {
+                    horizontal-stretch: 1;
+                    title: @tr("Coût total réel");
+                    subtitle: root.view.sold == "" ? @tr("Avec la décote et les loyers, à ce jour.") : root.view.sold;
+                    VerticalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        CostLine {
+                            text: @tr("Dépenses courantes");
+                            value: root.view.own-running;
+                        }
+                        if root.view.own-loss != "": CostLine {
+                            text: root.view.own-gain ? @tr("Valeur gagnée depuis l'achat") : @tr("Décote depuis l'achat");
+                            value: root.view.own-gain ? "− " + root.view.own-loss : root.view.own-loss;
+                        }
+                        if root.view.own-rent != "": CostLine {
+                            text: @tr("Loyers versés");
+                            value: root.view.own-rent;
+                        }
+                        Rectangle {
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                        CostLine {
+                            text: @tr("Total · {} par mois", root.view.own-per-month);
+                            value: root.view.own-total;
+                            strong: true;
+                        }
+                    }
+                }
+                if root.view.budget != "": Panel {
+                    horizontal-stretch: 1;
+                    title: @tr("Budget {}", root.view.this-year-label);
+                    subtitle: root.view.budget-spent;
+                    VerticalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        bar := Rectangle {
+                            height: 10px;
+                            border-radius: 5px;
+                            background: Theme.chrome;
+                            clip: true;
+                            Rectangle {
+                                x: 0;
+                                width: parent.width * min(1, root.view.budget-ratio);
+                                border-radius: 5px;
+                                background: root.view.budget-ratio > 1 ? Theme.danger : root.view.budget-ratio > 0.85 ? Theme.warning : Theme.success;
+                            }
+                        }
+                        Text {
+                            text: root.view.budget-ratio > 1 ? @tr("Budget dépassé.") : root.view.budget-ratio > 0.85 ? @tr("Le budget est presque atteint.") : @tr("Dans le budget.");
+                            color: root.view.budget-ratio > 1 ? Theme.danger : Theme.ink-muted;
+                        }
+                    }
                 }
             }
 

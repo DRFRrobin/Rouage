@@ -118,7 +118,7 @@ export component ShortcutsDialog inherits Modal {
                 title: @tr("AFFICHAGE");
                 ShortcutRow {
                     keys: "Ctrl+F";
-                    action: @tr("Rechercher un véhicule");
+                    action: @tr("Rechercher dans tout le fichier");
                 }
                 ShortcutRow {
                     keys: "Ctrl+D";
@@ -398,6 +398,77 @@ export component PasswordDialog inherits Modal {
             enabled: root.can-submit;
             clicked => {
                 root.send();
+            }
+        }
+    }
+}
+
+// Dossier de vente : ce que l'acheteur recevra.
+export component SaleDialog inherits Modal {
+    in property <string> vehicle;
+    callback export(string, bool, bool, bool);
+    property <string> price;
+    property <bool> photos: true;
+    property <bool> invoices: true;
+    property <bool> amounts: true;
+    title: @tr("Dossier de vente · {}", root.vehicle);
+    card-width: 520px;
+    is-form: true;
+    form-ready: true;
+    submit-form => {
+        root.export(root.price, root.photos, root.invoices, root.amounts);
+    }
+    Text {
+        text: @tr("Un PDF à remettre à l'acheteur, avec la fiche du véhicule, les entretiens, les contrôles techniques et les pneus.");
+        color: Theme.ink-muted;
+        wrap: word-wrap;
+    }
+    FormField {
+        label: @tr("Prix demandé (€, facultatif)");
+        TextField {
+            label: @tr("Prix demandé (€, facultatif)");
+            text <=> root.price;
+            placeholder: @tr("0,00");
+            alignment: right;
+            init => {
+                self.focus();
+            }
+        }
+    }
+    Switch {
+        text: @tr("Photos du véhicule");
+        checked <=> root.photos;
+    }
+    Switch {
+        text: @tr("Montants des entretiens");
+        checked <=> root.amounts;
+    }
+    Switch {
+        text: @tr("Factures et procès-verbaux de contrôle");
+        checked <=> root.invoices;
+    }
+    if root.invoices: Text {
+        text: @tr("Les factures montrent souvent votre nom et votre adresse : relisez le PDF avant de l'envoyer.");
+        color: Theme.ink-muted;
+        font-size: Theme.text-sm;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button {
+            text: @tr("Annuler");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.close();
+            }
+        }
+        Button {
+            text: @tr("Créer le PDF…");
+            icon: Icons.file-text;
+            kind: ButtonKind.primary;
+            clicked => {
+                root.export(root.price, root.photos, root.invoices, root.amounts);
             }
         }
     }

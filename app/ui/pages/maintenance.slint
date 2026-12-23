@@ -3,7 +3,7 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { ItemRow, Labels, MaintenanceForm, MaintenanceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, TextArea, DateField, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Segmented, Select, SortHeader, TextArea, DateField, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
 
 export component MaintenanceTable inherits VerticalLayout {
@@ -16,6 +16,15 @@ export component MaintenanceTable inherits VerticalLayout {
     callback search(string);
     callback open-attachment(int);
     callback delete(int);
+    // Tri : 0 date, 1 compteur, 2 montant.
+    in-out property <int> sort;
+    in-out property <bool> descending;
+    callback sorted();
+    function sort-by(column: int) {
+        root.descending = root.sort == column ? !root.descending : true;
+        root.sort = column;
+        root.sorted();
+    }
 
     // Largeurs des colonnes fixes.
     property <length> col-date: 104px;
@@ -99,23 +108,38 @@ export component MaintenanceTable inherits VerticalLayout {
                     padding-left: 16px;
                     padding-right: 16px;
                     spacing: 12px;
-                    ColumnHeader {
+                    SortHeader {
                         width: root.col-date;
                         text: @tr("DATE");
+                        on: root.sort == 0;
+                        descending: root.descending;
+                        clicked => {
+                            root.sort-by(0);
+                        }
                     }
-                    ColumnHeader {
+                    SortHeader {
                         width: root.col-km;
                         text: @tr("COMPTEUR");
-                        horizontal-alignment: right;
+                        numeric: true;
+                        on: root.sort == 1;
+                        descending: root.descending;
+                        clicked => {
+                            root.sort-by(1);
+                        }
                     }
                     ColumnHeader {
                         horizontal-stretch: 1;
                         text: @tr("INTERVENTION");
                     }
-                    ColumnHeader {
+                    SortHeader {
                         width: root.col-amount;
                         text: @tr("MONTANT");
-                        horizontal-alignment: right;
+                        numeric: true;
+                        on: root.sort == 2;
+                        descending: root.descending;
+                        clicked => {
+                            root.sort-by(2);
+                        }
                     }
                     ColumnHeader {
                         width: root.col-invoice;

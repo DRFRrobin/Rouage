@@ -6,6 +6,7 @@
 //!
 //! Destination selon l'écran affiché :
 //! - un fichier Rouage (`.rge`, `.rouage`) est ouvert ;
+//! - un tableau `.csv` ouvre l'import d'historique ;
 //! - pendant la saisie d'un entretien, le document devient sa facture ;
 //! - sur l'onglet Carte grise, le document devient le scan de la carte ;
 //! - sur la page d'un véhicule, les images vont dans ses photos, un PDF ouvre un nouvel entretien
@@ -24,7 +25,7 @@ use super::{
     Ctx, Editor, Msg, Notice, Outcome, State, add_photo_files, attach_invoice_file, open_path,
     start_new_maintenance,
 };
-use super::{inspections, registration};
+use super::{import, inspections, registration};
 use crate::files;
 use crate::settings::{EXTENSION, OLD_EXTENSION};
 use crate::{AppWindow, Tab};
@@ -75,6 +76,8 @@ enum Kind {
     RouageFile,
     Image,
     Document,
+    /// Historique d'une autre application.
+    Table,
     Other,
 }
 
@@ -85,6 +88,9 @@ fn kind_of(path: &std::path::Path) -> Kind {
         .unwrap_or_default();
     if ext == EXTENSION || ext == OLD_EXTENSION {
         return Kind::RouageFile;
+    }
+    if ext == "csv" {
+        return Kind::Table;
     }
     match files::mime_for(path) {
         m if files::is_image_mime(m) => Kind::Image,
@@ -101,11 +107,14 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
     if let Some(rge) = paths.iter().find(|p| kind_of(p) == Kind::RouageFile) {
         return open_path(st, ui, rge);
     }
+    if kind_of(first) == Kind::Table && ui.get_editor() == Editor::NONE {
+        return import::open(st, ui, first);
+    }
     if st.selected <= 0 || ui.get_section() != 0 {
         return Err(Notice::new(Msg::DropNeedsVehicle, ""));
     }
     if ui.get_editor() == Editor::INSPECTION {
-        if kind_of(first) == Kind::Other {
+        if matches!(kind_of(first), Kind::Other | Kind::Table) {
             return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
         }
         inspections::attach_report_file(st, ui, first)?;
@@ -115,7 +124,7 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
         )));
     }
     if ui.get_editor() == Editor::MAINTENANCE {
-        if kind_of(first) == Kind::Other {
+        if matches!(kind_of(first), Kind::Other | Kind::Table) {
             return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
         }
         attach_invoice_file(st, ui, first)?;
@@ -125,7 +134,7 @@ fn dropped(st: &mut State, ui: &AppWindow, paths: &[PathBuf]) -> Outcome {
         )));
     }
     if ui.get_page() == ui.global::<Tab>().get_registration() {
-        if kind_of(first) == Kind::Other {
+        if matches!(kind_of(first), Kind::Other | Kind::Table) {
             return Err(Notice::new(Msg::DropUnsupported, files::file_name(first)));
         }
         registration::attach_scan_file(st, ui, first)?;
@@ -166,6 +175,7 @@ mod tests {
         assert_eq!(kind_of(Path::new("vieux.rouage")), Kind::RouageFile);
         assert_eq!(kind_of(Path::new("photo.JPG")), Kind::Image);
         assert_eq!(kind_of(Path::new("facture.pdf")), Kind::Document);
+        assert_eq!(kind_of(Path::new("Fuelio.CSV")), Kind::Table);
         assert_eq!(kind_of(Path::new("notes.txt")), Kind::Other);
     }
 }

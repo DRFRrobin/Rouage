@@ -5,15 +5,18 @@ use crate::{Result, StorageError, Store, now_iso};
 
 const COLUMNS: &str = "id, kind, name, make, model, plate, vin, energy, distance_unit,
                        purchase_date, purchase_price, purchase_km, main_photo_id, archived,
-                       first_registration";
+                       first_registration, monthly_payment, estimated_value, sale_date,
+                       sale_price, yearly_budget";
 
 impl Store {
     pub fn insert_vehicle(&self, v: &Vehicle) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO vehicle (kind, name, make, model, plate, vin, energy, distance_unit,
                                   purchase_date, purchase_price, purchase_km, main_photo_id,
-                                  archived, created_at, first_registration)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                                  archived, created_at, first_registration, monthly_payment,
+                                  estimated_value, sale_date, sale_price, yearly_budget)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
+                     ?18, ?19, ?20)",
             params![
                 v.kind.as_str(),
                 v.name,
@@ -30,6 +33,11 @@ impl Store {
                 v.archived,
                 now_iso(),
                 v.first_registration.map(|d| d.to_string()),
+                v.monthly_payment,
+                v.estimated_value,
+                v.sale_date.map(|d| d.to_string()),
+                v.sale_price,
+                v.yearly_budget,
             ],
         )?;
         Ok(self.conn.last_insert_rowid())
@@ -42,7 +50,8 @@ impl Store {
             "UPDATE vehicle SET kind = ?2, name = ?3, make = ?4, model = ?5, plate = ?6, vin = ?7,
                     energy = ?8, distance_unit = ?9, purchase_date = ?10, purchase_price = ?11,
                     purchase_km = ?12, main_photo_id = ?13, archived = ?14,
-                    first_registration = ?15
+                    first_registration = ?15, monthly_payment = ?16, estimated_value = ?17,
+                    sale_date = ?18, sale_price = ?19, yearly_budget = ?20
              WHERE id = ?1",
             params![
                 id,
@@ -60,6 +69,11 @@ impl Store {
                 v.main_photo_id,
                 v.archived,
                 v.first_registration.map(|d| d.to_string()),
+                v.monthly_payment,
+                v.estimated_value,
+                v.sale_date.map(|d| d.to_string()),
+                v.sale_price,
+                v.yearly_budget,
             ],
         )?;
         if n == 0 {
@@ -105,7 +119,7 @@ impl Store {
 
     /// Supprime le véhicule, tout son historique, et les pièces jointes qui ne servent plus.
     pub fn delete_vehicle(&self, id: i64) -> Result<()> {
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute("DELETE FROM vehicle WHERE id = ?1", [id])?;
         tx.commit()?;
         self.purge_orphan_attachments()?;
@@ -119,6 +133,7 @@ fn row_to_vehicle(r: &Row<'_>) -> rusqlite::Result<Vehicle> {
     let unit: String = r.get(8)?;
     let purchase_date: Option<String> = r.get(9)?;
     let first_registration: Option<String> = r.get(14)?;
+    let sale_date: Option<String> = r.get(17)?;
     Ok(Vehicle {
         id: Some(r.get(0)?),
         kind: VehicleKind::parse(&kind).unwrap_or(VehicleKind::Other),
@@ -134,6 +149,11 @@ fn row_to_vehicle(r: &Row<'_>) -> rusqlite::Result<Vehicle> {
         purchase_km: r.get(11)?,
         main_photo_id: r.get(12)?,
         archived: r.get(13)?,
+        monthly_payment: r.get(15)?,
+        estimated_value: r.get(16)?,
+        sale_date: sale_date.and_then(|s| s.parse().ok()),
+        sale_price: r.get(18)?,
+        yearly_budget: r.get(19)?,
         first_registration: first_registration.and_then(|s| s.parse().ok()),
     })
 }
@@ -154,6 +174,11 @@ mod tests {
         v.distance_unit = DistanceUnit::Miles;
         v.purchase_date = Some(date(2021, 4, 2));
         v.purchase_price = Some(650_000);
+        v.monthly_payment = Some(19_900);
+        v.estimated_value = Some(500_000);
+        v.sale_date = Some(date(2026, 5, 4));
+        v.sale_price = Some(480_000);
+        v.yearly_budget = Some(150_000);
         v.purchase_km = Some(1_200);
         v.first_registration = Some(date(2020, 3, 15));
         let id = store.insert_vehicle(&v).unwrap();

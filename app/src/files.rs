@@ -34,6 +34,20 @@ pub fn pick_document() -> Option<PathBuf> {
         .pick_file()
 }
 
+/// Historique à importer (tableau CSV).
+pub fn pick_table() -> Option<PathBuf> {
+    // Essais automatiques (versions de développement seulement) : pas de fenêtre de choix.
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("ROUAGE_IMPORT_FILE") {
+        return Some(PathBuf::from(path));
+    }
+    rfd::FileDialog::new()
+        .set_title("Rouage")
+        .add_filter("CSV", &["csv", "txt", "tsv"])
+        .add_filter("*", &["*"])
+        .pick_file()
+}
+
 /// Choisit un fichier Rouage existant à ouvrir.
 pub fn pick_rouage_file(dir: Option<&Path>) -> Option<PathBuf> {
     let mut dialog = rfd::FileDialog::new()
@@ -147,6 +161,19 @@ pub fn make_thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
         .encode_image(&thumb)
+        .ok()?;
+    Some(out)
+}
+
+/// JPEG à l'endroit, réduit à `side` pixels au plus, pour un document PDF.
+pub fn jpeg_for_print(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
+    let mut img = decode(bytes)?;
+    if img.width().max(img.height()) > side {
+        img = img.thumbnail(side, side);
+    }
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
+        .encode_image(&img.to_rgb8())
         .ok()?;
     Some(out)
 }

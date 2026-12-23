@@ -4,6 +4,7 @@
 use jiff::civil::Date;
 use rouage_core::fuel::{format_consumption, summarize};
 use rouage_core::input::{format_amount, format_date, format_km};
+use rouage_core::ownership::Ownership;
 use rouage_core::stats::{
     CostCategory, Spend, TimeTick, change_percent, cost_per_100km, cost_per_km, distance_in_year,
     km_per_year, km_scale, km_series, largest, months_between, time_ticks, totals_by_category,
@@ -300,7 +301,51 @@ pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
         })
         .collect();
 
+    let v = st.store.get_vehicle(id)?;
+    let own = rouage_core::ownership::ownership(&v, &spends, now);
+    let own_text = |f: fn(&Ownership) -> Option<Cents>| {
+        own.as_ref()
+            .and_then(f)
+            .map(|c| format_amount(c.abs()))
+            .unwrap_or_default()
+            .into()
+    };
+
     ui.set_recap(RecapView {
+        // Sans achat, revente ni loyer, ce serait le total des dépenses déjà affiché.
+        own_total: own_text(|o| (o.depreciation.is_some() || o.rent > 0).then_some(o.total)),
+        own_running: own_text(|o| Some(o.running)),
+        own_loss: own_text(|o| o.depreciation),
+        own_gain: own.is_some_and(|o| o.depreciation.is_some_and(|d| d < 0)),
+        own_rent: own_text(|o| Some(o.rent).filter(|r| *r > 0)),
+        own_per_month: own_text(|o| Some(o.per_month)),
+        sold: v
+            .sale_date
+            .map(|d| trf("Vendu le {}", &[&format_date(d)]))
+            .unwrap_or_default()
+            .into(),
+        budget: v
+            .yearly_budget
+            .map(format_amount)
+            .unwrap_or_default()
+            .into(),
+        budget_spent: v
+            .yearly_budget
+            .map(|b| {
+                trf(
+                    "{} dépensés sur {} ({} %)",
+                    &[
+                        &format_amount(this_year),
+                        &format_amount(b),
+                        &(this_year * 100 / b.max(1)).to_string(),
+                    ],
+                )
+            })
+            .unwrap_or_default()
+            .into(),
+        budget_ratio: v
+            .yearly_budget
+            .map_or(0.0, |b| this_year as f32 / b.max(1) as f32),
         has_spends: !spends.is_empty(),
         total: format_amount(total).into(),
         since: since.map(format_date).unwrap_or_default().into(),

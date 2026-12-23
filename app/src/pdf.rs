@@ -1,12 +1,18 @@
 //! Mise en page PDF simple : un en-tête, des blocs d'informations et des tableaux, en A4, avec
 //! les polices de l'application (Inter) embarquées. Le texte arrive déjà traduit et formaté.
 
+use std::sync::Arc;
+
 use krilla::Document;
+use krilla::SerializeSettings;
 use krilla::color::rgb;
-use krilla::geom::{PathBuilder, Point};
+use krilla::configure::{ConfigurationBuilder, PdfVersion};
+use krilla::geom::{PathBuilder, Point, Size as PageSize, Transform};
+use krilla::image::Image;
 use krilla::num::NormalizedF32;
 use krilla::page::PageSettings;
 use krilla::paint::Fill;
+use krilla::pdf::{Pdf, PdfDocument};
 use krilla::surface::Surface;
 use krilla::text::{Font, GlyphId, KrillaGlyph};
 use skrifa::MetadataProvider;
@@ -20,6 +26,9 @@ const PAGE_H: f32 = 842.0;
 const MARGIN: f32 = 48.0;
 const BODY: f32 = 9.0;
 const ROW_H: f32 = 17.0;
+/// Hauteur de la photo de couverture.
+const COVER_H: f32 = 230.0;
+const PHOTOS_PER_PAGE: usize = 6;
 
 const INK: (u8, u8, u8) = (0x1F, 0x23, 0x29);
 const MUTED: (u8, u8, u8) = (0x6B, 0x70, 0x78);
@@ -50,6 +59,20 @@ pub struct Table {
     pub empty: String,
 }
 
+/// Document ajouté à la fin du rapport.
+pub struct Annex {
+    /// Titre au-dessus d'une image ; les pages d'un PDF sont reprises telles quelles.
+    pub title: String,
+    pub data: AnnexData,
+}
+
+pub enum AnnexData {
+    /// JPEG.
+    Image(Vec<u8>),
+    Pdf(Arc<Pdf>),
+}
+
+#[derive(Default)]
 pub struct Report {
     pub title: String,
     pub subtitle: String,
@@ -60,6 +83,18 @@ pub struct Report {
     pub footer: String,
     /// « Page {} sur {} » déjà traduit, avec deux `{}`.
     pub page_label: String,
+    /// Photo sous les informations de la première page (JPEG).
+    pub cover: Option<Vec<u8>>,
+    /// Autres photos (JPEG) et leurs légendes, après les tableaux.
+    pub photos: Vec<(Vec<u8>, String)>,
+    pub photos_title: String,
+    pub annexes: Vec<Annex>,
+}
+
+/// Ouvre un PDF pour le joindre ; `None` s'il est abîmé, protégé ou vide.
+pub fn open_pdf(data: Vec<u8>) -> Option<Arc<Pdf>> {
+    let pdf = Pdf::new(data).ok()?;
+    (!pdf.pages().is_empty()).then(|| Arc::new(pdf))
 }
 
 struct Fonts {
@@ -220,7 +255,9 @@ pub fn render(r: &Report) -> Result<Vec<u8>, String> {
     let mut pages: Vec<Vec<usize>> = vec![Vec::new()];
     // Première page : titre et faits.
     let facts_rows = r.facts.len().div_ceil(2) as f32;
-    let first_top = MARGIN + 62.0 + facts_rows * 30.0 + 10.0;
+    let facts_bottom = MARGIN + 62.0 + facts_rows * 30.0 + 10.0;
+    let cover = r.cover.as_ref().and_then(|c| jpeg(c));
+    let first_top = facts_bottom + if cover.is_some() { COVER_H + 14.0 } else { 0.0 };
     let bottom = PAGE_H - MARGIN - 20.0;
     let mut y = first_top;
     for (i, (b, _)) in blocks.iter().enumerate() {
@@ -251,8 +288,19 @@ pub fn render(r: &Report) -> Result<Vec<u8>, String> {
         y += h;
     }
 
-    let mut doc = Document::new();
-    let total = pages.len();
+    let mut doc = Document::new_with(SerializeSettings {
+        configuration: ConfigurationBuilder::new()
+            .with_version(version(&r.annexes))
+            .finish()
+            .map_err(|e| format!("{e:?}"))?,
+        ..Default::default()
+    });
+    let photos: Vec<(Image, &str)> = r
+        .photos
+        .iter()
+        .filter_map(|(data, caption)| Some((jpeg(data)?, caption.as_str())))
+        .collect();
+    let total = pages.len() + photos.len().div_ceil(PHOTOS_PER_PAGE);
     for (pi, page_blocks) in pages.iter().enumerate() {
         let settings = PageSettings::from_wh(PAGE_W, PAGE_H).ok_or("format de page")?;
         let mut page = doc.start_page_with(settings);
@@ -319,6 +367,15 @@ pub fn render(r: &Report) -> Result<Vec<u8>, String> {
                 }
                 y += 18.0;
             }
+            if let Some(c) = &cover {
+                let area = Area {
+                    x: MARGIN,
+                    y: facts_bottom,
+                    w: width,
+                    h: COVER_H,
+                };
+                draw_image(&mut s, c, area, false);
+            }
             y = first_top;
         }
         for &bi in page_blocks {
@@ -379,42 +436,162 @@ pub fn render(r: &Report) -> Result<Vec<u8>, String> {
                 _ => y += block_height(b),
             }
         }
-        // Pied de page.
-        let fy = PAGE_H - MARGIN + 14.0;
-        rect(&mut s, MARGIN, fy - 12.0, width, 0.6, LINE);
-        text(
-            &mut s,
-            &fonts,
-            Text {
-                x: MARGIN,
-                y: fy,
-                size: 7.5,
-                bold: false,
-                color: MUTED,
-                text: &r.footer,
-            },
-        );
-        let n = r
-            .page_label
-            .replacen("{}", &(pi + 1).to_string(), 1)
-            .replacen("{}", &total.to_string(), 1);
-        let w = fonts.width(&n, 7.5, false);
-        text(
-            &mut s,
-            &fonts,
-            Text {
-                x: MARGIN + width - w,
-                y: fy,
-                size: 7.5,
-                bold: false,
-                color: MUTED,
-                text: &n,
-            },
-        );
+        draw_footer(&mut s, &fonts, r, pi + 1, total);
         s.finish();
         page.finish();
     }
+    for (i, group) in photos.chunks(PHOTOS_PER_PAGE).enumerate() {
+        let settings = PageSettings::from_wh(PAGE_W, PAGE_H).ok_or("format de page")?;
+        let mut page = doc.start_page_with(settings);
+        let mut s = page.surface();
+        draw_title(&mut s, &fonts, &r.photos_title);
+        let (w, h) = ((width - 14.0) / 2.0, 214.0);
+        for (k, (image, caption)) in group.iter().enumerate() {
+            let area = Area {
+                x: MARGIN + (k % 2) as f32 * (w + 14.0),
+                y: MARGIN + 26.0 + (k / 2) as f32 * (h + 24.0),
+                w,
+                h,
+            };
+            draw_image(&mut s, image, area, true);
+            let caption = fonts.fit(caption, 8.0, false, w);
+            text(
+                &mut s,
+                &fonts,
+                Text {
+                    x: area.x,
+                    y: area.y + h + 11.0,
+                    size: 8.0,
+                    bold: false,
+                    color: MUTED,
+                    text: &caption,
+                },
+            );
+        }
+        draw_footer(&mut s, &fonts, r, pages.len() + i + 1, total);
+        s.finish();
+        page.finish();
+    }
+    for annex in &r.annexes {
+        match &annex.data {
+            AnnexData::Pdf(pdf) => {
+                let all: Vec<usize> = (0..pdf.pages().len()).collect();
+                doc.embed_pdf_pages(&PdfDocument::new(pdf.clone()), &all);
+            }
+            AnnexData::Image(data) => {
+                let Some(image) = jpeg(data) else { continue };
+                let settings = PageSettings::from_wh(PAGE_W, PAGE_H).ok_or("format de page")?;
+                let mut page = doc.start_page_with(settings);
+                let mut s = page.surface();
+                draw_title(&mut s, &fonts, &annex.title);
+                let area = Area {
+                    x: MARGIN,
+                    y: MARGIN + 26.0,
+                    w: width,
+                    h: PAGE_H - 2.0 * MARGIN - 26.0,
+                };
+                draw_image(&mut s, &image, area, true);
+                s.finish();
+                page.finish();
+            }
+        }
+    }
     doc.finish().map_err(|e| format!("{e:?}"))
+}
+
+/// Version du PDF : la plus récente des documents joints, 1.7 au moins.
+fn version(annexes: &[Annex]) -> PdfVersion {
+    let newer = annexes.iter().any(|a| match &a.data {
+        AnnexData::Pdf(p) => p.version() > hayro::hayro_syntax::PdfVersion::Pdf17,
+        AnnexData::Image(_) => false,
+    });
+    if newer {
+        PdfVersion::Pdf20
+    } else {
+        PdfVersion::Pdf17
+    }
+}
+
+fn jpeg(data: &[u8]) -> Option<Image> {
+    Image::from_jpeg(data.to_vec().into(), true).ok()
+}
+
+/// Rectangle de la page.
+#[derive(Clone, Copy)]
+struct Area {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+/// Dessine l'image entière dans `area`, sans la déformer ; à gauche, ou centrée.
+fn draw_image(s: &mut Surface<'_>, image: &Image, area: Area, centered: bool) {
+    let (iw, ih) = image.size();
+    let (iw, ih) = (iw.max(1) as f32, ih.max(1) as f32);
+    let scale = (area.w / iw).min(area.h / ih);
+    let Some(size) = PageSize::from_wh(iw * scale, ih * scale) else {
+        return;
+    };
+    let shift = if centered {
+        (area.w - iw * scale) / 2.0
+    } else {
+        0.0
+    };
+    s.push_transform(&Transform::from_translate(area.x + shift, area.y));
+    s.draw_image(image.clone(), size);
+    s.pop();
+}
+
+/// Titre d'une page de photos ou d'une facture.
+fn draw_title(s: &mut Surface<'_>, fonts: &Fonts, title: &str) {
+    text(
+        s,
+        fonts,
+        Text {
+            x: MARGIN,
+            y: MARGIN + 12.0,
+            size: 12.0,
+            bold: true,
+            color: INK,
+            text: title,
+        },
+    );
+}
+
+fn draw_footer(s: &mut Surface<'_>, fonts: &Fonts, r: &Report, number: usize, total: usize) {
+    let width = PAGE_W - 2.0 * MARGIN;
+    let fy = PAGE_H - MARGIN + 14.0;
+    rect(s, MARGIN, fy - 12.0, width, 0.6, LINE);
+    text(
+        s,
+        fonts,
+        Text {
+            x: MARGIN,
+            y: fy,
+            size: 7.5,
+            bold: false,
+            color: MUTED,
+            text: &r.footer,
+        },
+    );
+    let n = r
+        .page_label
+        .replacen("{}", &number.to_string(), 1)
+        .replacen("{}", &total.to_string(), 1);
+    let w = fonts.width(&n, 7.5, false);
+    text(
+        s,
+        fonts,
+        Text {
+            x: MARGIN + width - w,
+            y: fy,
+            size: 7.5,
+            bold: false,
+            color: MUTED,
+            text: &n,
+        },
+    );
 }
 
 fn block_height(b: &Block) -> f32 {
@@ -524,6 +701,7 @@ mod tests {
             tables: vec![table(70), table(0)],
             footer: "Clio de Julie · Rouage".into(),
             page_label: "Page {} sur {}".into(),
+            ..Default::default()
         };
         let bytes = render(&r).unwrap();
         assert!(bytes.starts_with(b"%PDF"));

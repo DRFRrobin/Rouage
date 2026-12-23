@@ -43,6 +43,7 @@ export component VehicleFormPage inherits VerticalLayout {
     callback save();
     callback cancel();
     callback archive(bool);
+    callback prepare-sale();
     callback request-delete();
 
     property <bool> is-new: root.form.id == 0;
@@ -188,6 +189,95 @@ export component VehicleFormPage inherits VerticalLayout {
                                 text <=> root.form.purchase-km;
                                 placeholder: "0";
                                 alignment: right;
+                            }
+                        }
+                    }
+                }
+
+                if !root.is-new: Section {
+                    title: @tr("Coût réel et budget");
+                    subtitle: @tr("Facultatif : l'onglet Récap compte alors la décote et les loyers, et suit le budget de l'année.");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Loyer mensuel (€)");
+                            hint: @tr("LOA ou LLD, depuis la date d'achat.");
+                            TextField {
+                                label: @tr("Loyer mensuel (€)");
+                                text <=> root.form.monthly-payment;
+                                placeholder: @tr("0,00");
+                                alignment: right;
+                            }
+                        }
+                        FormField {
+                            label: @tr("Valeur actuelle estimée (€)");
+                            hint: @tr("Cote ou annonces comparables.");
+                            TextField {
+                                label: @tr("Valeur actuelle estimée (€)");
+                                text <=> root.form.estimated-value;
+                                placeholder: @tr("0,00");
+                                alignment: right;
+                            }
+                        }
+                        FormField {
+                            label: @tr("Budget par an (€)");
+                            hint: @tr("Toutes les dépenses courantes.");
+                            TextField {
+                                label: @tr("Budget par an (€)");
+                                text <=> root.form.yearly-budget;
+                                placeholder: @tr("0,00");
+                                alignment: right;
+                            }
+                        }
+                    }
+                }
+
+                if !root.is-new: Section {
+                    title: @tr("Vente");
+                    HorizontalLayout {
+                        spacing: 16px;
+                        FormField {
+                            label: @tr("Vendu le");
+                            DateField {
+                                label: @tr("Vendu le");
+                                text <=> root.form.sale-date;
+                            }
+                        }
+                        FormField {
+                            label: @tr("Prix de vente (€)");
+                            TextField {
+                                label: @tr("Prix de vente (€)");
+                                text <=> root.form.sale-price;
+                                placeholder: @tr("0,00");
+                                alignment: right;
+                            }
+                        }
+                        Rectangle { }
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            alignment: center;
+                            Text {
+                                text: @tr("Dossier de vente");
+                                color: Theme.ink;
+                                font-weight: Theme.weight-medium;
+                            }
+                            Text {
+                                text: @tr("Un PDF pour l'acheteur : fiche, photos, historique des entretiens, contrôles et factures.");
+                                color: Theme.ink-muted;
+                                font-size: Theme.text-sm;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Button {
+                            y: (parent.height - self.height) / 2;
+                            text: @tr("Préparer…");
+                            icon: Icons.file-text;
+                            clicked => {
+                                root.prepare-sale();
                             }
                         }
                     }

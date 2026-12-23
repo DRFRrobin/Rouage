@@ -112,7 +112,7 @@ impl Store {
         let table = r.kind.table();
         let names = written_columns(r.kind);
         let mut args = values(r);
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         let id = match r.id {
             None => {
                 let marks: Vec<String> = (1..=names.len()).map(|i| format!("?{i}")).collect();

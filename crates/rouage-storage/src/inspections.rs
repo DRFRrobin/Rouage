@@ -15,7 +15,7 @@ impl Store {
         if let Some(km) = i.km {
             self.check_odometer(i.vehicle_id, i.date, km, None)?;
         }
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute(
             "INSERT INTO inspection (vehicle_id, date, km, provider_id, result, defects, next_due,
                                      report_id, price, pollution)
@@ -44,7 +44,7 @@ impl Store {
         if let Some(km) = i.km {
             self.check_odometer(i.vehicle_id, i.date, km, Some(ReadingOwner::Inspection(id)))?;
         }
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         let n = tx.execute(
             "UPDATE inspection SET date = ?2, km = ?3, provider_id = ?4, result = ?5, defects = ?6,
                     next_due = ?7, report_id = ?8, price = ?9, pollution = ?10

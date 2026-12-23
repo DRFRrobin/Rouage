@@ -19,12 +19,15 @@ use rouage_storage::{NewAttachment, StorageError, Store, Trash};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod alerts;
+mod calendar;
 mod costs;
 mod dashboard;
 mod dates;
 mod drop;
 mod export;
+mod fleet;
 mod fuel;
+mod import;
 mod inspections;
 mod insurance;
 mod password;
@@ -33,6 +36,8 @@ mod recap;
 mod records;
 mod registration;
 mod safety;
+mod sale;
+mod search;
 mod stats;
 mod tires;
 
@@ -40,9 +45,10 @@ use crate::files;
 use crate::lock::{FileLock, Locked};
 use crate::settings::{self, Settings};
 use crate::{
-    AlertRow, AppWindow, ExpenseRow, FineRow, FuelRow, InspectionRow, InsuranceRow, ItemRow,
-    MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile, RecordField,
-    RecordRow, RegSection, TireRow, VehicleForm, VehicleRow, VehicleSummary,
+    AlertRow, AppWindow, ExpenseRow, FineRow, FleetRow, FuelRow, InspectionRow, InsuranceRow,
+    ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile,
+    RecordField, RecordRow, RegSection, SearchRow, TireRow, VehicleForm, VehicleRow,
+    VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -135,6 +141,10 @@ enum Msg {
     RecordDeleted = 85,
     FieldRequired = 86,
     PartUsed = 87,
+    CalendarExported = 88,
+    NotATable = 89,
+    ImportUndone = 90,
+    SaleFilePartial = 91,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -197,6 +207,16 @@ struct State {
     inspections: Rc<VecModel<InspectionRow>>,
     alerts: Rc<VecModel<AlertRow>>,
     upcoming: Rc<VecModel<AlertRow>>,
+    /// Toutes les échéances des véhicules actifs, au dernier calcul (dashboard::refresh).
+    all_alerts: RefCell<Vec<AlertRow>>,
+    fleet_rows: Rc<VecModel<FleetRow>>,
+    /// Résultats de la recherche générale, et l'écran que chacun ouvre.
+    search_rows: Rc<VecModel<SearchRow>>,
+    search_index: search::Index,
+    search_hits: Vec<usize>,
+    /// Import en cours de vérification, puis ce que le dernier import a ajouté.
+    import: Option<import::Import>,
+    imported: Option<import::Imported>,
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
@@ -303,6 +323,13 @@ impl State {
             inspections: Rc::new(VecModel::default()),
             alerts: Rc::new(VecModel::default()),
             upcoming: Rc::new(VecModel::default()),
+            all_alerts: RefCell::default(),
+            fleet_rows: Rc::new(VecModel::default()),
+            search_rows: Rc::new(VecModel::default()),
+            search_index: search::Index::default(),
+            search_hits: Vec::new(),
+            import: None,
+            imported: None,
             provider_search: String::new(),
             provider_kind: None,
             registration: rouage_core::RegistrationCard::default(),
@@ -457,6 +484,8 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing 
     ui.set_inspections(ModelRc::from(state.inspections.clone()));
     ui.set_alerts(ModelRc::from(state.alerts.clone()));
     ui.set_upcoming(ModelRc::from(state.upcoming.clone()));
+    ui.set_fleet_rows(ModelRc::from(state.fleet_rows.clone()));
+    ui.set_search_rows(ModelRc::from(state.search_rows.clone()));
     ui.set_registration_sections(ModelRc::from(state.registration_sections.clone()));
     ui.set_fuel_rows(ModelRc::from(state.fuel.clone()));
     ui.set_insurance_rows(ModelRc::from(state.insurance.clone()));
@@ -499,6 +528,11 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing 
     export::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
+    calendar::install(ui, &ctx);
+    fleet::install(ui, &ctx);
+    search::install(ui, &ctx);
+    import::install(ui, &ctx);
+    sale::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     password::install(ui, &ctx);
@@ -877,6 +911,9 @@ fn show_file(st: &State, ui: &AppWindow) {
     ui.set_fleet(is_fleet(st));
 }
 
+/// Section « Tous les véhicules » d'app.slint.
+const FLEET_SECTION: i32 = 7;
+
 /// Réglage du fichier : niveau d'options « Petit parc ».
 const LEVEL_KEY: &str = "level";
 
@@ -940,7 +977,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     ui.on_select_vehicle(move |id| {
         c.run(|st, ui| {
             ui.set_section(0);
-            select(st, ui, i64::from(id))?;
+            show(st, ui, i64::from(id))?;
             Ok(None)
         })
     });
@@ -1069,8 +1106,14 @@ fn refresh_vehicles(st: &State) {
     st.vehicles.set_vec(rows);
 }
 
-/// Affiche le véhicule `id` dans tous les onglets (-1 : aucun).
+/// Affiche le véhicule `id` et recalcule toutes les échéances : après une modification.
 fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
+    show(st, ui, id)?;
+    alerts::refresh(st, ui)
+}
+
+/// Affiche le véhicule `id` dans tous les onglets (-1 : aucun).
+fn show(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     st.selected = id;
     st.search.clear();
     ui.set_maintenance_search(SharedString::default());
@@ -1078,7 +1121,6 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     if id <= 0 {
         st.selected = -1;
         ui.set_selected_id(-1);
-        dashboard::refresh(st, ui);
         return Ok(());
     }
     let v = st.store.get_vehicle(id)?;
@@ -1087,14 +1129,14 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_photos(st)?;
     refresh_main_photo(st, ui);
     refresh_maintenance(st, ui)?;
-    refresh_readings(st, ui)?;
+    show_readings(st, ui)?;
     registration::refresh(st, ui)?;
     fuel::refresh(st, ui)?;
     insurance::refresh(st, ui)?;
     costs::refresh(st, ui)?;
     tires::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
-    alerts::refresh(st, ui)?;
+    alerts::show(st)?;
     recap::refresh(st, ui)?;
     records::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
@@ -1102,6 +1144,7 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
 }
 
 fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
+    let amount = |a: Option<i64>| a.map(amount_for_input).unwrap_or_default().into();
     VehicleForm {
         id: v.id.unwrap_or_default() as i32,
         kind: v.kind.index() as i32,
@@ -1119,11 +1162,7 @@ fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
             DistanceUnit::Miles => 1,
         },
         purchase_date: v.purchase_date.map(format_date).unwrap_or_default().into(),
-        purchase_price: v
-            .purchase_price
-            .map(amount_for_input)
-            .unwrap_or_default()
-            .into(),
+        purchase_price: amount(v.purchase_price),
         purchase_km: v
             .purchase_km
             .map(|k| k.to_string())
@@ -1135,6 +1174,11 @@ fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
             .unwrap_or_default()
             .into(),
         archived: v.archived,
+        monthly_payment: amount(v.monthly_payment),
+        estimated_value: amount(v.estimated_value),
+        sale_date: v.sale_date.map(format_date).unwrap_or_default().into(),
+        sale_price: amount(v.sale_price),
+        yearly_budget: amount(v.yearly_budget),
     }
 }
 
@@ -1158,6 +1202,11 @@ fn apply_form(v: &mut Vehicle, f: &VehicleForm) -> Result<(), Notice> {
     v.purchase_price = amount_field(&f.purchase_price)?;
     v.purchase_km = km_field(&f.purchase_km)?;
     v.first_registration = date_field(&f.first_registration)?;
+    v.monthly_payment = amount_field(&f.monthly_payment)?;
+    v.estimated_value = amount_field(&f.estimated_value)?;
+    v.sale_date = date_field(&f.sale_date)?;
+    v.sale_price = amount_field(&f.sale_price)?;
+    v.yearly_budget = amount_field(&f.yearly_budget)?;
     // L'interface bloque déjà ces cas ; garde-fou si le formulaire évolue.
     if v.issues().iter().any(|i| i.is_blocking()) {
         return Err(Notice::new(Msg::Error, "fiche incomplète"));
@@ -1379,6 +1428,14 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
     });
 
     let c = ctx.clone();
+    ui.on_sort_maintenance(move || {
+        c.run(|st, ui| {
+            refresh_maintenance(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
     ui.on_new_maintenance(move || {
         c.run(|st, ui| {
             start_new_maintenance(st, ui);
@@ -1586,8 +1643,17 @@ fn maintenance_from_form(st: &State, f: &MaintenanceForm) -> Result<Maintenance,
 
 fn refresh_maintenance(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
-    let all = st.store.list_maintenance(st.selected)?;
+    let mut all = st.store.list_maintenance(st.selected)?;
     ui.set_summary(summary(st, &all));
+    // Déjà triés par date, du plus récent au plus ancien ; à valeur égale, cet ordre reste.
+    match ui.get_maintenance_sort() {
+        1 => all.sort_by_key(|m| std::cmp::Reverse(m.km)),
+        2 => all.sort_by_key(|m| std::cmp::Reverse(m.effective_total())),
+        _ => {}
+    }
+    if !ui.get_maintenance_descending() {
+        all.reverse();
+    }
     let mut total = 0;
     let rows: Vec<MaintenanceRow> = all
         .into_iter()
@@ -1658,7 +1724,13 @@ fn install_odometer(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Relevés du compteur, et les échéances qui en dépendent.
 fn refresh_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
+    show_readings(st, ui)?;
+    alerts::refresh(st, ui)
+}
+
+fn show_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
     let mut rows: Vec<ReadingRow> = st
         .store
@@ -1686,7 +1758,5 @@ fn refresh_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
             .into(),
     );
     ui.set_today(format_date(today()).into());
-    // Les alertes dépendent du kilométrage, des entretiens et des contrôles.
-    alerts::refresh(st, ui)?;
     Ok(())
 }

@@ -69,7 +69,7 @@ fn result_name(r: InspectionResult) -> String {
     })
 }
 
-fn expense_name(c: ExpenseCategory) -> String {
+pub(super) fn expense_name(c: ExpenseCategory) -> String {
     tr(match c {
         ExpenseCategory::Toll => "Péage",
         ExpenseCategory::Parking => "Stationnement",
@@ -94,7 +94,7 @@ fn provider(st: &State, id: Option<i64>) -> String {
 }
 
 /// Résumé des lignes d'un entretien : « Vidange, Filtre à huile (Huile 5W30) ».
-fn items_text(m: &rouage_core::Maintenance) -> String {
+pub(super) fn items_text(m: &rouage_core::Maintenance) -> String {
     m.items
         .iter()
         .map(|i| {
@@ -273,7 +273,7 @@ fn col(title: &str, width: f32, align: Align) -> Column {
     }
 }
 
-fn vehicle_report(st: &State, v: &Vehicle) -> Result<Report, Notice> {
+pub(super) fn vehicle_report(st: &State, v: &Vehicle) -> Result<Report, Notice> {
     let id = v.id.unwrap_or_default();
     let unit = super::unit_label(st);
     let km_text = |k: u32| format!("{} {unit}", format_km(k));
@@ -472,6 +472,7 @@ fn vehicle_report(st: &State, v: &Vehicle) -> Result<Report, Notice> {
         ],
         footer: trf("{} · Rouage", &[&v.name]),
         page_label: tr("Page {} sur {}"),
+        ..Default::default()
     })
 }
 

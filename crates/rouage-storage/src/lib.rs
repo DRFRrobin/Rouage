@@ -7,6 +7,7 @@
 mod attachments;
 mod costs;
 mod fuel;
+mod group;
 mod inspections;
 mod insurance;
 mod maintenance;

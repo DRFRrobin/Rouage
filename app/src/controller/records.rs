@@ -19,8 +19,8 @@ use crate::{
 };
 
 /// Identifiant d'une ligne d'alerte : -(BASE + id de la fiche).
-const WORK_BASE: i32 = 300_000;
-const DOCUMENT_BASE: i32 = 400_000;
+pub(super) const WORK_BASE: i32 = 300_000;
+pub(super) const DOCUMENT_BASE: i32 = 400_000;
 const DRIVER_BASE: i32 = 500_000;
 
 /// Préavis par défaut, en jours.
@@ -142,7 +142,7 @@ fn choice_of(r: &Record, key: &str) -> String {
 
 /// Titre du formulaire d'une nouvelle fiche (aussi le texte du bouton d'ajout), puis d'une fiche
 /// existante.
-fn titles(kind: RecordKind) -> (String, String) {
+pub(super) fn titles(kind: RecordKind) -> (String, String) {
     match kind {
         RecordKind::Work => (tr("Nouveaux travaux"), tr("Travaux à prévoir")),
         RecordKind::Document => (tr("Nouveau document"), tr("Document")),
@@ -948,7 +948,7 @@ fn act(st: &mut State, ui: &AppWindow, id: i64) -> Outcome {
 }
 
 /// Travaux faits : ouvre l'entretien prérempli ; les travaux sont terminés à son enregistrement.
-fn finish_work(st: &mut State, ui: &AppWindow, r: &Record) {
+pub(super) fn finish_work(st: &mut State, ui: &AppWindow, r: &Record) {
     super::start_new_maintenance(st, ui);
     let form = ui.get_maintenance_form();
     ui.set_maintenance_form(MaintenanceForm {
@@ -1086,6 +1086,7 @@ fn trip_report(st: &State, v: &Vehicle, year: i16) -> Result<Report, Notice> {
         }],
         footer: trf("{} · Rouage", &[&v.name]),
         page_label: tr("Page {} sur {}"),
+        ..Default::default()
     })
 }
 

@@ -132,6 +132,14 @@ pub struct Vehicle {
     pub purchase_date: Option<Date>,
     pub purchase_price: Option<Cents>,
     pub purchase_km: Option<Km>,
+    /// Loyer mensuel (LOA, LLD), à partir de la date d'achat.
+    pub monthly_payment: Option<Cents>,
+    /// Valeur actuelle estimée, tant que le véhicule n'est pas vendu.
+    pub estimated_value: Option<Cents>,
+    pub sale_date: Option<Date>,
+    pub sale_price: Option<Cents>,
+    /// Budget annuel que l'utilisateur ne veut pas dépasser.
+    pub yearly_budget: Option<Cents>,
     /// Première mise en circulation (rubrique B de la carte grise).
     pub first_registration: Option<Date>,
     /// Pièce jointe affichée dans la liste des véhicules.
@@ -171,6 +179,11 @@ impl Vehicle {
             purchase_date: None,
             purchase_price: None,
             purchase_km: None,
+            monthly_payment: None,
+            estimated_value: None,
+            sale_date: None,
+            sale_price: None,
+            yearly_budget: None,
             first_registration: None,
             main_photo_id: None,
             archived: false,

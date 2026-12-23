@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { RecentFile } from "../data.slint";
-import { Segmented, Icon, Icons } from "../widgets.slint";
+import { Button, Segmented, Icon, Icons } from "../widgets.slint";
 
 component ActionTile inherits Rectangle {
     in property <image> icon;
@@ -76,6 +76,7 @@ export component WelcomePage inherits ScrollView {
     in property <string> file-path;
     callback new-vehicle();
     callback open-file();
+    callback import-history();
     callback new-file();
     callback open-recent(string);
 
@@ -141,6 +142,23 @@ export component WelcomePage inherits ScrollView {
                     shortcut: "Ctrl+N";
                     clicked => {
                         root.new-file();
+                    }
+                }
+            }
+
+            if !root.has-vehicles: HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Text {
+                    text: @tr("Vous teniez un carnet dans Fuelio, Drivvo, Simply Auto ou un tableur ?");
+                    color: Theme.ink-muted;
+                    vertical-alignment: center;
+                }
+                Button {
+                    text: @tr("Importer un historique (CSV)…");
+                    icon: Icons.download;
+                    clicked => {
+                        root.import-history();
                     }
                 }
             }

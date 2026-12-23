@@ -40,6 +40,17 @@ export global Icons {
     out property <image> paperclip: @image-url("icons/paperclip.svg");
     out property <image> refresh: @image-url("icons/refresh.svg");
     out property <image> lock: @image-url("icons/lock.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> motorcycle: @image-url("icons/motorcycle.svg");
+    out property <image> van: @image-url("icons/van.svg");
+    out property <image> truck: @image-url("icons/truck.svg");
+    out property <image> bus: @image-url("icons/bus.svg");
+    out property <image> trailer: @image-url("icons/trailer.svg");
+
+    // Icône d'un type de véhicule (même ordre que VehicleKind::ALL).
+    public pure function vehicle(kind: int) -> image {
+        return kind == 1 ? root.motorcycle : kind == 2 ? root.van : kind == 3 ? root.truck : kind == 4 ? root.bus : kind == 5 ? root.trailer : root.car;
+    }
 }
 
 // Icône monochrome recolorée selon le thème.
@@ -903,6 +914,33 @@ export component ColumnHeader inherits Text {
     letter-spacing: 0.4px;
     vertical-alignment: center;
     overflow: elide;
+}
+
+// Titre de colonne qui trie le tableau.
+export component SortHeader inherits Rectangle {
+    in property <string> text;
+    in property <bool> numeric: false; // colonne de chiffres
+    in property <bool> on; // le tableau est trié par cette colonne
+    in property <bool> descending;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    ColumnHeader {
+        width: parent.width;
+        height: parent.height;
+        text: !root.on ? root.text : root.descending ? root.text + " ↓" : root.text + " ↑";
+        color: root.on || area.has-hover ? Theme.ink : Theme.ink-muted;
+        horizontal-alignment: root.numeric ? right : left;
+    }
 }
 
 // Fenêtre modale : voile, carte centrée ; Échap ferme.
