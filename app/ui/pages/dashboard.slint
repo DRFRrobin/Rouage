@@ -2,9 +2,10 @@
 
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
-import { AlertRow, Labels } from "../data.slint";
-import { Button, ButtonKind, EmptyState, Icon, Icons, StatCard } from "../widgets.slint";
+import { AlertRow, CalendarDay, Labels } from "../data.slint";
+import { Button, ButtonKind, EmptyState, Icon, Icons, Segmented, StatCard } from "../widgets.slint";
 import { AlertText, StatusBadge } from "alerts.slint";
+import { CalendarView } from "overview.slint";
 
 export component DashboardPage inherits VerticalLayout {
     in property <[AlertRow]> rows;
@@ -16,6 +17,14 @@ export component DashboardPage inherits VerticalLayout {
     callback new-vehicle();
     callback snooze(int, int);
     callback unsnooze(int, int);
+    callback finish(int, int, bool);
+    // 0 liste, 1 calendrier.
+    in-out property <int> view;
+    in property <string> month;
+    in property <[CalendarDay]> days;
+    in-out property <int> shift;
+    callback shifted();
+    callback export-calendar();
 
     // En-tête
     Rectangle {
@@ -24,7 +33,9 @@ export component DashboardPage inherits VerticalLayout {
         HorizontalLayout {
             padding-left: 24px;
             padding-right: 24px;
+            spacing: 16px;
             VerticalLayout {
+                horizontal-stretch: 1;
                 alignment: center;
                 spacing: 2px;
                 Text {
@@ -37,7 +48,13 @@ export component DashboardPage inherits VerticalLayout {
                 Text {
                     text: root.overdue + root.soon == 0 ? @tr("Rien d'urgent : toutes les échéances connues sont à jour.") : @tr("Les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord.");
                     color: Theme.ink-muted;
+                    overflow: elide;
                 }
+            }
+            Segmented {
+                y: (parent.height - self.height) / 2;
+                items: [@tr("Liste"), @tr("Calendrier")];
+                current <=> root.view;
             }
         }
         Rectangle {
@@ -47,7 +64,24 @@ export component DashboardPage inherits VerticalLayout {
         }
     }
 
-    VerticalLayout {
+    if root.view == 1: CalendarView {
+        vertical-stretch: 1;
+        padding: 24px;
+        month: root.month;
+        days: root.days;
+        shift <=> root.shift;
+        shifted => {
+            root.shifted();
+        }
+        open-alert(v, r) => {
+            root.open-alert(v, r);
+        }
+        export => {
+            root.export-calendar();
+        }
+    }
+
+    if root.view == 0: VerticalLayout {
         vertical-stretch: 1;
         padding: 24px;
         spacing: 16px;
@@ -147,6 +181,15 @@ export component DashboardPage inherits VerticalLayout {
                                 color: Theme.ink-muted;
                                 font-size: Theme.text-sm;
                                 overflow: elide;
+                            }
+                        }
+                        if (a.status == 1 || a.status == 2) && a.snoozed-until == "" && AlertText.can-finish(a): Button {
+                            y: (parent.height - self.height) / 2;
+                            small: true;
+                            icon: Icons.check;
+                            text: AlertText.finish(a);
+                            clicked => {
+                                root.finish(a.vehicle-id, a.rule-id, false);
                             }
                         }
                         if (a.status == 1 || a.status == 2) && a.snoozed-until == "": Button {

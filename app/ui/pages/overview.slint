@@ -1,0 +1,529 @@
+// Vues d'ensemble du fichier : calendrier des échéances, tableau de tous les véhicules et
+// recherche générale.
+
+import { ListView } from "std-widgets.slint";
+import { Motion, Theme } from "../theme.slint";
+import { CalendarDay, FleetRow, Labels, SearchRow } from "../data.slint";
+import { Button, ButtonKind, ColumnHeader, Icon, IconButton, Icons, Modal, Plate, SortHeader, TextField } from "../widgets.slint";
+import { StatusBadge } from "alerts.slint";
+
+export component CalendarView inherits VerticalLayout {
+    in property <string> month;
+    in property <[CalendarDay]> days; // 42 cases, à partir d'un lundi
+    in-out property <int> shift;
+    callback shifted();
+    callback open-alert(int, int);
+    callback export();
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 6px;
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: Icons.arrow-left;
+            label: @tr("Mois précédent");
+            clicked => {
+                root.shift -= 1;
+                root.shifted();
+            }
+        }
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: Icons.arrow-right;
+            label: @tr("Mois suivant");
+            clicked => {
+                root.shift += 1;
+                root.shifted();
+            }
+        }
+        Text {
+            text: root.month;
+            color: Theme.ink;
+            font-family: Theme.font-display;
+            font-weight: Theme.weight-bold;
+            font-size: Theme.title-sm;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if root.shift != 0: Button {
+            text: @tr("Aujourd'hui");
+            kind: ButtonKind.ghost;
+            clicked => {
+                root.shift = 0;
+                root.shifted();
+            }
+        }
+        Button {
+            text: @tr("Exporter vers mon agenda (.ics)");
+            icon: Icons.download;
+            clicked => {
+                root.export();
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+        VerticalLayout {
+            Rectangle {
+                height: 28px;
+                background: Theme.chrome;
+                HorizontalLayout {
+                    for d in [@tr("LUN."), @tr("MAR."), @tr("MER."), @tr("JEU."), @tr("VEN."), @tr("SAM."), @tr("DIM.")]: ColumnHeader {
+                        horizontal-stretch: 1;
+                        text: d;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+            grid := Rectangle {
+                vertical-stretch: 1;
+                for c[i] in root.days: Rectangle {
+                    x: Math.mod(i, 7) * grid.width / 7;
+                    y: Math.floor(i / 7) * grid.height / 6;
+                    width: grid.width / 7;
+                    height: grid.height / 6;
+                    background: c.in-month ? transparent : Theme.surface-alt;
+                    clip: true;
+                    Rectangle {
+                        height: 1px;
+                        y: 0;
+                        background: Theme.line;
+                    }
+                    Rectangle {
+                        width: 1px;
+                        x: 0;
+                        background: Theme.line;
+                        visible: Math.mod(i, 7) > 0;
+                    }
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 2px;
+                        alignment: start;
+                        HorizontalLayout {
+                            Rectangle {
+                                width: 22px;
+                                height: 18px;
+                                border-radius: 9px;
+                                background: c.today ? Theme.accent : transparent;
+                                Text {
+                                    text: c.day;
+                                    font-size: Theme.text-sm;
+                                    font-weight: c.today ? Theme.weight-bold : Theme.weight-medium;
+                                    color: c.today ? Theme.on-accent : c.in-month ? Theme.ink-muted : Theme.ink-faint;
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: c.more > 0 ? "+" + c.more : "";
+                                color: Theme.ink-faint;
+                                font-size: Theme.text-xs;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+                        for e in c.events: event := Rectangle {
+                            height: 18px;
+                            border-radius: Theme.radius-xs;
+                            background: e.status == 2 ? Theme.danger-soft : e.status == 1 ? Theme.warning-soft : Theme.steel-soft;
+                            accessible-role: button;
+                            accessible-label: c.day + " " + e.text;
+                            accessible-action-default => {
+                                root.open-alert(e.vehicle-id, e.rule-id);
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.open-alert(e.vehicle-id, e.rule-id);
+                                }
+                            }
+                            Text {
+                                x: 5px;
+                                width: parent.width - 10px;
+                                text: e.text;
+                                color: e.status == 2 ? Theme.danger : Theme.ink;
+                                font-size: Theme.text-xs;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FleetPage inherits VerticalLayout {
+    in property <[FleetRow]> rows;
+    in property <bool> fleet; // colonne « Conducteur » : niveau « Petit parc »
+    in-out property <int> sort;
+    in-out property <bool> descending;
+    callback sorted();
+    callback open(int);
+    callback new-vehicle();
+
+    property <length> col-kind: Theme.narrow ? 90px : 110px;
+    property <length> col-km: 110px;
+    property <length> col-due: Theme.narrow ? 200px : 250px;
+    property <length> col-holder: root.fleet ? 130px : 0px;
+    property <length> col-cost: 110px;
+
+    function sort-by(column: int) {
+        if root.sort == column {
+            root.descending = !root.descending;
+        } else {
+            root.sort = column;
+            root.descending = column == 2 || column == 5;
+        }
+        root.sorted();
+    }
+
+    Rectangle {
+        background: Theme.surface;
+        height: 84px;
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: @tr("Tous les véhicules");
+                    color: Theme.ink;
+                    font-family: Theme.font-display;
+                    font-weight: Theme.weight-display;
+                    font-size: Theme.title-md;
+                }
+                Text {
+                    text: @tr("Compteur, prochaine échéance et dépenses de l'année. Un clic sur un titre de colonne trie le tableau.");
+                    color: Theme.ink-muted;
+                    overflow: elide;
+                }
+            }
+            Button {
+                y: (parent.height - self.height) / 2;
+                text: @tr("Nouveau véhicule");
+                icon: Icons.plus;
+                kind: ButtonKind.primary;
+                clicked => {
+                    root.new-vehicle();
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    VerticalLayout {
+        vertical-stretch: 1;
+        padding: 24px;
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            VerticalLayout {
+                Rectangle {
+                    height: 36px;
+                    background: Theme.chrome;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        SortHeader {
+                            horizontal-stretch: 1;
+                            text: @tr("VÉHICULE");
+                            on: root.sort == 0;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(0);
+                            }
+                        }
+                        SortHeader {
+                            width: root.col-kind;
+                            text: @tr("TYPE");
+                            on: root.sort == 1;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(1);
+                            }
+                        }
+                        SortHeader {
+                            width: root.col-km;
+                            text: @tr("COMPTEUR");
+                            numeric: true;
+                            on: root.sort == 2;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(2);
+                            }
+                        }
+                        SortHeader {
+                            width: root.col-due;
+                            text: @tr("PROCHAINE ÉCHÉANCE");
+                            on: root.sort == 3;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(3);
+                            }
+                        }
+                        if root.fleet: SortHeader {
+                            width: root.col-holder;
+                            text: @tr("CONFIÉ À");
+                            on: root.sort == 4;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(4);
+                            }
+                        }
+                        SortHeader {
+                            width: root.col-cost;
+                            text: @tr("CETTE ANNÉE");
+                            numeric: true;
+                            on: root.sort == 5;
+                            descending: root.descending;
+                            clicked => {
+                                root.sort-by(5);
+                            }
+                        }
+                    }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for v in root.rows: Rectangle {
+                        height: 56px;
+                        accessible-role: list-item;
+                        accessible-label: v.name + " " + v.km + " " + v.due + " " + v.due-date;
+                        accessible-action-default => {
+                            root.open(v.id);
+                        }
+                        background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.fast; }
+                        area := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.open(v.id);
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 12px;
+                            HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 10px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    source: Icons.vehicle(v.kind);
+                                    size: 20px;
+                                    color: Theme.steel;
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text {
+                                        text: v.name;
+                                        color: Theme.ink;
+                                        font-weight: Theme.weight-semibold;
+                                        overflow: elide;
+                                    }
+                                    if v.plate != "": Text {
+                                        text: v.plate;
+                                        color: Theme.ink-faint;
+                                        font-size: Theme.text-sm;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                            Text {
+                                width: root.col-kind;
+                                text: Labels.kinds[v.kind];
+                                color: Theme.ink-muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                width: root.col-km;
+                                text: v.km == "" ? "—" : v.km;
+                                color: Theme.ink;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                            HorizontalLayout {
+                                width: root.col-due;
+                                spacing: 8px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text {
+                                        text: v.due == "" ? "—" : v.due;
+                                        color: Theme.ink;
+                                        overflow: elide;
+                                    }
+                                    if v.due-date != "": Text {
+                                        text: v.due-date;
+                                        color: Theme.ink-faint;
+                                        font-size: Theme.text-sm;
+                                    }
+                                }
+                                if v.due != "": StatusBadge {
+                                    y: (parent.height - self.height) / 2;
+                                    status: v.status;
+                                }
+                            }
+                            if root.fleet: Text {
+                                width: root.col-holder;
+                                text: v.holder == "" ? "—" : v.holder;
+                                color: Theme.ink-muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                width: root.col-cost;
+                                text: v.cost;
+                                color: Theme.ink;
+                                font-weight: Theme.weight-semibold;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Recherche générale (Ctrl+F). Flèches et Entrée : choisir et ouvrir sans la souris.
+export component SearchDialog inherits Modal {
+    in property <[SearchRow]> rows;
+    in property <string> initial;
+    callback search(string);
+    callback open-result(int);
+    property <int> current: 0;
+    property <string> text;
+    title: @tr("Rechercher dans tout le fichier");
+    card-width: 680px;
+    init => {
+        root.text = root.initial;
+        root.search("");
+        if root.initial != "" {
+            root.search(root.initial);
+        }
+    }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        height: field.preferred-height;
+        capture-key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.current = min(root.current + 1, max(0, root.rows.length - 1));
+                list.reveal();
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.current = max(0, root.current - 1);
+                list.reveal();
+                return accept;
+            }
+            reject
+        }
+        field := TextField {
+            icon: Icons.search;
+            placeholder: @tr("Garage, pièce, notes, plaque, montant…");
+            text <=> root.text;
+            init => {
+                self.focus();
+            }
+            edited(t) => {
+                root.current = 0;
+                root.search(t);
+            }
+            accepted => {
+                if root.rows.length > 0 {
+                    root.open-result(root.current);
+                }
+            }
+        }
+    }
+    Rectangle {
+        height: 380px;
+        if root.rows.length == 0: Text {
+            text: root.text == "" ? @tr("Véhicules, entretiens, pleins, frais, documents et contacts : tapez un ou plusieurs mots.") : @tr("Aucun résultat pour « {} ».", root.text);
+            width: parent.width - 40px;
+            color: Theme.ink-muted;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        list := ListView {
+            function reveal() {
+                if root.current * 48px + self.content-y < 0 {
+                    self.content-y = -root.current * 48px;
+                } else if (root.current + 1) * 48px + self.content-y > self.height {
+                    self.content-y = self.height - (root.current + 1) * 48px;
+                }
+            }
+            for r[i] in root.rows: Rectangle {
+                height: 48px;
+                border-radius: Theme.radius-sm;
+                background: i == root.current ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: r.kind + " " + r.title + " " + r.detail;
+                accessible-action-default => {
+                    root.open-result(i);
+                }
+                area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.open-result(i);
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text {
+                            text: r.title;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-medium;
+                            overflow: elide;
+                        }
+                        if r.detail != "": Text {
+                            text: r.detail;
+                            color: Theme.ink-muted;
+                            font-size: Theme.text-sm;
+                            overflow: elide;
+                        }
+                    }
+                    Text {
+                        text: r.kind;
+                        color: Theme.ink-faint;
+                        font-size: Theme.text-sm;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

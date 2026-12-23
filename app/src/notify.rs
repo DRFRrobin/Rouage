@@ -13,6 +13,6 @@ pub fn show_blocking(title: &str, body: &str) {
         .body(body)
         .show()
     {
-        eprintln!("notification impossible : {e}");
+        crate::journal::note(&format!("notification impossible : {e}"));
     }
 }

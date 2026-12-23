@@ -1,4 +1,4 @@
-//! Lecture de la carte grise (certificat d'immatriculation).
+//! Lecture de la carte grise (certificat d'immatriculation) et des factures.
 //!
 //! - [`preprocess`] prépare la photo ou le scan : orientation EXIF, réduction, contraste.
 //! - [`engine`] fait la reconnaissance avec `ocrs`, moteur OCR écrit en Rust qui tourne hors ligne
@@ -6,9 +6,14 @@
 //! - [`parse_registration`] transforme le texte reconnu en rubriques, en se servant des codes
 //!   officiels (A, B, C.1, D.1, E…) comme ancres et en corrigeant les confusions courantes de
 //!   l'OCR (O/0, I/1, S/5…) quand le format de la rubrique le permet.
+//! - [`pdf`] lit le texte d'un PDF, sans reconnaissance, ou en fait une image s'il est scanné.
+//! - [`invoice`] trouve dans une facture la date, le compteur, le total, le garage et les travaux.
 
 pub mod engine;
+pub mod invoice;
+pub mod pdf;
 pub mod preprocess;
+mod rows;
 
 use std::collections::BTreeMap;
 

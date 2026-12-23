@@ -20,7 +20,7 @@ impl Store {
         attachment_id: i64,
         caption: Option<&str>,
     ) -> Result<i64> {
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute(
             "INSERT INTO vehicle_photo (vehicle_id, attachment_id, caption, position)
              VALUES (?1, ?2, ?3,
@@ -88,7 +88,7 @@ impl Store {
         }
         let mut ids: Vec<i64> = photos.iter().map(|p| p.id).collect();
         ids.swap(from, to as usize);
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         for (pos, id) in ids.iter().enumerate() {
             tx.execute(
                 "UPDATE vehicle_photo SET position = ?2 WHERE id = ?1",
@@ -106,7 +106,7 @@ impl Store {
             [photo_id],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute("DELETE FROM vehicle_photo WHERE id = ?1", [photo_id])?;
         tx.execute(
             "UPDATE vehicle SET main_photo_id =

@@ -12,7 +12,7 @@ impl Store {
     /// Enregistre un plein et son relevé ; refusé si le km fait reculer le compteur.
     pub fn insert_fuel(&self, f: &FuelEntry) -> Result<i64> {
         self.check_odometer(f.vehicle_id, f.date, f.km, None)?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute(
             "INSERT INTO fuel_entry (vehicle_id, date, km, quantity, unit, price, full_tank, station)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -36,7 +36,7 @@ impl Store {
     pub fn update_fuel(&self, f: &FuelEntry) -> Result<()> {
         let id = f.id.ok_or(StorageError::NotFound)?;
         self.check_odometer(f.vehicle_id, f.date, f.km, Some(ReadingOwner::Fuel(id)))?;
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         let n = tx.execute(
             "UPDATE fuel_entry SET date = ?2, km = ?3, quantity = ?4, unit = ?5, price = ?6,
                     full_tank = ?7, station = ?8

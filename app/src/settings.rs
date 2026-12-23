@@ -29,6 +29,10 @@ pub struct Settings {
     pub language: String,
     /// Animations de l'interface (Affichage → Animations).
     pub animations: bool,
+    /// Second dossier où ranger les copies de sécurité (autre disque, cloud…).
+    pub backup_dir: Option<PathBuf>,
+    /// Fichiers dont les échéances sont vérifiées au démarrage de l'ordinateur.
+    pub watched: Vec<PathBuf>,
 }
 
 impl Default for Settings {
@@ -39,6 +43,8 @@ impl Default for Settings {
             notifications: true,
             language: "fr".into(),
             animations: true,
+            backup_dir: None,
+            watched: Vec::new(),
         }
     }
 }
@@ -64,16 +70,21 @@ impl Settings {
         let Ok(v) = serde_json::from_str::<Value>(text) else {
             return Self::default();
         };
-        let recent = v["recent"]
-            .as_array()
-            .map(|a| {
+        let paths = |v: &Value| -> Option<Vec<PathBuf>> {
+            let a = v.as_array()?;
+            Some(
                 a.iter()
                     .filter_map(Value::as_str)
                     .map(PathBuf::from)
-                    .take(MAX_RECENT)
-                    .collect()
-            })
-            .unwrap_or_default();
+                    .collect(),
+            )
+        };
+        let mut recent = paths(&v["recent"]).unwrap_or_default();
+        recent.truncate(MAX_RECENT);
+        // Avant la 0.2.0, seul le dernier fichier ouvert était suivi.
+        let watched =
+            paths(&v["watched"]).unwrap_or_else(|| recent.first().cloned().into_iter().collect());
+        let backup_dir = v["backup_dir"].as_str().map(PathBuf::from);
         let theme = v["theme"]
             .as_i64()
             .filter(|t| (0..=2).contains(t))
@@ -91,21 +102,26 @@ impl Settings {
             notifications,
             language,
             animations,
+            backup_dir,
+            watched,
         }
     }
 
     fn to_json(&self) -> String {
-        let recent: Vec<String> = self
-            .recent
-            .iter()
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect();
+        let texts = |paths: &[PathBuf]| -> Vec<String> {
+            paths
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect()
+        };
         serde_json::to_string_pretty(&json!({
-            "recent": recent,
+            "recent": texts(&self.recent),
             "theme": self.theme,
             "notifications": self.notifications,
             "language": self.language,
             "animations": self.animations,
+            "backup_dir": self.backup_dir.as_ref().map(|d| d.to_string_lossy()),
+            "watched": texts(&self.watched),
         }))
         .unwrap_or_default()
     }
@@ -116,6 +132,18 @@ impl Settings {
         self.recent.retain(|p| p != &path);
         self.recent.insert(0, path);
         self.recent.truncate(MAX_RECENT);
+    }
+
+    pub fn is_watched(&self, path: &Path) -> bool {
+        self.watched.contains(&absolute(path))
+    }
+
+    pub fn set_watched(&mut self, path: &Path, on: bool) {
+        let path = absolute(path);
+        self.watched.retain(|p| p != &path);
+        if on {
+            self.watched.push(path);
+        }
     }
 
     pub fn remove_recent(&mut self, path: &Path) {
@@ -183,8 +211,24 @@ mod tests {
         s.push_recent(&a);
         s.push_recent(&b);
         s.push_recent(&a);
-        assert_eq!(s.recent, vec![a, b]);
+        assert_eq!(s.recent, vec![a.clone(), b.clone()]);
+        s.set_watched(&a, true);
+        s.set_watched(&b, true);
+        s.set_watched(&a, false);
+        assert!(s.is_watched(&b) && !s.is_watched(&a));
+        s.backup_dir = Some(std::env::temp_dir());
         assert_eq!(Settings::from_json(&s.to_json()), s);
+    }
+
+    #[test]
+    fn last_file_was_the_watched_one() {
+        let s = Settings::from_json(r#"{"recent": ["/x/a.rge", "/x/b.rge"]}"#);
+        assert_eq!(s.watched, [PathBuf::from("/x/a.rge")]);
+        assert!(
+            Settings::from_json(r#"{"recent": ["/x/a.rge"], "watched": []}"#)
+                .watched
+                .is_empty()
+        );
     }
 
     #[test]

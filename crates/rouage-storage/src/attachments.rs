@@ -23,7 +23,14 @@ const ATTACHMENT_REFERENCES: &str = "
     UNION SELECT report_id FROM inspection WHERE report_id IS NOT NULL
     UNION SELECT certificate_id FROM insurance_policy WHERE certificate_id IS NOT NULL
     UNION SELECT notice_id FROM fine WHERE notice_id IS NOT NULL
-    UNION SELECT receipt_id FROM expense WHERE receipt_id IS NOT NULL";
+    UNION SELECT receipt_id FROM expense WHERE receipt_id IS NOT NULL
+    UNION SELECT file_id FROM planned_work WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM document WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM trip WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM handover WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM claim WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM driver WHERE file_id IS NOT NULL
+    UNION SELECT file_id FROM part WHERE file_id IS NOT NULL";
 
 /// Un fichier à ranger dans le `.rouage` (facture PDF, photo, scan).
 pub struct NewAttachment<'a> {
@@ -98,6 +105,25 @@ impl Store {
             [id],
             |r| r.get(0),
         )?)
+    }
+
+    /// Début des images qui ont une miniature (assez pour lire leur orientation).
+    pub fn thumbnail_sources(&self) -> Result<Vec<(i64, Vec<u8>)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, substr(data, 1, 65536) FROM attachment
+             WHERE thumbnail IS NOT NULL AND mime_type = 'image/jpeg'",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Remplace la miniature d'une image.
+    pub fn set_thumbnail(&self, id: i64, thumbnail: &[u8]) -> Result<()> {
+        self.conn.execute(
+            "UPDATE attachment SET thumbnail = ?2 WHERE id = ?1",
+            params![id, thumbnail],
+        )?;
+        Ok(())
     }
 
     /// Efface les pièces jointes qui ne sont plus citées nulle part ; renvoie leur nombre.

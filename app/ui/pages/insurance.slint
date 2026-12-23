@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { InsuranceForm, InsuranceRow } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, DateField, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
 
 export component InsurancePage inherits VerticalLayout {
@@ -230,20 +230,16 @@ export component InsuranceDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Début");
             required: true;
-            TextField {
+            DateField {
                 text <=> root.form.start;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
         FormField {
             horizontal-stretch: 1;
             label: @tr("Échéance ou fin");
             hint: @tr("Rouage prévient 30 jours avant.");
-            TextField {
+            DateField {
                 text <=> root.form.end;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
     }

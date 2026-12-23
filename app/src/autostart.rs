@@ -35,7 +35,7 @@ pub fn refresh() {
     if is_enabled()
         && let Err(e) = set_enabled(true)
     {
-        eprintln!("inscription au démarrage non mise à jour : {e}");
+        crate::journal::note(&format!("inscription au démarrage non mise à jour : {e}"));
     }
 }
 

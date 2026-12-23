@@ -107,10 +107,16 @@ fn every_rust_text_is_translated() {
     let missing: Vec<String> = sources
         .iter()
         .flat_map(|src| {
-            src.split("tr(\"")
-                .skip(1)
-                .chain(src.split("trf(\"").skip(1))
-                .filter_map(|rest| rest.split_once('"').map(|(s, _)| s.to_string()))
+            // Le texte peut être à la ligne après la parenthèse.
+            // `push_str(` et les autres mots qui finissent par « tr( » ne comptent pas.
+            let calls: Vec<&str> = src.split("tr(").collect();
+            calls
+                .windows(2)
+                .filter(|w| !w[0].ends_with(|c: char| c.is_alphanumeric() || c == '_'))
+                .map(|w| w[1])
+                .chain(src.split("trf(").skip(1))
+                .filter_map(|rest| rest.trim_start().strip_prefix('"')?.split_once('"'))
+                .map(|(s, _)| s.to_string())
                 .collect::<Vec<_>>()
         })
         .filter(|s| !translated.contains(s.as_str()))

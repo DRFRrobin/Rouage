@@ -7,6 +7,50 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation
 
 _Chaque pull request incrémente la version de patch dans `Cargo.toml` et ajoute ici sa section datée (`## [x.y.z] - AAAA-MM-JJ`) : elle sert de description à la release. `cargo test` (lancé par la CI) le vérifie._
 
+## [0.2.0] - 2026-12-23
+
+Grande version : import depuis d'autres applications, lecture des factures, coût réel, dossier de vente, niveau « Petit parc », et des sauvegardes plus sûres.
+
+### Ajouté
+
+- **Import d'un historique** (Fichier → Importer un historique) : exports de Fuelio, Drivvo et Simply Auto, ou tableau CSV. Un aperçu montre ce qui sera ajouté, les doublons sont laissés de côté et l'import s'annule d'un clic.
+- **Lecture des factures** : une facture jointe à un entretien remplit la date, le compteur, le garage, le total et les travaux. Les PDF contenant du texte sont lus aussitôt, les photos et les scans avec le moteur de lecture déjà utilisé pour la carte grise. Tout se passe sur votre ordinateur.
+- **Coût total réel** (onglet Récap) : décote, loyers et revente s'ajoutent aux dépenses courantes. Un budget annuel peut être suivi.
+- **Dossier de vente en PDF** : fiche, photos, prix demandé, historique et factures jointes.
+- **Calendrier des échéances**, exportable vers un agenda (.ics).
+- **Travaux à prévoir** avec devis joint, et **documents et garanties** avec rappel avant leur fin.
+- **Niveau d'options « Petit parc »** : conducteurs, trajets et frais kilométriques, états des lieux, sinistres, stock de pièces. Le niveau « Particulier » reste celui de départ.
+- **Recherche générale** (Ctrl+F) et **tableau de tous les véhicules**.
+- **Fenêtre Réglages** qui rassemble les options des menus.
+- **« Fait »** sur une échéance : l'entretien s'ouvre prérempli.
+- **Carte grise en PDF** : elle s'affiche et peut être lue automatiquement.
+- **Contrôle pollution des utilitaires** : Rouage rappelle ce contrôle, à passer un an après chaque contrôle technique. Il se note dans l'onglet Contrôles techniques avec l'option « Contrôle pollution ». Les utilitaires électriques ne sont pas concernés.
+- **Second dossier pour les copies de sécurité** (Fichier → Sécurité du fichier) : autre disque, clé USB ou dossier synchronisé. S'il est introuvable, Rouage prévient.
+- **Copie à la fermeture** si le fichier a changé, en plus de celle de l'ouverture.
+- **Journal d'erreurs** et **Signaler un problème** dans le menu Aide. Le journal reste sur votre ordinateur.
+
+### Modifié
+
+- **Tableau des entretiens triable** par colonne.
+- **Facture en haut de la saisie d'un entretien**, puisqu'elle remplit le reste.
+- **Copies de sécurité espacées** : les 4 derniers jours, puis une par semaine (3) et une par mois (3), au lieu des 10 derniers jours. Au premier lancement, les copies en trop sont effacées.
+- **Copie de sécurité impossible** : un message le dit, au lieu d'un échec silencieux.
+- **Rappels au démarrage de l'ordinateur** : ils se règlent maintenant fichier par fichier. Un fichier protégé donne un rappel neutre au lieu d'être ignoré.
+
+### Corrigé
+
+- **Photos de téléphone couchées** : elles s'affichent dans le bon sens. Les miniatures déjà enregistrées sont refaites à la première ouverture.
+- **Kilométrage** : un relevé daté dans le futur, ou inférieur à celui de l'achat, est refusé. Il bloquait ensuite les vrais relevés.
+- **Fichier abîmé** : Rouage propose de restaurer la dernière copie, au lieu de demander un mot de passe.
+
+### Sécurité
+
+- Les pièces jointes ouvertes puis laissées en clair dans le dossier temporaire par un plantage sont effacées au lancement suivant.
+
+### À savoir
+
+Un fichier ouvert avec cette version ne s'ouvre plus avec une version plus ancienne. Une copie d'avant la conversion est gardée à côté de lui.
+
 ## [0.1.33] - 2026-12-22
 
 Première étape de la version 0.2 « Fiabilité » : des chiffres justes et des fichiers mieux protégés.

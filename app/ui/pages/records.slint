@@ -1,0 +1,390 @@
+// Fiches simples (travaux à prévoir, documents, trajets, états des lieux, sinistres, conducteurs,
+// pièces) : une liste et un formulaire communs, décrits par Rust (controller/records.rs), qui
+// fournit aussi les textes déjà traduits.
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Motion, Theme } from "../theme.slint";
+import { RecordField, RecordForm, RecordLine, RecordRow, RecordsView } from "../data.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ComboField, DateField, EmptyState, FormField, IconButton, Icons, Modal, Select, StatCard, TextArea, TextField } from "../widgets.slint";
+import { DialogActions } from "costs.slint";
+import { DocumentSlot } from "document-slot.slint";
+
+export component RecordsPage inherits VerticalLayout {
+    in property <[RecordRow]> rows;
+    in property <RecordsView> view;
+    callback new();
+    callback edit(int);
+    callback delete(int);
+    // Action propre au type : « Fait », « Retour », « Utiliser »…
+    callback act(int);
+    callback open-attachment(int);
+    callback export();
+
+    padding: 24px;
+    padding-top: 14px;
+    spacing: 14px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        for s in root.view.stats: StatCard {
+            horizontal-stretch: 1;
+            icon: s.warning ? Icons.alert : Icons.chart;
+            label: s.label;
+            value: s.value;
+            detail: s.detail;
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.view.note;
+            color: Theme.ink-muted;
+            font-size: Theme.text-sm;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.view.export-text != "" && root.rows.length > 0: Button {
+            y: (parent.height - self.height) / 2;
+            text: root.view.export-text;
+            icon: Icons.download;
+            clicked => {
+                root.export();
+            }
+        }
+        Button {
+            y: (parent.height - self.height) / 2;
+            text: root.view.add-text;
+            icon: Icons.plus;
+            kind: ButtonKind.primary;
+            clicked => {
+                root.new();
+            }
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.surface;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+        if root.rows.length == 0: EmptyState {
+            icon: Icons.file-text;
+            title: root.view.empty-title;
+            text: root.view.empty-text;
+        }
+        if root.rows.length > 0: ListView {
+            for r in root.rows: Rectangle {
+                accessible-role: list-item;
+                accessible-label: r.lead + " " + r.title + " " + r.detail + " " + r.badge;
+                accessible-action-default => {
+                    area.clicked();
+                }
+                height: 60px;
+                background: area.pressed ? Theme.selected : area.has-hover ? Theme.hover : transparent;
+                animate background { duration: Motion.fast; }
+                area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.edit(r.id);
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    if r.lead != "": Text {
+                        width: 96px;
+                        text: r.lead;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-medium;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: r.title;
+                            color: Theme.ink;
+                            font-weight: Theme.weight-medium;
+                            overflow: elide;
+                        }
+                        if r.detail != "": Text {
+                            text: r.detail;
+                            color: Theme.ink-faint;
+                            font-size: Theme.text-sm;
+                            overflow: elide;
+                        }
+                    }
+                    Text {
+                        text: r.amount;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-semibold;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    if r.badge != "": Badge {
+                        y: (parent.height - self.height) / 2;
+                        text: r.badge;
+                        kind: r.level == 1 ? BadgeKind.success : r.level == 2 ? BadgeKind.warning : r.level == 3 ? BadgeKind.danger : BadgeKind.neutral;
+                    }
+                    if r.action != "": Button {
+                        y: (parent.height - self.height) / 2;
+                        small: true;
+                        text: r.action;
+                        clicked => {
+                            root.act(r.id);
+                        }
+                    }
+                    if r.file-id != 0: IconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: Icons.paperclip;
+                        label: @tr("Ouvrir le document");
+                        clicked => {
+                            root.open-attachment(r.file-id);
+                        }
+                    }
+                }
+                ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Modifier");
+                            activated => {
+                                root.edit(r.id);
+                            }
+                        }
+                        MenuItem {
+                            title: @tr("Ouvrir le document");
+                            enabled: r.file-id != 0;
+                            activated => {
+                                root.open-attachment(r.file-id);
+                            }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: @tr("Supprimer");
+                            activated => {
+                                root.delete(r.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Un champ du formulaire, selon son type (`RecordField.kind`).
+component FieldEditor inherits FormField {
+    in property <RecordField> field;
+    in property <bool> first;
+    callback changed-value(string, int);
+    horizontal-stretch: 1;
+    label: root.field.label;
+    required: root.field.required;
+    hint: root.field.hint;
+    if root.field.kind == 0: TextField {
+        label: root.field.label;
+        text: root.field.value;
+        init => {
+            if root.first {
+                self.focus();
+            }
+        }
+        edited(t) => {
+            root.changed-value(t, 0);
+        }
+    }
+    if root.field.kind == 1: TextArea {
+        label: root.field.label;
+        text: root.field.value;
+        height: 64px;
+        edited(t) => {
+            root.changed-value(t, 0);
+        }
+    }
+    if root.field.kind == 2: DateField {
+        label: root.field.label;
+        text: root.field.value;
+        edited(t) => {
+            root.changed-value(t, 0);
+        }
+    }
+    if root.field.kind == 3 || root.field.kind == 4: TextField {
+        label: root.field.label;
+        text: root.field.value;
+        placeholder: root.field.kind == 3 ? @tr("0,00") : "";
+        alignment: right;
+        edited(t) => {
+            root.changed-value(t, 0);
+        }
+    }
+    if root.field.kind == 5: Select {
+        model: root.field.options;
+        current-index: root.field.index;
+        selected(i) => {
+            root.changed-value("", i);
+        }
+    }
+    if root.field.kind == 6: ComboField {
+        text: root.field.value;
+        suggestions: root.field.options;
+        edited(t) => {
+            root.changed-value(t, 0);
+        }
+    }
+}
+
+export component RecordDialog inherits Modal {
+    in-out property <RecordForm> form;
+    in-out property <[RecordField]> fields;
+    in property <[RecordLine]> lines;
+    property <bool> touched: false;
+    property <int> initial-file;
+    init => {
+        root.initial-file = root.form.file-id;
+    }
+    callback save();
+    callback request-delete();
+    callback attach();
+    callback open-attachment(int);
+    callback export-attachment(int);
+
+    dirty: root.touched || root.form.file-id != root.initial-file;
+    is-form: true;
+    form-ready: true;
+    submit-form => {
+        root.save();
+    }
+    title: root.form.title;
+    card-width: 660px;
+
+    function edit(i: int, value: string, index: int) {
+        root.touched = true;
+        root.fields[i].value = value;
+        root.fields[i].index = index;
+    }
+
+    ScrollView {
+        height: min(content.preferred-height, root.height - 210px);
+        horizontal-scrollbar-policy: always-off;
+        content := VerticalLayout {
+            width: parent.visible-width;
+            padding-right: 4px;
+            spacing: 12px;
+            for l[row] in root.lines: HorizontalLayout {
+                spacing: 16px;
+                FieldEditor {
+                    preferred-width: 0;
+                    field: root.fields[l.left];
+                    first: row == 0;
+                    changed-value(v, i) => {
+                        root.edit(l.left, v, i);
+                    }
+                }
+                if l.right >= 0: FieldEditor {
+                    preferred-width: 0;
+                    field: root.fields[l.right];
+                    changed-value(v, i) => {
+                        root.edit(l.right, v, i);
+                    }
+                }
+            }
+            FormField {
+                label: root.form.file-label;
+                DocumentSlot {
+                    attachment-id: root.form.file-id;
+                    file-name: root.form.file-name;
+                    attach => {
+                        root.attach();
+                    }
+                    open(id) => {
+                        root.open-attachment(id);
+                    }
+                    export(id) => {
+                        root.export-attachment(id);
+                    }
+                    detach => {
+                        root.form.file-id = 0;
+                        root.form.file-name = "";
+                    }
+                }
+            }
+        }
+    }
+    DialogActions {
+        can-delete: root.form.id > 0;
+        delete => {
+            root.request-delete();
+        }
+        cancel => {
+            root.request-close();
+        }
+        save => {
+            root.save();
+        }
+    }
+}
+
+// Page entière d'une fiche commune au fichier (conducteurs, stock de pièces) : titre puis liste.
+export component GlobalRecordsPage inherits VerticalLayout {
+    in property <[RecordRow]> rows;
+    in property <RecordsView> view;
+    callback new();
+    callback edit(int);
+    callback delete(int);
+    callback act(int);
+    callback open-attachment(int);
+    callback export();
+    Rectangle {
+        background: Theme.surface;
+        height: 72px;
+        HorizontalLayout {
+            padding-left: 24px;
+            Text {
+                text: root.view.title;
+                color: Theme.ink;
+                font-family: Theme.font-display;
+                font-weight: Theme.weight-display;
+                font-size: Theme.title-md;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+    RecordsPage {
+        vertical-stretch: 1;
+        rows: root.rows;
+        view: root.view;
+        new => {
+            root.new();
+        }
+        edit(id) => {
+            root.edit(id);
+        }
+        delete(id) => {
+            root.delete(id);
+        }
+        act(id) => {
+            root.act(id);
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export => {
+            root.export();
+        }
+    }
+}

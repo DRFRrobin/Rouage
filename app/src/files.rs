@@ -7,7 +7,9 @@
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
-use image::ImageReader;
+use image::metadata::Orientation;
+use image::{DynamicImage, ImageDecoder, ImageReader};
+use rouage_storage::{StorageError, Store};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
 use crate::settings::{EXTENSION, OLD_EXTENSION, with_rouage_extension};
@@ -25,9 +27,28 @@ pub fn pick_images() -> Vec<PathBuf> {
 
 /// Facture : PDF ou photo.
 pub fn pick_document() -> Option<PathBuf> {
+    // Essais automatiques (versions de développement seulement) : pas de fenêtre de choix.
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("ROUAGE_DOCUMENT_FILE") {
+        return Some(PathBuf::from(path));
+    }
     rfd::FileDialog::new()
         .set_title("Rouage")
         .add_filter("PDF, images", &["pdf", "jpg", "jpeg", "png", "webp"])
+        .add_filter("*", &["*"])
+        .pick_file()
+}
+
+/// Historique à importer (tableau CSV).
+pub fn pick_table() -> Option<PathBuf> {
+    // Essais automatiques (versions de développement seulement) : pas de fenêtre de choix.
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("ROUAGE_IMPORT_FILE") {
+        return Some(PathBuf::from(path));
+    }
+    rfd::FileDialog::new()
+        .set_title("Rouage")
+        .add_filter("CSV", &["csv", "txt", "tsv"])
         .add_filter("*", &["*"])
         .pick_file()
 }
@@ -41,6 +62,10 @@ pub fn pick_rouage_file(dir: Option<&Path>) -> Option<PathBuf> {
         dialog = dialog.set_directory(dir);
     }
     dialog.pick_file()
+}
+
+pub fn pick_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().set_title("Rouage").pick_folder()
 }
 
 /// Demande où créer un fichier Rouage ; l'extension `.rge` est ajoutée si besoin.
@@ -93,13 +118,50 @@ pub fn is_image_mime(mime: &str) -> bool {
     mime.starts_with("image/")
 }
 
-/// Miniature JPEG d'une image, ou `None` si les octets ne sont pas une image lisible.
-pub fn make_thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
-    let img = ImageReader::new(Cursor::new(bytes))
+/// Image remise dans le bon sens : un téléphone enregistre la photo telle que vue par le capteur
+/// et note à part (EXIF) comment la tourner.
+fn decode(bytes: &[u8]) -> Option<DynamicImage> {
+    let mut decoder = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .ok()?
-        .decode()
+        .into_decoder()
         .ok()?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(decoder).ok()?;
+    img.apply_orientation(orientation);
+    Some(img)
+}
+
+/// La photo doit-elle être tournée ? Le début du fichier suffit.
+fn is_rotated(head: &[u8]) -> bool {
+    ImageReader::new(Cursor::new(head))
+        .with_guessed_format()
+        .ok()
+        .and_then(|r| r.into_decoder().ok())
+        .and_then(|mut d| d.orientation().ok())
+        .is_some_and(|o| o != Orientation::NoTransforms)
+}
+
+/// Refait une fois par fichier les miniatures enregistrées couchées par les versions d'avant la
+/// 0.2.0.
+pub fn fix_thumbnails(store: &Store) -> Result<(), StorageError> {
+    const DONE: &str = "thumbnails_oriented";
+    if store.setting(DONE)?.is_some() {
+        return Ok(());
+    }
+    for (id, head) in store.thumbnail_sources()? {
+        if is_rotated(&head)
+            && let Some(thumb) = make_thumbnail(&store.attachment_data(id)?)
+        {
+            store.set_thumbnail(id, &thumb)?;
+        }
+    }
+    store.set_setting(DONE, "1")
+}
+
+/// Miniature JPEG d'une image, ou `None` si les octets ne sont pas une image lisible.
+pub fn make_thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
+    let img = decode(bytes)?;
     let thumb = img.thumbnail(THUMBNAIL_SIZE, THUMBNAIL_SIZE).to_rgb8();
     let mut out = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
@@ -108,14 +170,35 @@ pub fn make_thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// JPEG à l'endroit, réduit à `side` pixels au plus, pour un document PDF.
+pub fn jpeg_for_print(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
+    let mut img = decode(bytes)?;
+    if img.width().max(img.height()) > side {
+        img = img.thumbnail(side, side);
+    }
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
+        .encode_image(&img.to_rgb8())
+        .ok()?;
+    Some(out)
+}
+
+/// Photo ou première page d'un PDF, affichable par Slint.
+pub fn page_image(bytes: &[u8]) -> Option<Image> {
+    if !rouage_ocr::pdf::is_pdf(bytes) {
+        return to_slint_image(bytes);
+    }
+    let page = rouage_ocr::pdf::first_page(bytes, 1_600).ok()?;
+    Some(Image::from_rgb8(SharedPixelBuffer::clone_from_slice(
+        page.as_raw(),
+        page.width(),
+        page.height(),
+    )))
+}
+
 /// Image affichable par Slint à partir d'octets JPEG, PNG ou WebP.
 pub fn to_slint_image(bytes: &[u8]) -> Option<Image> {
-    let rgba = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?
-        .decode()
-        .ok()?
-        .to_rgba8();
+    let rgba = decode(bytes)?.to_rgba8();
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
         rgba.as_raw(),
         rgba.width(),
@@ -199,6 +282,26 @@ pub fn cleanup_temp() {
     let _ = std::fs::remove_dir_all(temp_dir());
 }
 
+/// Efface les copies laissées par un lancement qui a planté : elles sont en clair, même si le
+/// fichier est protégé. À appeler quand aucune autre fenêtre de Rouage n'est ouverte.
+pub fn cleanup_old_temp() {
+    remove_old_temp(&std::env::temp_dir(), &temp_dir());
+}
+
+fn remove_old_temp(root: &Path, keep: &Path) {
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let ours = name
+            .to_str()
+            .and_then(|n| n.strip_prefix("rouage-"))
+            .is_some_and(|pid| !pid.is_empty() && pid.bytes().all(|b| b.is_ascii_digit()));
+        // `file_type` ne suit pas les liens : un lien à ce nom n'est pas touché.
+        if ours && entry.path() != keep && entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,6 +337,60 @@ mod tests {
         }
         assert_eq!(safe_name(r"..\..\x.exe:facture.pdf"), "x.exe_facture.pdf");
         assert_eq!(safe_name(".."), "piece-jointe");
+    }
+
+    /// JPEG 40 × 20 avec l'orientation EXIF 6 (à tourner d'un quart de tour), comme un téléphone.
+    fn phone_photo() -> Vec<u8> {
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
+            .encode_image(&image::RgbImage::new(40, 20))
+            .unwrap();
+        let mut exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x01".to_vec();
+        exif.extend(b"\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0");
+        let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1, 0, exif.len() as u8 + 2];
+        out.extend(exif);
+        out.extend(&jpeg[2..]);
+        out
+    }
+
+    #[test]
+    fn phone_photos_are_upright() {
+        let photo = phone_photo();
+        let img = decode(&photo).unwrap();
+        assert_eq!((img.width(), img.height()), (20, 40));
+
+        // Miniature couchée d'une ancienne version : refaite à l'ouverture.
+        let store = Store::open_in_memory().unwrap();
+        let mut old = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut old)
+            .encode_image(&image::RgbImage::new(40, 20))
+            .unwrap();
+        let id = store
+            .add_attachment(&rouage_storage::NewAttachment {
+                file_name: "a.jpg",
+                mime_type: "image/jpeg",
+                data: &photo,
+                thumbnail: Some(&old),
+            })
+            .unwrap();
+        fix_thumbnails(&store).unwrap();
+        let thumb = store.attachment_thumbnail(id).unwrap().unwrap();
+        let thumb = image::load_from_memory(&thumb).unwrap();
+        assert!(thumb.height() > thumb.width());
+    }
+
+    #[test]
+    fn old_temporary_copies_are_removed() {
+        let root = std::env::temp_dir().join(format!("rouage-menage-{}", std::process::id()));
+        for d in ["rouage-123", "rouage-456", "rouage-bk-1", "autre"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        remove_old_temp(&root, &root.join("rouage-456"));
+        assert!(!root.join("rouage-123").exists());
+        for d in ["rouage-456", "rouage-bk-1", "autre"] {
+            assert!(root.join(d).exists(), "{d}");
+        }
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

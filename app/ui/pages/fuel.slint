@@ -3,7 +3,7 @@
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { FuelForm, FuelRow, FuelSummaryView, Labels } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icons, Modal, Select, StatCard, Switch, DateField, TextField } from "../widgets.slint";
 
 export component FuelPage inherits VerticalLayout {
     in property <[FuelRow]> rows;
@@ -258,10 +258,8 @@ export component FuelDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Date");
             required: true;
-            TextField {
+            DateField {
                 text <=> root.form.date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
         FormField {

@@ -6,12 +6,14 @@ use std::io::Read;
 use std::path::Path;
 
 use image::RgbImage;
-use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
+use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem};
 use rten::Model;
 use sha2::{Digest, Sha256};
 
+use crate::invoice::{Invoice, parse_invoice};
 use crate::preprocess::{prepare, rotate};
-use crate::{OcrError, RegistrationFields, parse_registration};
+use crate::rows::{Piece, rows};
+use crate::{OcrError, RegistrationFields, invoice, parse_registration, pdf};
 
 /// Un fichier de modèle à télécharger.
 #[derive(Debug, Clone, Copy)]
@@ -128,10 +130,68 @@ impl Engine {
             .join("\n"))
     }
 
+    /// Texte remis en rangées, colonnes séparées par une tabulation : pour un tableau.
+    pub fn read_rows(&self, img: &RgbImage) -> Result<String, OcrError> {
+        let fail = |e: &dyn std::fmt::Display| OcrError::BadImage(e.to_string());
+        let src = ImageSource::from_bytes(img.as_raw(), img.dimensions()).map_err(|e| fail(&e))?;
+        let input = self.inner.prepare_input(src).map_err(|e| fail(&e))?;
+        let words = self.inner.detect_words(&input).map_err(|e| fail(&e))?;
+        let lines = self.inner.find_text_lines(&input, &words);
+        let texts = self
+            .inner
+            .recognize_text(&input, &lines)
+            .map_err(|e| fail(&e))?;
+        let mut pieces = Vec::new();
+        let mut slopes = Vec::new();
+        for line in texts.iter().flatten() {
+            let first = pieces.len();
+            for word in line.words() {
+                let r = word.bounding_rect();
+                pieces.push(Piece {
+                    x0: r.left() as f32,
+                    x1: r.right() as f32,
+                    y: (r.top() + r.bottom()) as f32 / 2.0,
+                    size: r.height() as f32,
+                    text: word.to_string(),
+                });
+            }
+            if let [a, .., b] = &pieces[first..]
+                && b.x0 - a.x0 > 4.0 * a.size
+            {
+                slopes.push((b.y - a.y) / (b.x0 - a.x0));
+            }
+        }
+        // Photo un peu de travers : les rangées sont remises à l'horizontale.
+        slopes.sort_by(f32::total_cmp);
+        if let Some(slope) = slopes.get(slopes.len() / 2) {
+            for p in &mut pieces {
+                p.y -= slope * p.x0;
+            }
+        }
+        Ok(invoice::repair(&rows(pieces)))
+    }
+
+    /// Lit une facture en photo ou scannée ; les autres sens sont essayés si rien n'est reconnu.
+    pub fn read_invoice(
+        &self,
+        bytes: &[u8],
+        garages: &[String],
+        today: jiff::civil::Date,
+    ) -> Result<Invoice, OcrError> {
+        let img = page(bytes)?;
+        for turns in [0u8, 1, 3, 2] {
+            let found = parse_invoice(&self.read_rows(&rotate(&img, turns))?, garages, today);
+            if !found.is_empty() {
+                return Ok(found);
+            }
+        }
+        Ok(Invoice::default())
+    }
+
     /// Lit une carte grise (photo ou scan). Si l'image semble couchée ou à l'envers (peu de
     /// rubriques trouvées), les autres sens sont essayés et le meilleur est gardé.
     pub fn read_registration(&self, bytes: &[u8]) -> Result<Reading, OcrError> {
-        let img = prepare(bytes)?;
+        let img = page(bytes)?;
         let mut best: Option<(usize, Reading)> = None;
         for turns in [0u8, 1, 3, 2] {
             let text = self.read_text(&rotate(&img, turns))?;
@@ -154,6 +214,18 @@ impl Engine {
         Ok(best.map(|(_, r)| r).expect("au moins un essai"))
     }
 }
+
+/// Image à lire : la photo préparée, ou la première page d'un PDF scanné.
+fn page(bytes: &[u8]) -> Result<RgbImage, OcrError> {
+    if pdf::is_pdf(bytes) {
+        pdf::first_page(bytes, PAGE_SIDE)
+    } else {
+        prepare(bytes)
+    }
+}
+
+/// Plus grand côté d'une page de PDF scanné, en pixels.
+const PAGE_SIDE: u16 = 2200;
 
 /// Nombre de rubriques à partir duquel le sens de l'image est jugé bon.
 const GOOD_ENOUGH: usize = 6;

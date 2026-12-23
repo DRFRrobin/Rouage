@@ -3,7 +3,7 @@
 import { ListView, ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { InspectionDue, InspectionForm, InspectionRow, Labels } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Section, Select, Switch, TextArea, DateField, TextField } from "../widgets.slint";
 import { ActionBar } from "vehicle-form.slint";
 import { DocumentSlot, EditorHeader } from "document-slot.slint";
 
@@ -221,7 +221,7 @@ export component InspectionsPage inherits VerticalLayout {
                             alignment: center;
                             spacing: 2px;
                             Text {
-                                text: r.center == "" ? "—" : r.center;
+                                text: r.pollution ? (r.center == "" ? @tr("Contrôle pollution") : @tr("Contrôle pollution") + " · " + r.center) : r.center == "" ? "—" : r.center;
                                 color: Theme.ink;
                                 overflow: elide;
                             }
@@ -337,11 +337,9 @@ export component InspectionEditor inherits VerticalLayout {
                             FormField {
                                 label: @tr("Date");
                                 required: true;
-                                date-field := TextField {
+                                date-field := DateField {
                                     label: @tr("Date");
                                     text <=> root.form.date;
-                                    placeholder: @tr("JJ/MM/AAAA");
-                                    icon: Icons.calendar;
                                 }
                             }
                             FormField {
@@ -388,6 +386,14 @@ export component InspectionEditor inherits VerticalLayout {
                         }
                     }
 
+                    if root.form.can-pollution: Section {
+                        title: @tr("Type de contrôle");
+                        Switch {
+                            text: @tr("Contrôle pollution complémentaire (un an après le contrôle technique)");
+                            checked <=> root.form.pollution;
+                        }
+                    }
+
                     Section {
                         title: @tr("Défauts et échéance");
                         FormField {
@@ -404,10 +410,8 @@ export component InspectionEditor inherits VerticalLayout {
                                 horizontal-stretch: 1;
                                 label: @tr("Prochaine échéance inscrite");
                                 hint: @tr("Vide : calculée par Rouage (2 ans pour une voiture, 3 ans pour une moto, 2 mois pour une contre-visite).");
-                                TextField {
+                                DateField {
                                     text <=> root.form.next-due;
-                                    placeholder: @tr("JJ/MM/AAAA");
-                                    icon: Icons.calendar;
                                 }
                             }
                             Rectangle {

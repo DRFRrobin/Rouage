@@ -2302,8 +2302,8 @@ msgstr "File → Export the journal (CSV) writes every event of every vehicle to
 msgid "Fichier → Exporter le carnet du véhicule (PDF) produit un carnet à imprimer ou à remettre à l'acheteur : identité du véhicule, entretiens, contrôles, pneus et dépenses par année."
 msgstr "File → Export the vehicle logbook (PDF) produces a logbook to print or hand to a buyer: vehicle identity, servicing, tests, tyres and spending per year."
 
-msgid "À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour (les dix dernières sont gardées). Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."
-msgstr "Each time a file is opened, Rouage checks it and makes one backup per day (the last ten are kept). File → File safety → Backups opens their folder; if the file is damaged, Rouage offers to restore the latest backup."
+msgid "À chaque ouverture, Rouage vérifie le fichier et fait une copie de sécurité par jour, puis une autre à la fermeture si vous avez changé quelque chose. Les plus anciennes s'espacent : une par semaine, puis une par mois. Le menu Sécurité du fichier permet d'en garder aussi dans un second dossier, sur un autre disque par exemple. Fichier → Sécurité du fichier → Copies de sécurité ouvre leur dossier ; si le fichier est abîmé, Rouage propose de restaurer la dernière copie."
+msgstr "Each time a file is opened, Rouage checks it and makes one backup a day, plus another on closing if you changed something. Older ones are thinned out: one a week, then one a month. The File safety menu can also keep copies in a second folder, for example on another drive. File → File safety → Backups opens their folder; if the file is damaged, Rouage offers to restore the latest backup."
 
 msgid "Compacter le fichier récupère la place laissée par les photos et factures supprimées."
 msgstr "Compact the file reclaims the space left by deleted photos and invoices."
@@ -2693,3 +2693,990 @@ msgstr "No file open"
 
 msgid "Réessayer"
 msgstr "Try again"
+
+msgid "Contrôle pollution"
+msgstr "Emissions check"
+
+msgid "Type de contrôle"
+msgstr "Type of inspection"
+
+msgid "Contrôle pollution complémentaire (un an après le contrôle technique)"
+msgstr "Additional emissions check (one year after the roadworthiness test)"
+
+msgid "Un an après le contrôle technique"
+msgstr "One year after the roadworthiness test"
+
+msgid "Fichier illisible"
+msgstr "File cannot be read"
+
+msgid "Copier aussi dans un second dossier…"
+msgstr "Also back up to a second folder…"
+
+msgid "Second dossier des copies : {}"
+msgstr "Second backup folder: {}"
+
+msgid "Ne plus copier dans le second dossier"
+msgstr "Stop backing up to the second folder"
+
+msgid "Signaler un problème…"
+msgstr "Report a problem…"
+
+msgid "Journal d'erreurs"
+msgstr "Error log"
+
+msgid "Rappels de ce fichier au démarrage de l'ordinateur"
+msgstr "Reminders for this file at computer startup"
+
+msgid "Un kilométrage ne peut pas être relevé dans le futur ({})."
+msgstr "A mileage reading cannot be in the future ({})."
+
+msgid "La copie de sécurité n'a pas pu être faite : {}"
+msgstr "The backup could not be made: {}"
+
+msgid "Les copies de sécurité iront aussi dans {}."
+msgstr "Backups will also go to {}."
+
+msgid "Second dossier retiré : les copies déjà faites y restent."
+msgstr "Second folder removed: existing backups stay there."
+
+msgid "Aucune erreur notée jusqu'ici."
+msgstr "No errors logged so far."
+
+msgid "« {} » ne sera plus vérifié au démarrage de l'ordinateur."
+msgstr "“{}” will no longer be checked at computer startup."
+
+msgid "« {} » est protégé : ouvrez-le pour voir ses échéances."
+msgstr "“{}” is protected: open it to see its due dates."
+
+msgid "« {} » est introuvable"
+msgstr "“{}” cannot be found"
+
+msgid "dossier des réglages introuvable"
+msgstr "settings folder not found"
+
+msgid "Choisir dans le calendrier"
+msgstr "Pick from the calendar"
+
+msgid "Mois précédent"
+msgstr "Previous month"
+
+msgid "Mois suivant"
+msgstr "Next month"
+
+msgid "lu"
+msgstr "Mo"
+
+msgid "ma"
+msgstr "Tu"
+
+msgid "me"
+msgstr "We"
+
+msgid "je"
+msgstr "Th"
+
+msgid "ve"
+msgstr "Fr"
+
+msgid "sa"
+msgstr "Sa"
+
+msgid "di"
+msgstr "Su"
+
+msgid "Hier"
+msgstr "Yesterday"
+
+msgid "Aujourd'hui"
+msgstr "Today"
+
+msgid "Fiche enregistrée."
+msgstr "Record saved."
+
+msgid "Fiche supprimée."
+msgstr "Record deleted."
+
+msgid "Champ à remplir : {}."
+msgstr "Please fill in: {}."
+
+msgid "Pièce sortie du stock, il en reste {}."
+msgstr "Part taken from stock, {} left."
+
+msgid "Travaux à prévoir"
+msgstr "Planned work"
+
+msgid "Documents et garanties"
+msgstr "Documents and warranties"
+
+msgid "Trajets, états des lieux, sinistres"
+msgstr "Trips, handovers, claims"
+
+msgid "Conducteurs"
+msgstr "Drivers"
+
+msgid "Stock de pièces"
+msgstr "Parts stock"
+
+msgid "Niveau d'options"
+msgstr "Feature level"
+
+msgid "Particulier"
+msgstr "Personal"
+
+msgid "Petit parc : conducteurs, trajets, sinistres, stock"
+msgstr "Small fleet: drivers, trips, claims, stock"
+
+msgid "Parc"
+msgstr "Fleet"
+
+msgid "À prévoir"
+msgstr "Planned"
+
+msgid "Trajets"
+msgstr "Trips"
+
+msgid "États des lieux"
+msgstr "Handovers"
+
+msgid "Sinistres"
+msgstr "Claims"
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "VOTRE USAGE"
+msgstr "HOW YOU USE IT"
+
+msgid "Petit parc"
+msgstr "Small fleet"
+
+msgid "Avec les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces."
+msgstr "With drivers, trips and mileage allowance, handovers, claims and parts stock."
+
+msgid "L'essentiel pour les véhicules du foyer. Le niveau se change à tout moment dans Affichage → Niveau d'options, sans rien effacer."
+msgstr "The essentials for household vehicles. You can change the level at any time in View → Feature level; nothing is erased."
+
+msgid "Permis de conduire à renouveler"
+msgstr "Driving licence to renew"
+
+msgid "Fin de validité"
+msgstr "End of validity"
+
+msgid "Ouvrir le document"
+msgstr "Open the document"
+
+msgid "Travaux"
+msgstr "Work"
+
+msgid "Nom du document"
+msgstr "Document name"
+
+msgid "État"
+msgstr "Status"
+
+msgid "Priorité"
+msgstr "Priority"
+
+msgid "Prévu le"
+msgstr "Planned for"
+
+msgid "Date du document"
+msgstr "Document date"
+
+msgid "Prévu à (compteur)"
+msgstr "Planned at (odometer)"
+
+msgid "Montant du devis"
+msgstr "Quote amount"
+
+msgid "Valable jusqu'au"
+msgstr "Valid until"
+
+msgid "Numéro ou référence"
+msgstr "Number or reference"
+
+msgid "Numéro de dossier"
+msgstr "Claim number"
+
+msgid "Référence"
+msgstr "Reference"
+
+msgid "Motif du déplacement"
+msgstr "Purpose of the trip"
+
+msgid "Départ"
+msgstr "From"
+
+msgid "Arrivée"
+msgstr "To"
+
+msgid "Compteur au départ"
+msgstr "Odometer at departure"
+
+msgid "Compteur à l'arrivée"
+msgstr "Odometer on arrival"
+
+msgid "Distance"
+msgstr "Distance"
+
+msgid "Sens"
+msgstr "Direction"
+
+msgid "Niveau de carburant ou de charge"
+msgstr "Fuel or charge level"
+
+msgid "État du véhicule"
+msgstr "Vehicle condition"
+
+msgid "Tiers en cause"
+msgstr "Other party"
+
+msgid "Coût des dégâts"
+msgstr "Cost of damage"
+
+msgid "Remboursé par l'assurance"
+msgstr "Paid by the insurer"
+
+msgid "Numéro de permis"
+msgstr "Licence number"
+
+msgid "Permis valable jusqu'au"
+msgstr "Licence valid until"
+
+msgid "Quantité en stock"
+msgstr "Quantity in stock"
+
+msgid "Prévenir à partir de"
+msgstr "Warn when down to"
+
+msgid "Prix unitaire"
+msgstr "Unit price"
+
+msgid "Emplacement"
+msgstr "Location"
+
+msgid "Véhicules compatibles"
+msgstr "Compatible vehicles"
+
+msgid "Vide : calculée avec les compteurs."
+msgstr "Empty: worked out from the odometer."
+
+msgid "Pour mémoire : notez aussi la réparation dans les entretiens."
+msgstr "For the record only: also enter the repair under Maintenance."
+
+msgid "À faire"
+msgstr "To do"
+
+msgid "Rendez-vous pris"
+msgstr "Booked"
+
+msgid "Normale"
+msgstr "Normal"
+
+msgid "Urgente"
+msgstr "Urgent"
+
+msgid "Peut attendre"
+msgstr "Can wait"
+
+msgid "Garantie"
+msgstr "Warranty"
+
+msgid "Contrat d'entretien"
+msgstr "Service contract"
+
+msgid "Crédit ou location"
+msgstr "Loan or lease"
+
+msgid "Certificat ou attestation"
+msgstr "Certificate"
+
+msgid "Notice"
+msgstr "Manual"
+
+msgid "Professionnel"
+msgstr "Business"
+
+msgid "Domicile-travail"
+msgstr "Commute"
+
+msgid "Privé"
+msgstr "Private"
+
+msgid "Remis au conducteur"
+msgstr "Handed to the driver"
+
+msgid "Rendu"
+msgstr "Returned"
+
+msgid "Non noté"
+msgstr "Not noted"
+
+msgid "Vide ou presque"
+msgstr "Empty or nearly"
+
+msgid "Rien à signaler"
+msgstr "Nothing to report"
+
+msgid "Petits défauts"
+msgstr "Minor marks"
+
+msgid "Dégâts"
+msgstr "Damaged"
+
+msgid "Accident"
+msgstr "Accident"
+
+msgid "Bris de glace"
+msgstr "Broken glass"
+
+msgid "Vol"
+msgstr "Theft"
+
+msgid "Vandalisme"
+msgstr "Vandalism"
+
+msgid "Intempéries"
+msgstr "Weather damage"
+
+msgid "Déclaré"
+msgstr "Reported"
+
+msgid "Expertise"
+msgstr "Being assessed"
+
+msgid "En réparation"
+msgstr "Under repair"
+
+msgid "Clos"
+msgstr "Closed"
+
+msgid "Nouveaux travaux"
+msgstr "New work"
+
+msgid "Nouveau document"
+msgstr "New document"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Nouveau trajet"
+msgstr "New trip"
+
+msgid "Trajet"
+msgstr "Trip"
+
+msgid "Nouvel état des lieux"
+msgstr "New handover"
+
+msgid "État des lieux"
+msgstr "Handover"
+
+msgid "Nouveau sinistre"
+msgstr "New claim"
+
+msgid "Sinistre"
+msgstr "Claim"
+
+msgid "Nouveau conducteur"
+msgstr "New driver"
+
+msgid "Nouvelle pièce"
+msgstr "New part"
+
+msgid "Pièce"
+msgstr "Part"
+
+msgid "Devis"
+msgstr "Quote"
+
+msgid "Photo ou fiche signée"
+msgstr "Photo or signed sheet"
+
+msgid "Constat ou déclaration"
+msgstr "Accident report or statement"
+
+msgid "Copie du permis"
+msgstr "Copy of the licence"
+
+msgid "Facture ou photo"
+msgstr "Invoice or photo"
+
+msgid "Rien à prévoir"
+msgstr "Nothing planned"
+
+msgid "Notez les travaux à faire, joignez le devis : une date ou un kilométrage suffit pour être prévenu."
+msgstr "Note the work to be done and attach the quote: a date or a mileage is enough to be reminded."
+
+msgid "Aucun document"
+msgstr "No documents"
+
+msgid "Garanties, contrats, certificats, notices : Rouage garde le fichier et prévient avant la fin de validité."
+msgstr "Warranties, contracts, certificates, manuals: Rouage keeps the file and warns you before it expires."
+
+msgid "Aucun trajet"
+msgstr "No trips"
+
+msgid "Notez les déplacements professionnels pour suivre les distances et estimer les frais kilométriques."
+msgstr "Log business trips to track distances and estimate the mileage allowance."
+
+msgid "Aucun état des lieux"
+msgstr "No handovers"
+
+msgid "Notez à qui le véhicule est remis et dans quel état, puis son retour : vous saurez toujours qui l'a."
+msgstr "Note who takes the vehicle and in what condition, then its return: you will always know who has it."
+
+msgid "Aucun sinistre"
+msgstr "No claims"
+
+msgid "Accident, bris de glace, vol : suivez le dossier, de la déclaration au remboursement."
+msgstr "Accident, broken glass, theft: follow the claim from report to payout."
+
+msgid "Aucun conducteur"
+msgstr "No drivers"
+
+msgid "Ajoutez les conducteurs du parc : Rouage prévient avant la fin de validité des permis."
+msgstr "Add the fleet's drivers: Rouage warns you before their licences expire."
+
+msgid "Aucune pièce en stock"
+msgstr "No parts in stock"
+
+msgid "Filtres, huile, ampoules, pneus : suivez ce qu'il reste et ce qu'il faut racheter."
+msgstr "Filters, oil, bulbs, tyres: track what is left and what to buy again."
+
+msgid "Fait"
+msgstr "Done"
+
+msgid "Expiré"
+msgstr "Expired"
+
+msgid "Permis expiré"
+msgstr "Licence expired"
+
+msgid "Permis jusqu'au {}"
+msgstr "Licence until {}"
+
+msgid "En stock : {}"
+msgstr "In stock: {}"
+
+msgid "Utiliser"
+msgstr "Use one"
+
+msgid "Urgents"
+msgstr "Urgent items"
+
+msgid "Montant prévu"
+msgstr "Planned amount"
+
+msgid "Total des devis non réalisés"
+msgstr "Total of quotes still to do"
+
+msgid "Bientôt expirés"
+msgstr "Expiring soon"
+
+msgid "Expirés"
+msgstr "Expired documents"
+
+msgid "Barème fiscal {}, {} CV"
+msgstr "French tax scale {}, {} fiscal hp"
+
+msgid "Notez la puissance fiscale (P.6) sur la carte grise"
+msgstr "Enter the fiscal power (P.6) on the registration card"
+
+msgid "Pas de barème pour ce véhicule"
+msgstr "No scale for this vehicle"
+
+msgid "Professionnel en {}"
+msgstr "Business in {}"
+
+msgid "Frais kilométriques estimés"
+msgstr "Estimated mileage allowance"
+
+msgid "Domicile-travail en {}"
+msgstr "Commute in {}"
+
+msgid "Disponible"
+msgstr "Available"
+
+msgid "Rendu le {}"
+msgstr "Returned on {}"
+
+msgid "Véhicule confié à"
+msgstr "Vehicle held by"
+
+msgid "Dossiers en cours"
+msgstr "Open claims"
+
+msgid "Resté à charge"
+msgstr "Out of pocket"
+
+msgid "Coût moins remboursements"
+msgstr "Cost less payouts"
+
+msgid "Permis à renouveler"
+msgstr "Licences to renew"
+
+msgid "Références"
+msgstr "Part numbers"
+
+msgid "À racheter"
+msgstr "To buy again"
+
+msgid "Valeur du stock"
+msgstr "Stock value"
+
+msgid "Estimation pour ce véhicule et l'année en cours, à vérifier avant toute déclaration."
+msgstr "Estimate for this vehicle and the current year; check it before any tax return."
+
+msgid "Relevé de l'année (PDF)…"
+msgstr "This year's log (PDF)…"
+
+msgid "Puissance fiscale"
+msgstr "Fiscal power"
+
+msgid "{} CV"
+msgstr "{} fiscal hp"
+
+msgid "Trajets professionnels"
+msgstr "Business trips"
+
+msgid "Frais professionnels, barème {}"
+msgstr "Business allowance, {} scale"
+
+msgid "Avec le domicile-travail"
+msgstr "Including commute"
+
+msgid "Trajets {}"
+msgstr "Trips {}"
+
+msgid "{}, édité le {} avec Rouage. Montants estimés, à vérifier avant toute déclaration."
+msgstr "{}, produced on {} with Rouage. Estimated amounts, check before any tax return."
+
+msgid "Échéances exportées vers {}. Ouvrez ce fichier pour les ajouter à votre agenda."
+msgstr "Due dates exported to {}. Open this file to add them to your calendar."
+
+msgid "Réglages…"
+msgstr "Settings…"
+
+msgid "Rechercher…"
+msgstr "Search…"
+
+msgid "Rechercher dans tout le fichier"
+msgstr "Search the whole file"
+
+msgid "Liste"
+msgstr "List"
+
+msgid "Calendrier"
+msgstr "Calendar"
+
+msgid "Réglages"
+msgstr "Settings"
+
+msgid "CE FICHIER"
+msgstr "THIS FILE"
+
+msgid "Petit parc ajoute les conducteurs, les trajets, les états des lieux, les sinistres et le stock de pièces. Changer de niveau n'efface rien."
+msgstr "Small fleet adds drivers, trips, handovers, claims and parts stock. Changing level erases nothing."
+
+msgid "Une notification signale les échéances, sans ouvrir Rouage."
+msgstr "A notification lists what is due, without opening Rouage."
+
+msgid "Le fichier est chiffré : il faut le mot de passe pour l'ouvrir."
+msgstr "The file is encrypted: the password is needed to open it."
+
+msgid "Sans mot de passe, toute personne qui a le fichier peut le lire."
+msgstr "Without a password, anyone who has the file can read it."
+
+msgid "Changer…"
+msgstr "Change…"
+
+msgid "Protéger…"
+msgstr "Protect…"
+
+msgid "Second dossier de copies de sécurité"
+msgstr "Second backup folder"
+
+msgid "Un disque externe ou un dossier synchronisé protège aussi d'une panne de l'ordinateur."
+msgstr "An external drive or a synced folder also protects you if the computer fails."
+
+msgid "Choisir…"
+msgstr "Choose…"
+
+msgid "CET ORDINATEUR"
+msgstr "THIS COMPUTER"
+
+msgid "Résume les échéances dépassées et proches quand Rouage s'ouvre."
+msgstr "Sums up overdue and upcoming items when Rouage opens."
+
+msgid "Exporter vers mon agenda (.ics)"
+msgstr "Export to my calendar (.ics)"
+
+msgid "LUN."
+msgstr "MON"
+
+msgid "MAR."
+msgstr "TUE"
+
+msgid "MER."
+msgstr "WED"
+
+msgid "JEU."
+msgstr "THU"
+
+msgid "VEN."
+msgstr "FRI"
+
+msgid "SAM."
+msgstr "SAT"
+
+msgid "DIM."
+msgstr "SUN"
+
+msgid "Compteur, prochaine échéance et dépenses de l'année. Un clic sur un titre de colonne trie le tableau."
+msgstr "Odometer, next due item and this year's costs. Click a column title to sort the table."
+
+msgid "TYPE"
+msgstr "TYPE"
+
+msgid "PROCHAINE ÉCHÉANCE"
+msgstr "NEXT DUE"
+
+msgid "CONFIÉ À"
+msgstr "HANDED TO"
+
+msgid "CETTE ANNÉE"
+msgstr "THIS YEAR"
+
+msgid "Garage, pièce, notes, plaque, montant…"
+msgstr "Garage, part, notes, plate, amount…"
+
+msgid "Véhicules, entretiens, pleins, frais, documents et contacts : tapez un ou plusieurs mots."
+msgstr "Vehicles, services, fill-ups, costs, documents and contacts: type one or more words."
+
+msgid "Aucun résultat pour « {} »."
+msgstr "No results for “{}”."
+
+msgid "Dernière fois ?"
+msgstr "Last time?"
+
+msgid "Filtrer les véhicules"
+msgstr "Filter vehicles"
+
+msgid "Tout voir"
+msgstr "See all"
+
+msgid "Échéances Rouage"
+msgstr "Rouage due dates"
+
+msgid "Date estimée au rythme actuel, à {}."
+msgstr "Date estimated from current use, at {}."
+
+msgid "Photo"
+msgstr "Photo"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Ignorée"
+msgstr "Ignored"
+
+msgid "Montant total"
+msgstr "Total amount"
+
+msgid "Plein complet (oui/non)"
+msgstr "Full tank (yes/no)"
+
+msgid "Plein partiel (oui/non)"
+msgstr "Partial fill (yes/no)"
+
+msgid "Garage, station ou lieu"
+msgstr "Garage, station or place"
+
+msgid "Type ou catégorie"
+msgstr "Type or category"
+
+msgid "Jour"
+msgstr "Day"
+
+msgid "Mois"
+msgstr "Month"
+
+msgid "« {} » n'est pas un tableau lisible. Depuis Excel ou l'autre application, enregistrez-le en CSV."
+msgstr "“{}” is not a readable table. From Excel or the other app, save it as CSV."
+
+msgid "Import annulé : le carnet est comme avant."
+msgstr "Import undone: the logbook is as it was before."
+
+msgid "Copié vers {}. Documents illisibles, non repris : {}."
+msgstr "Saved to {}. Unreadable documents, left out: {}."
+
+msgid "Importer un historique (CSV)…"
+msgstr "Import a history (CSV)…"
+
+msgid "Préparer un dossier de vente (PDF)…"
+msgstr "Prepare a sale file (PDF)…"
+
+msgid "Dossier de vente · {}"
+msgstr "Sale file · {}"
+
+msgid "Un PDF à remettre à l'acheteur, avec la fiche du véhicule, les entretiens, les contrôles techniques et les pneus."
+msgstr "A PDF to hand to the buyer, with the vehicle sheet, maintenance, inspections and tyres."
+
+msgid "Prix demandé (€, facultatif)"
+msgstr "Asking price (€, optional)"
+
+msgid "Photos du véhicule"
+msgstr "Vehicle photos"
+
+msgid "Montants des entretiens"
+msgstr "Maintenance amounts"
+
+msgid "Factures et procès-verbaux de contrôle"
+msgstr "Invoices and inspection reports"
+
+msgid "Les factures montrent souvent votre nom et votre adresse : relisez le PDF avant de l'envoyer."
+msgstr "Invoices often show your name and address: read the PDF through before sending it."
+
+msgid "Créer le PDF…"
+msgstr "Create the PDF…"
+
+msgid "Import terminé"
+msgstr "Import finished"
+
+msgid "Importer « {} »"
+msgstr "Import “{}”"
+
+msgid "Aucune ligne à importer : vérifiez le rôle des colonnes, surtout la date."
+msgstr "No row to import: check what each column holds, especially the date."
+
+msgid "Ranger dans"
+msgstr "Put into"
+
+msgid "Les dates de ce fichier se lisent dans les deux sens. Laquelle est juste ?"
+msgstr "The dates in this file can be read both ways. Which one is right?"
+
+msgid "Jour/mois"
+msgstr "Day/month"
+
+msgid "Mois/jour"
+msgstr "Month/day"
+
+msgid "Rôle des colonnes"
+msgstr "What each column holds"
+
+msgid "Vérifier le rôle des colonnes"
+msgstr "Check what each column holds"
+
+msgid "Colonne {}"
+msgstr "Column {}"
+
+msgid "vide"
+msgstr "empty"
+
+msgid "ex. : {}"
+msgstr "e.g. {}"
+
+msgid "LIBELLÉ"
+msgstr "LABEL"
+
+msgid "Les {} premières lignes sont montrées ; toutes seront importées."
+msgstr "The first {} rows are shown; all of them will be imported."
+
+msgid "Lignes laissées de côté : {}"
+msgstr "Rows left out: {}"
+
+msgid "Ajoutés : {}."
+msgstr "Added: {}."
+
+msgid "Rien de nouveau à ajouter."
+msgstr "Nothing new to add."
+
+msgid "Annuler l'import"
+msgstr "Undo the import"
+
+msgid "Importer {} ligne(s)"
+msgstr "Import {} row(s)"
+
+msgid "Coût réel et budget"
+msgstr "Real cost and budget"
+
+msgid "Facultatif : l'onglet Récap compte alors la décote et les loyers, et suit le budget de l'année."
+msgstr "Optional: the Summary tab then counts depreciation and lease payments, and tracks the year's budget."
+
+msgid "Loyer mensuel (€)"
+msgstr "Monthly lease payment (€)"
+
+msgid "LOA ou LLD, depuis la date d'achat."
+msgstr "Leased vehicle, counted from the purchase date."
+
+msgid "Valeur actuelle estimée (€)"
+msgstr "Estimated current value (€)"
+
+msgid "Cote ou annonces comparables."
+msgstr "Price guide or similar listings."
+
+msgid "Budget par an (€)"
+msgstr "Yearly budget (€)"
+
+msgid "Toutes les dépenses courantes."
+msgstr "All running costs."
+
+msgid "Vente"
+msgstr "Sale"
+
+msgid "Vendu le"
+msgstr "Sold on"
+
+msgid "Prix de vente (€)"
+msgstr "Sale price (€)"
+
+msgid "Dossier de vente"
+msgstr "Sale file"
+
+msgid "Un PDF pour l'acheteur : fiche, photos, historique des entretiens, contrôles et factures."
+msgstr "A PDF for the buyer: sheet, photos, maintenance history, inspections and invoices."
+
+msgid "Préparer…"
+msgstr "Prepare…"
+
+msgid "Vous teniez un carnet dans Fuelio, Drivvo, Simply Auto ou un tableur ?"
+msgstr "Did you keep a log in Fuelio, Drivvo, Simply Auto or a spreadsheet?"
+
+msgid "Coût total réel"
+msgstr "Real total cost"
+
+msgid "Avec la décote et les loyers, à ce jour."
+msgstr "With depreciation and lease payments, to date."
+
+msgid "Dépenses courantes"
+msgstr "Running costs"
+
+msgid "Valeur gagnée depuis l'achat"
+msgstr "Value gained since purchase"
+
+msgid "Décote depuis l'achat"
+msgstr "Depreciation since purchase"
+
+msgid "Loyers versés"
+msgstr "Lease payments made"
+
+msgid "Total · {} par mois"
+msgstr "Total · {} per month"
+
+msgid "Budget {}"
+msgstr "Budget {}"
+
+msgid "Budget dépassé."
+msgstr "Over budget."
+
+msgid "Le budget est presque atteint."
+msgstr "The budget is almost used up."
+
+msgid "Dans le budget."
+msgstr "Within budget."
+
+msgid "Vendu le {}"
+msgstr "Sold on {}"
+
+msgid "{} dépensés sur {} ({} %)"
+msgstr "{} spent out of {} ({}%)"
+
+msgid "Dossier de vente, édité le {} avec Rouage"
+msgstr "Sale file, made on {} with Rouage"
+
+msgid "Prix demandé"
+msgstr "Asking price"
+
+msgid "date absente ou illisible"
+msgstr "date missing or unreadable"
+
+msgid "plein sans compteur"
+msgstr "fill-up without odometer"
+
+msgid "plein sans quantité"
+msgstr "fill-up without quantity"
+
+msgid "ni montant, ni libellé utile"
+msgstr "no amount and no useful label"
+
+msgid "le compteur recule, {} déjà relevé le {}"
+msgstr "the odometer goes back, {} already recorded on {}"
+
+msgid "le compteur dépasse {}, relevé plus tard, le {}"
+msgstr "the odometer exceeds {}, recorded later, on {}"
+
+msgid "date dans le futur"
+msgstr "date in the future"
+
+msgid "{} plein(s), {} entretien(s), {} dépense(s)"
+msgstr "{} fill-up(s), {} maintenance record(s), {} expense(s)"
+
+msgid "Ne pas importer"
+msgstr "Do not import"
+
+msgid "Ligne {} : {}"
+msgstr "Row {}: {}"
+
+msgid "du {} au {}"
+msgstr "from {} to {}"
+
+msgid "Déjà dans le carnet, laissés de côté : {}."
+msgstr "Already in the logbook, left out: {}."
+
+msgid "Entretiens gardés sans leur compteur, incohérent avec les autres relevés : {}."
+msgstr "Maintenance records kept without their odometer, inconsistent with the other readings: {}."
+
+msgid "Pleins refusés : {}."
+msgstr "Fill-ups refused: {}."
+
+msgid "Fichier {} reconnu :"
+msgstr "{} file recognised:"
+
+msgid "Joignez d'abord une photo ou un scan de la carte grise (JPEG, PNG, WebP ou PDF)."
+msgstr "First attach a photo or scan of the registration certificate (JPEG, PNG, WebP or PDF)."
+
+msgid "Facture lue, {} information(s) reprise(s). Vérifiez-les avant d'enregistrer."
+msgstr "Invoice read, {} detail(s) filled in. Check them before saving."
+
+msgid "Rien de reconnu dans cette facture : essayez une photo plus nette, à plat et sans reflet."
+msgstr "Nothing recognised in this invoice: try a sharper photo, flat and without glare."
+
+msgid "Facture lue : elle n'apporte rien de plus à cette fiche."
+msgstr "Invoice read: it adds nothing new to this record."
+
+msgid "Lire les factures en photo ?"
+msgstr "Read photographed invoices?"
+
+msgid "La lecture se fait sur cet ordinateur : le document n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite le résultat avant d'enregistrer."
+msgstr "Reading happens on this computer: the document is not sent anywhere. It needs the text recognition engine (12 MB), downloaded only once. You then check the result before saving."
+
+msgid "PDF ou photo, à glisser aussi sur la fenêtre. Rouage y lit la date, le compteur, le total et les travaux."
+msgstr "PDF or photo, which you can also drop on the window. Rouage reads the date, odometer, total and work done from it."
+
+msgid "Lire la facture"
+msgstr "Read the invoice"
+
+msgid "Vous teniez un carnet ailleurs ? Fichier → Importer un historique (CSV) reprend les exports de Fuelio, Drivvo et Simply Auto, ou n'importe quel tableau. Rouage montre ce qu'il a compris avant d'ajouter quoi que ce soit, et l'import peut être annulé."
+msgstr "Did you keep a log elsewhere? File → Import a history (CSV) takes exports from Fuelio, Drivvo and Simply Auto, or any table. Rouage shows what it understood before adding anything, and the import can be undone."
+
+msgid "Ctrl+F cherche partout : véhicules, entretiens, garages, documents et dépenses."
+msgstr "Ctrl+F searches everywhere: vehicles, maintenance, garages, documents and expenses."
+
+msgid "La facture est lue sur votre ordinateur pour remplir la date, le compteur, le garage, le total et les travaux. Un PDF reçu par courriel est lu aussitôt ; pour une photo ou un scan, Rouage propose d'abord de télécharger son moteur de lecture. Seuls les champs vides sont remplis : vérifiez avant d'enregistrer."
+msgstr "The invoice is read on your computer to fill in the date, odometer, garage, total and work done. A PDF received by email is read at once; for a photo or a scan, Rouage first offers to download its reading engine. Only empty fields are filled: check them before saving."
+
+msgid "« Fait » termine une échéance : l'entretien s'ouvre prérempli, il ne reste qu'à l'enregistrer. La vue Calendrier montre les échéances du mois et les exporte (.ics) vers votre agenda."
+msgstr "“Done” completes a due item: the maintenance form opens prefilled, ready to save. The Calendar view shows the month's due dates and exports them (.ics) to your own calendar."
+
+msgid "Fichier → Préparer un dossier de vente (PDF) ajoute les photos, le prix demandé et les factures. Relisez-le avant de l'envoyer : les factures montrent souvent votre adresse."
+msgstr "File → Prepare a sale file (PDF) adds the photos, asking price and invoices. Read it through before sending it: invoices often show your address."
+
+msgid "Coût réel : indiquez dans la fiche le prix d'achat, la valeur actuelle ou le loyer, et un budget annuel. L'onglet Récap ajoute alors la décote et suit le budget."
+msgstr "Real cost: enter the purchase price, current value or lease payment, and a yearly budget in the vehicle's details. The Summary tab then adds depreciation and tracks the budget."
+
+msgid "Fichier → Réglages → Niveau d'options : « Petit parc » ajoute les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces. Revenir à « Particulier » masque ces pages sans rien effacer."
+msgstr "File → Settings → Feature level: “Small fleet” adds drivers, trips and mileage allowances, handover reports, claims and the parts stock. Going back to “Personal” hides these pages without deleting anything."
+
+msgid "« Tout voir », au-dessus de la liste des véhicules, les compare dans un tableau : compteur, dépenses, prochaine échéance."
+msgstr "“See all”, above the vehicle list, compares them in a table: odometer, spending, next due date."

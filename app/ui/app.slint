@@ -6,7 +6,7 @@
 
 import { Palette } from "std-widgets.slint";
 import { Motion, Theme } from "theme.slint";
-import { AlertRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
+import { AlertRow, CalendarDay, CalendarEvent, FleetRow, ImportColumn, ImportPreview, ImportVehicle, ImportView, SearchRow, CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, InsuranceForm, InsuranceRow, FuelForm, FuelRow, FuelSummaryView, InspectionDue, InspectionForm, InspectionRow, ItemRow, RuleForm, Labels, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, Dates, MonthGrid, RecordField, RecordForm, RecordLine, RecordRow, RecordStat, RecordsView, RegSection, RegistrationView, ProviderRow, ReadingRow, RecapView, RecentFile, StatsView, TireForm, TireRow, VehicleForm, VehicleRow, VehicleSummary } from "data.slint";
 import { Badge, BadgeKind, Button, ButtonKind, Icon, IconButton, Icons, Modal, PageVeil, Plate, ScrimFade, Segmented, StatCard, TabBar, TabItem } from "widgets.slint";
 import { Sidebar } from "pages/sidebar.slint";
 import { WelcomePage } from "pages/welcome.slint";
@@ -26,11 +26,15 @@ import { CostsPage, ExpenseDialog, FineDialog } from "pages/costs.slint";
 import { TireDialog, TiresPage } from "pages/tires.slint";
 import { StatsPage } from "pages/stats.slint";
 import { RecapPage } from "pages/recap.slint";
-import { AboutDialog, ConfirmDialog, PasswordDialog, ShortcutsDialog } from "pages/dialogs.slint";
+import { GlobalRecordsPage, RecordDialog, RecordsPage } from "pages/records.slint";
+import { AboutDialog, ConfirmDialog, PasswordDialog, SaleDialog, ShortcutsDialog } from "pages/dialogs.slint";
 import { HelpDialog } from "pages/help.slint";
+import { FleetPage, SearchDialog } from "pages/overview.slint";
+import { ImportDialog } from "pages/import.slint";
+import { SettingsDialog } from "pages/settings.slint";
 import { Splash } from "splash.slint";
 
-export { AlertRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, VehicleForm, VehicleRow, VehicleSummary }
+export { AlertRow, CalendarDay, CalendarEvent, FleetRow, ImportColumn, ImportPreview, ImportVehicle, ImportView, SearchRow, RuleForm, InspectionDue, InspectionForm, InspectionRow, ItemRow, Tab, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderForm, ProviderRow, ReadingRow, RecentFile, Dates, MonthGrid, RecordField, RecordForm, RecordLine, RecordRow, RecordStat, RecordsView, VehicleForm, VehicleRow, VehicleSummary }
 
 // Onglets de la page d'un véhicule.
 enum Page { maintenance, odometer, photos, details }
@@ -126,6 +130,9 @@ export component AppWindow inherits Window {
     callback export-attachment(int);
     callback export-csv();
     callback export-pdf();
+    // Dossier de vente : prix demandé, photos, factures, montants.
+    in-out property <bool> show-sale;
+    callback export-sale(string, bool, bool, bool);
 
     // --- Entretiens
     in property <[MaintenanceRow]> maintenance;
@@ -141,6 +148,10 @@ export component AppWindow inherits Window {
     callback new-maintenance();
     callback edit-maintenance(int);
     callback search-maintenance(string);
+    // Tri du tableau : 0 date, 1 compteur, 2 montant.
+    in-out property <int> maintenance-sort: 0;
+    in-out property <bool> maintenance-descending: true;
+    callback sort-maintenance();
     callback save-maintenance();
     callback cancel-maintenance();
     // Vrai si le formulaire en pleine page (entretien, contrôle) a changé depuis son ouverture.
@@ -217,6 +228,43 @@ export component AppWindow inherits Window {
     callback delete-expense();
     callback attach-expense-receipt();
 
+    // --- Fiches simples : travaux, documents, trajets, états des lieux, sinistres, conducteurs,
+    // pièces (controller/records.rs). Type affiché, dans l'ordre de RecordKind::ALL ; -1 : aucun.
+    property <int> records-kind: root.section == 4 ? 5 : root.section == 5 ? 6
+        : root.section != 0 || !root.has-vehicle ? -1
+        : root.page == Tab.maintenance && root.maintenance-view == 2 ? 0
+        : root.page == Tab.registration && root.papers-view == 2 ? 1
+        : root.page == Tab.fleet ? 2 + root.fleet-view : -1;
+    changed records-kind => {
+        root.show-records(root.records-kind);
+    }
+    // Onglet Parc : 0 trajets, 1 états des lieux, 2 sinistres.
+    in-out property <int> fleet-view: 0;
+    // Niveau d'options du fichier : faux « Particulier », vrai « Petit parc ».
+    in property <bool> fleet;
+    changed fleet => {
+        if !root.fleet && (root.section == 4 || root.section == 5) {
+            root.section = 2;
+        }
+        if !root.fleet && root.page == Tab.fleet {
+            root.page = Tab.recap;
+        }
+    }
+    callback set-fleet(bool);
+    in property <[RecordRow]> records;
+    in property <RecordsView> records-view;
+    in-out property <RecordForm> record-form: { id: -1 };
+    in-out property <[RecordField]> record-fields;
+    in property <[RecordLine]> record-lines;
+    callback show-records(int);
+    callback new-record();
+    callback edit-record(int);
+    callback save-record();
+    callback delete-record(int);
+    callback act-on-record(int);
+    callback attach-record-file();
+    callback export-records();
+
     // --- Assurance
     in property <[InsuranceRow]> insurance-rows;
     in-out property <InsuranceForm> insurance-form: { id: -1 };
@@ -226,7 +274,7 @@ export component AppWindow inherits Window {
     callback save-insurance();
     callback delete-insurance();
     callback attach-insurance-certificate();
-    // Onglet Papiers : 0 carte grise, 1 assurance.
+    // Onglet Papiers : 0 carte grise, 1 assurance, 2 documents.
     in-out property <int> papers-view: 0;
 
     // --- Carte grise
@@ -243,6 +291,10 @@ export component AppWindow inherits Window {
     in-out property <bool> ocr-offer: false;
     callback read-registration-scan();
     callback download-ocr-and-read();
+    // La reconnaissance de texte est proposée pour une facture (sinon pour la carte grise).
+    in-out property <bool> ocr-for-invoice: false;
+    callback read-invoice();
+    callback download-ocr-and-read-invoice();
 
     // --- Alertes
     in property <[AlertRow]> alerts;
@@ -260,6 +312,45 @@ export component AppWindow inherits Window {
     in property <int> upcoming-soon;
     in property <int> active-vehicle-count;
     callback snooze-alert(int /* véhicule */, int /* règle */);
+    // « Fait » : ouvre la saisie préremplie (ou note l'amende payée) ; vrai : une fois passée, dont
+    // la date reste à saisir.
+    callback finish-alert(int /* véhicule */, int /* règle */, bool);
+    // À venir : 0 liste, 1 calendrier (mois décalé de `calendar-shift`).
+    in-out property <int> upcoming-view: 0;
+    in-out property <int> calendar-shift: 0;
+    in property <string> calendar-title;
+    in property <[CalendarDay]> calendar-days;
+    callback show-calendar();
+    callback export-calendar();
+    // --- Tous les véhicules (section 7) : colonne de tri, voir controller/fleet.rs.
+    in property <[FleetRow]> fleet-rows;
+    in-out property <int> fleet-sort: 0;
+    in-out property <bool> fleet-descending: false;
+    callback show-fleet();
+    changed section => {
+        if root.section == 7 {
+            root.show-fleet();
+        }
+    }
+    // --- Import d'un historique CSV
+    in property <ImportView> import-view;
+    in property <[ImportVehicle]> import-vehicles;
+    in property <[string]> import-choices;
+    in property <[ImportColumn]> import-columns;
+    in property <[ImportPreview]> import-rows;
+    callback import-history();
+    callback import-target(int, int);
+    callback import-role(int, int);
+    callback import-order(bool);
+    callback import-save();
+    callback import-undo();
+    callback import-close();
+    // --- Recherche générale
+    in property <[SearchRow]> search-rows;
+    callback search-all(string);
+    callback open-search-result(int);
+    property <bool> show-search;
+    property <bool> show-settings;
     callback unsnooze-alert(int, int);
     in-out property <bool> notifications-enabled;
     callback notifications-changed(bool);
@@ -277,7 +368,14 @@ export component AppWindow inherits Window {
     in property <string> password-error;
     in property <bool> password-startup;
     // --- Fichier du lancement impossible à ouvrir : la raison (vide : tout va bien).
-    in property <string> start-problem;
+    in-out property <string> start-problem;
+    // Vrai au lancement (aucun fichier ouvert) ; faux quand un autre fichier reste ouvert.
+    in property <bool> problem-at-start;
+    // Second emplacement des copies de sécurité (vide : aucun).
+    in property <string> backup-dir;
+    callback choose-backup-dir();
+    callback clear-backup-dir();
+    callback open-journal();
     callback retry-start();
     callback password-open(int);
     callback password-submit(string, string, string);
@@ -337,7 +435,7 @@ export component AppWindow inherits Window {
     }
     // Clés des transitions de page : quand l'une change, la nouvelle page apparaît en fondu.
     property <string> content-key: root.section + "/" + root.selected-id + "/" + root.editor + "/" + (root.maintenance-editing ? 1 : 0) + "/" + (root.has-vehicle ? 1 : 0);
-    property <string> tab-key: root.page + "/" + root.maintenance-view + "/" + root.papers-view + "/" + root.costs-view;
+    property <string> tab-key: root.page + "/" + root.maintenance-view + "/" + root.papers-view + "/" + root.costs-view + "/" + root.fleet-view;
     // Incrémenté à chaque message (même répété) : le message réapparaît en fondu.
     in-out property <int> status-tick;
     in property <string> status-a;
@@ -407,7 +505,7 @@ export component AppWindow inherits Window {
         if status-code == 43 { return @tr("Scan de la carte grise joint : {}", status-a); }
         if status-code == 44 { return @tr("Carte grise supprimée."); }
         if status-code == 45 { return @tr("Carte grise enregistrée. Rubriques à vérifier : {}.", status-a); }
-        if status-code == 46 { return @tr("Joignez d'abord une photo ou un scan en image (JPEG, PNG ou WebP) de la carte grise : un PDF ne peut pas être lu automatiquement."); }
+        if status-code == 46 { return @tr("Joignez d'abord une photo ou un scan de la carte grise (JPEG, PNG, WebP ou PDF)."); }
         if status-code == 47 { return @tr("Rubriques lues : {}, dont {} à vérifier. Contrôlez-les face au scan, puis enregistrez.", status-a, status-b); }
         if status-code == 48 { return @tr("Lecture impossible : {}", status-a); }
         if status-code == 49 { return @tr("Aucune rubrique reconnue : essayez une photo plus nette, à plat, bien éclairée et sans reflet."); }
@@ -430,7 +528,7 @@ export component AppWindow inherits Window {
         if status-code == 66 { return @tr("Fichier protégé par mot de passe et chiffré."); }
         if status-code == 67 { return @tr("Mot de passe changé."); }
         if status-code == 69 { return @tr("Au démarrage de l'ordinateur, Rouage vérifiera les échéances de « {} » et les signalera par une notification, sans ouvrir de fenêtre.", status-a); }
-        if status-code == 70 { return @tr("Rappels au démarrage désactivés."); }
+        if status-code == 70 { return @tr("« {} » ne sera plus vérifié au démarrage de l'ordinateur.", status-a); }
         if status-code == 71 { return @tr("Impossible de modifier le lancement au démarrage : {}", status-a); }
         if status-code == 68 { return @tr("Mot de passe retiré : le fichier est de nouveau en clair."); }
         if status-code == 72 { return @tr("Relevé supprimé."); }
@@ -440,17 +538,35 @@ export component AppWindow inherits Window {
         if status-code == 76 { return @tr("Attention : ce fichier semble encore ouvert sur l'ordinateur « {} ». Fermez-le là-bas pour ne pas perdre de saisies.", status-a); }
         if status-code == 77 { return @tr("Par sécurité, seuls les PDF et les images s'ouvrent directement. Copié vers {}.", status-a); }
         if status-code == 78 { return @tr("« {} » est toujours introuvable.", status-a); }
+        if status-code == 79 { return @tr("Un kilométrage ne peut pas être relevé dans le futur ({}).", status-a); }
+        if status-code == 80 { return @tr("La copie de sécurité n'a pas pu être faite : {}", status-a); }
+        if status-code == 81 { return @tr("Les copies de sécurité iront aussi dans {}.", status-a); }
+        if status-code == 82 { return @tr("Second dossier retiré : les copies déjà faites y restent."); }
+        if status-code == 83 { return @tr("Aucune erreur notée jusqu'ici."); }
+        if status-code == 84 { return @tr("Fiche enregistrée."); }
+        if status-code == 85 { return @tr("Fiche supprimée."); }
+        if status-code == 86 { return @tr("Champ à remplir : {}.", status-a); }
+        if status-code == 87 { return @tr("Pièce sortie du stock, il en reste {}.", status-a); }
+        if status-code == 88 { return @tr("Échéances exportées vers {}. Ouvrez ce fichier pour les ajouter à votre agenda.", status-a); }
+        if status-code == 89 { return @tr("« {} » n'est pas un tableau lisible. Depuis Excel ou l'autre application, enregistrez-le en CSV.", status-a); }
+        if status-code == 90 { return @tr("Import annulé : le carnet est comme avant."); }
+        if status-code == 91 { return @tr("Copié vers {}. Documents illisibles, non repris : {}.", status-a, status-b); }
+        if status-code == 92 { return @tr("Facture lue, {} information(s) reprise(s). Vérifiez-les avant d'enregistrer.", status-a); }
+        if status-code == 93 { return @tr("Rien de reconnu dans cette facture : essayez une photo plus nette, à plat et sans reflet."); }
+        if status-code == 94 { return @tr("Facture lue : elle n'apporte rien de plus à cette fiche."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || (status-code >= 74 && status-code <= 76) || status-code == 78 || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 93 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 86 || status-code == 89 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
-    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord.
+    // Zone principale : 0 véhicules (ou accueil), 1 carnet d'adresses, 2 tableau de bord,
+    // 3 statistiques, 4 conducteurs, 5 stock de pièces, 7 tous les véhicules.
     in-out property <int> section: 0;
     in-out property <int> page: 0;
+    property <int> tab-count: root.fleet ? Tab.count + 1 : Tab.count;
     changed page => {
         if root.page == Tab.recap {
             root.show-recap();
@@ -495,13 +611,36 @@ export component AppWindow inherits Window {
     property <bool> show-about;
     property <bool> has-vehicle: root.selected-id > 0;
     // Dialogue de saisie ouvert (plein, amende, pneus…) : Ctrl+S l'enregistre via `submit-request`.
-    property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0;
+    property <bool> form-dialog-open: root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.record-form.id >= 0;
     property <int> submit-request;
 
     function go-to(p: int) {
         if root.has-vehicle && !root.editing {
             root.section = 0;
             root.page = p;
+        }
+    }
+    // Onglet et vue où traiter une alerte (identifiants : voir controller/alerts.rs).
+    function show-alert(rule: int) {
+        if rule == 0 || rule == -2 {
+            root.page = Tab.inspections;
+        } else if rule == -1 {
+            root.papers-view = 1;
+            root.page = Tab.registration;
+        } else if rule > 0 {
+            root.page = Tab.alerts;
+        } else if rule <= -400000 {
+            root.papers-view = 2;
+            root.page = Tab.registration;
+        } else if rule <= -300000 {
+            root.maintenance-view = 2;
+            root.page = Tab.maintenance;
+        } else if rule <= -200000 {
+            root.maintenance-view = 1;
+            root.page = Tab.maintenance;
+        } else {
+            root.costs-view = 0;
+            root.page = Tab.costs;
         }
     }
     function start-maintenance() {
@@ -606,6 +745,13 @@ export component AppWindow inherits Window {
             }
             MenuSeparator { }
             MenuItem {
+                title: @tr("Importer un historique (CSV)…");
+                enabled: root.file-name != "" && !root.modal-open;
+                activated => {
+                    root.import-history();
+                }
+            }
+            MenuItem {
                 title: @tr("Exporter le journal (CSV)…");
                 enabled: root.file-name != "" && !root.modal-open;
                 activated => {
@@ -617,6 +763,13 @@ export component AppWindow inherits Window {
                 enabled: root.has-vehicle && !root.modal-open;
                 activated => {
                     root.export-pdf();
+                }
+            }
+            MenuItem {
+                title: @tr("Préparer un dossier de vente (PDF)…");
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.show-sale = true;
                 }
             }
             MenuSeparator { }
@@ -665,6 +818,20 @@ export component AppWindow inherits Window {
                     }
                 }
                 MenuItem {
+                    title: root.backup-dir == "" ? @tr("Copier aussi dans un second dossier…") : @tr("Second dossier des copies : {}", root.backup-dir);
+                    enabled: !root.modal-open;
+                    activated => {
+                        root.choose-backup-dir();
+                    }
+                }
+                if root.backup-dir != "": MenuItem {
+                    title: @tr("Ne plus copier dans le second dossier");
+                    enabled: !root.modal-open;
+                    activated => {
+                        root.clear-backup-dir();
+                    }
+                }
+                MenuItem {
                     title: @tr("Compacter le fichier");
                     enabled: !root.modal-open;
                     activated => {
@@ -673,6 +840,13 @@ export component AppWindow inherits Window {
                 }
             }
             MenuSeparator { }
+            MenuItem {
+                title: @tr("Réglages…");
+                enabled: !root.modal-open;
+                activated => {
+                    root.show-settings = true;
+                }
+            }
             MenuItem {
                 title: @tr("Quitter");
                 shortcut: @keys(Control + Q);
@@ -808,6 +982,29 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Travaux à prévoir");
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.maintenance-view = 2;
+                    root.go-to(Tab.maintenance);
+                }
+            }
+            MenuItem {
+                title: @tr("Documents et garanties");
+                enabled: root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.papers-view = 2;
+                    root.go-to(Tab.registration);
+                }
+            }
+            MenuItem {
+                title: @tr("Trajets, états des lieux, sinistres");
+                enabled: root.fleet && root.has-vehicle && !root.modal-open;
+                activated => {
+                    root.go-to(Tab.fleet);
+                }
+            }
+            MenuItem {
                 title: @tr("Fiche");
                 shortcut: @keys(Control + "9");
                 enabled: root.has-vehicle && !root.modal-open;
@@ -821,7 +1018,7 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + PageDown);
                 enabled: root.has-vehicle && !root.modal-open;
                 activated => {
-                    root.go-to(Math.mod(root.page + 1, Tab.count));
+                    root.go-to(Math.mod(root.page + 1, root.tab-count));
                 }
             }
             MenuItem {
@@ -829,7 +1026,7 @@ export component AppWindow inherits Window {
                 shortcut: @keys(Control + PageUp);
                 enabled: root.has-vehicle && !root.modal-open;
                 activated => {
-                    root.go-to(Math.mod(root.page + Tab.count - 1, Tab.count));
+                    root.go-to(Math.mod(root.page + root.tab-count - 1, root.tab-count));
                 }
             }
             MenuSeparator { }
@@ -876,11 +1073,54 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Rechercher un véhicule");
+                title: @tr("Conducteurs");
+                enabled: root.fleet && !root.modal-open;
+                activated => {
+                    root.editor = 0;
+                    root.section = 4;
+                }
+            }
+            MenuItem {
+                title: @tr("Stock de pièces");
+                enabled: root.fleet && !root.modal-open;
+                activated => {
+                    root.editor = 0;
+                    root.section = 5;
+                }
+            }
+            Menu {
+                title: @tr("Niveau d'options");
+                MenuItem {
+                    title: @tr("Particulier");
+                    checkable: true;
+                    checked: !root.fleet;
+                    activated => {
+                        root.set-fleet(false);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Petit parc : conducteurs, trajets, sinistres, stock");
+                    checkable: true;
+                    checked: root.fleet;
+                    activated => {
+                        root.set-fleet(true);
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Tous les véhicules");
+                enabled: !root.modal-open;
+                activated => {
+                    root.editor = 0;
+                    root.section = 7;
+                }
+            }
+            MenuItem {
+                title: @tr("Rechercher…");
                 enabled: !root.modal-open;
                 shortcut: @keys(Control + F);
                 activated => {
-                    sidebar.focus-search();
+                    root.show-search = true;
                 }
             }
             MenuItem {
@@ -902,7 +1142,7 @@ export component AppWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Rappels au démarrage de l'ordinateur");
+                title: @tr("Rappels de ce fichier au démarrage de l'ordinateur");
                 checkable: true;
                 checked: root.autostart-enabled;
                 activated => {
@@ -988,6 +1228,18 @@ export component AppWindow inherits Window {
                     root.open-url("https://github.com/DRFRrobin/Rouage/releases");
                 }
             }
+            MenuItem {
+                title: @tr("Signaler un problème…");
+                activated => {
+                    root.open-url("https://github.com/DRFRrobin/Rouage/issues/new");
+                }
+            }
+            MenuItem {
+                title: @tr("Journal d'erreurs");
+                activated => {
+                    root.open-journal();
+                }
+            }
             MenuSeparator { }
             MenuItem {
                 title: @tr("À propos de Rouage");
@@ -1048,7 +1300,7 @@ export component AppWindow inherits Window {
         HorizontalLayout {
             vertical-stretch: 1;
 
-            sidebar := Sidebar {
+            Sidebar {
                 vehicles: root.vehicles;
                 selected-id: root.selected-id;
                 file-name: root.file-name;
@@ -1068,6 +1320,11 @@ export component AppWindow inherits Window {
                     root.editor = 0;
                     root.section = 2;
                 }
+                fleet: root.fleet;
+                show-section(s) => {
+                    root.editor = 0;
+                    root.section = s;
+                }
                 upcoming-count: root.upcoming-overdue + root.upcoming-soon;
                 upcoming-overdue: root.upcoming-overdue > 0;
                 new-vehicle => {
@@ -1078,6 +1335,9 @@ export component AppWindow inherits Window {
                 }
                 filter-changed(t) => {
                     root.filter-vehicles(t);
+                }
+                search-everywhere => {
+                    root.show-search = true;
                 }
                 open-details => {
                     root.go-to(Tab.details);
@@ -1105,6 +1365,10 @@ export component AppWindow inherits Window {
 
                 if root.section == 0 && root.selected-id == -1: WelcomePage {
                     has-vehicles: root.vehicles.length > 0;
+                    fleet: root.fleet;
+                    set-fleet(f) => {
+                        root.set-fleet(f);
+                    }
                     recent-files: root.recent-files;
                     file-path: root.file-path;
                     new-vehicle => {
@@ -1112,6 +1376,9 @@ export component AppWindow inherits Window {
                     }
                     open-file => {
                         root.open-file();
+                    }
+                    import-history => {
+                        root.import-history();
                     }
                     new-file => {
                         root.new-file();
@@ -1151,12 +1418,43 @@ export component AppWindow inherits Window {
                     unsnooze(v, r) => {
                         root.unsnooze-alert(v, r);
                     }
+                    finish(v, r, p) => {
+                        root.finish-alert(v, r, p);
+                    }
+                    view <=> root.upcoming-view;
+                    month: root.calendar-title;
+                    days: root.calendar-days;
+                    shift <=> root.calendar-shift;
+                    shifted => {
+                        root.show-calendar();
+                    }
+                    export-calendar => {
+                        root.export-calendar();
+                    }
                     open-alert(v, r) => {
-                        root.select-vehicle(v);
-                        root.papers-view = r == -1 ? 1 : root.papers-view;
-                        root.costs-view = r <= -100000 && r > -200000 ? 0 : root.costs-view;
-                        root.maintenance-view = r <= -200000 ? 1 : root.maintenance-view;
-                        root.page = r == 0 ? Tab.inspections : r == -1 ? Tab.registration : r <= -200000 ? Tab.maintenance : r <= -100000 ? Tab.costs : Tab.alerts;
+                        // Permis d'un conducteur : aucun véhicule n'est concerné.
+                        if v == 0 {
+                            root.section = 4;
+                        } else {
+                            root.select-vehicle(v);
+                            root.show-alert(r);
+                        }
+                    }
+                    new-vehicle => {
+                        root.new-vehicle();
+                    }
+                }
+
+                if root.section == 7: FleetPage {
+                    rows: root.fleet-rows;
+                    fleet: root.fleet;
+                    sort <=> root.fleet-sort;
+                    descending <=> root.fleet-descending;
+                    sorted => {
+                        root.show-fleet();
+                    }
+                    open(id) => {
+                        root.select-vehicle(id);
                     }
                     new-vehicle => {
                         root.new-vehicle();
@@ -1201,6 +1499,29 @@ export component AppWindow inherits Window {
                     }
                     request-delete => {
                         root.delete-provider();
+                    }
+                }
+
+                if root.section == 4 || root.section == 5: GlobalRecordsPage {
+                    rows: root.records;
+                    view: root.records-view;
+                    new => {
+                        root.new-record();
+                    }
+                    edit(id) => {
+                        root.edit-record(id);
+                    }
+                    delete(id) => {
+                        root.delete-record(id);
+                    }
+                    act(id) => {
+                        root.act-on-record(id);
+                    }
+                    open-attachment(id) => {
+                        root.open-attachment(id);
+                    }
+                    export => {
+                        root.export-records();
                     }
                 }
 
@@ -1252,6 +1573,10 @@ export component AppWindow inherits Window {
                     remove-item(i) => {
                         root.remove-item(i);
                     }
+                    ocr-state: root.ocr-state;
+                    read-invoice => {
+                        root.read-invoice();
+                    }
                     attach-invoice => {
                         root.attach-invoice();
                     }
@@ -1292,7 +1617,7 @@ export component AppWindow inherits Window {
                                             image-fit: cover;
                                         }
                                         if !root.selected-has-photo: Icon {
-                                            source: Icons.car;
+                                            source: Icons.vehicle(root.vehicle-form.kind);
                                             size: 30px;
                                             color: Theme.ink-faint;
                                         }
@@ -1330,6 +1655,11 @@ export component AppWindow inherits Window {
                                                 color: Theme.ink-muted;
                                                 vertical-alignment: center;
                                             }
+                                            if root.page != Tab.recap && root.current-km != "": Text {
+                                                text: "· " + root.current-km;
+                                                color: Theme.ink-muted;
+                                                vertical-alignment: center;
+                                            }
                                         }
                                     }
                                     HorizontalLayout {
@@ -1357,7 +1687,8 @@ export component AppWindow inherits Window {
                                     }
                                 }
 
-                                HorizontalLayout {
+                                // Résumé sur le seul onglet Récap : ailleurs, la place va au contenu.
+                                if root.page == Tab.recap: HorizontalLayout {
                                     spacing: 12px;
                                     StatCard {
                                         horizontal-stretch: 1;
@@ -1389,7 +1720,19 @@ export component AppWindow inherits Window {
 
                                 TabBar {
                                     current <=> root.page;
-                                    tabs: [
+                                    tabs: root.fleet ? [
+                                        { label: @tr("Récap"), icon: Icons.chart },
+                                        { label: @tr("Entretiens"), icon: Icons.wrench },
+                                        { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
+                                        { label: @tr("Carburant"), icon: Icons.fuel },
+                                        { label: @tr("Frais"), icon: Icons.euro },
+                                        { label: @tr("Alertes"), icon: Icons.alert },
+                                        { label: @tr("Kilométrage"), icon: Icons.gauge },
+                                        { label: @tr("Photos"), icon: Icons.image },
+                                        { label: @tr("Papiers"), icon: Icons.scan },
+                                        { label: @tr("Fiche"), icon: Icons.id-card },
+                                        { label: @tr("Parc"), icon: Icons.folder-open },
+                                    ] : [
                                         { label: @tr("Récap"), icon: Icons.chart },
                                         { label: @tr("Entretiens"), icon: Icons.wrench },
                                         { label: @tr("Contrôles techniques"), icon: Icons.check-circle },
@@ -1453,8 +1796,31 @@ export component AppWindow inherits Window {
                             search(t) => {
                                 root.search-maintenance(t);
                             }
+                            sort <=> root.maintenance-sort;
+                            descending <=> root.maintenance-descending;
+                            sorted => {
+                                root.sort-maintenance();
+                            }
                             open-attachment(id) => {
                                 root.open-attachment(id);
+                            }
+                        }
+                        if root.page == Tab.maintenance && root.maintenance-view == 2: HorizontalLayout {
+                            padding-left: 24px;
+                            padding-top: 20px;
+                            alignment: start;
+                            Segmented {
+                                items: [@tr("Historique"), @tr("Pneus"), @tr("À prévoir")];
+                                current <=> root.maintenance-view;
+                            }
+                        }
+                        if root.page == Tab.fleet: HorizontalLayout {
+                            padding-left: 24px;
+                            padding-top: 20px;
+                            alignment: start;
+                            Segmented {
+                                items: [@tr("Trajets"), @tr("États des lieux"), @tr("Sinistres")];
+                                current <=> root.fleet-view;
                             }
                         }
                         if root.page == Tab.inspections: InspectionsPage {
@@ -1539,20 +1905,11 @@ export component AppWindow inherits Window {
                                 root.edit-rule(id);
                                 root.delete-rule();
                             }
-                            show-inspections => {
-                                root.page = Tab.inspections;
+                            show-alert(r) => {
+                                root.show-alert(r);
                             }
-                            show-insurance => {
-                                root.papers-view = 1;
-                                root.page = Tab.registration;
-                            }
-                            show-fines => {
-                                root.costs-view = 0;
-                                root.page = Tab.costs;
-                            }
-                            show-tires => {
-                                root.maintenance-view = 1;
-                                root.page = Tab.maintenance;
+                            finish(r, p) => {
+                                root.finish-alert(root.selected-id, r, p);
                             }
                         }
                         if root.page == Tab.odometer: OdometerPage {
@@ -1599,7 +1956,7 @@ export component AppWindow inherits Window {
                             padding-top: 20px;
                             spacing: 10px;
                             Segmented {
-                                items: [@tr("Carte grise"), @tr("Assurance")];
+                                items: [@tr("Carte grise"), @tr("Assurance"), @tr("Documents")];
                                 current <=> root.papers-view;
                             }
                             Rectangle {
@@ -1667,6 +2024,29 @@ export component AppWindow inherits Window {
                                 root.delete-registration();
                             }
                         }
+                        if root.records-kind >= 0 && root.records-kind < 5: RecordsPage {
+                            vertical-stretch: 1;
+                            rows: root.records;
+                            view: root.records-view;
+                            new => {
+                                root.new-record();
+                            }
+                            edit(id) => {
+                                root.edit-record(id);
+                            }
+                            delete(id) => {
+                                root.delete-record(id);
+                            }
+                            act(id) => {
+                                root.act-on-record(id);
+                            }
+                            open-attachment(id) => {
+                                root.open-attachment(id);
+                            }
+                            export => {
+                                root.export-records();
+                            }
+                        }
                         if root.page == Tab.details: VehicleFormPage {
                             vertical-stretch: 1;
                             form <=> root.vehicle-form;
@@ -1680,6 +2060,9 @@ export component AppWindow inherits Window {
                             }
                             request-delete => {
                                 root.confirm = 1;
+                            }
+                            prepare-sale => {
+                                root.show-sale = true;
                             }
                         }
                     }
@@ -1961,6 +2344,30 @@ export component AppWindow inherits Window {
             root.export-attachment(id);
         }
     }
+    if root.record-form.id >= 0: RecordDialog {
+        submit-request: root.submit-request;
+        form <=> root.record-form;
+        fields <=> root.record-fields;
+        lines: root.record-lines;
+        close => {
+            root.record-form.id = -1;
+        }
+        save => {
+            root.save-record();
+        }
+        request-delete => {
+            root.delete-record(root.record-form.id);
+        }
+        attach => {
+            root.attach-record-file();
+        }
+        open-attachment(id) => {
+            root.open-attachment(id);
+        }
+        export-attachment(id) => {
+            root.export-attachment(id);
+        }
+    }
     if root.insurance-form.id >= 0: InsuranceDialog {
         submit-request: root.submit-request;
         form <=> root.insurance-form;
@@ -1985,8 +2392,8 @@ export component AppWindow inherits Window {
         }
     }
     if root.ocr-offer: ConfirmDialog {
-        title: @tr("Lire la carte grise automatiquement ?");
-        message: @tr("La lecture se fait sur cet ordinateur : le scan n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite chaque rubrique avant d'enregistrer.");
+        title: root.ocr-for-invoice ? @tr("Lire les factures en photo ?") : @tr("Lire la carte grise automatiquement ?");
+        message: @tr("La lecture se fait sur cet ordinateur : le document n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite le résultat avant d'enregistrer.");
         confirm-text: @tr("Télécharger et lire");
         confirm-icon: Icons.download;
         safe: true;
@@ -1994,7 +2401,11 @@ export component AppWindow inherits Window {
             root.ocr-offer = false;
         }
         confirmed => {
-            root.download-ocr-and-read();
+            if root.ocr-for-invoice {
+                root.download-ocr-and-read-invoice();
+            } else {
+                root.download-ocr-and-read();
+            }
         }
     }
     if root.integrity-problems != "": Modal {
@@ -2053,7 +2464,7 @@ export component AppWindow inherits Window {
     // Au lancement : le fichier n'a pas pu être ouvert. Pas de fermeture par Échap ni par un clic à
     // côté : aucun fichier n'est ouvert.
     if root.start-problem != "" && root.password-mode == 0: Modal {
-        title: @tr("Aucun fichier ouvert");
+        title: root.problem-at-start ? @tr("Aucun fichier ouvert") : @tr("Fichier illisible");
         closable: false;
         card-width: 560px;
         Text {
@@ -2076,13 +2487,17 @@ export component AppWindow inherits Window {
             spacing: 8px;
             alignment: end;
             Button {
-                text: @tr("Quitter");
+                text: root.problem-at-start ? @tr("Quitter") : @tr("Fermer");
                 kind: ButtonKind.ghost;
                 clicked => {
-                    root.quit();
+                    if root.problem-at-start {
+                        root.quit();
+                    } else {
+                        root.start-problem = "";
+                    }
                 }
             }
-            Button {
+            if root.problem-at-start: Button {
                 text: @tr("Nouveau fichier…");
                 clicked => {
                     root.new-file();
@@ -2094,13 +2509,101 @@ export component AppWindow inherits Window {
                     root.open-file();
                 }
             }
-            Button {
+            if root.problem-at-start: Button {
                 text: @tr("Réessayer");
                 kind: ButtonKind.primary;
                 clicked => {
                     root.retry-start();
                 }
             }
+        }
+    }
+    if root.import-view.step > 0: ImportDialog {
+        submit-request: root.submit-request;
+        view: root.import-view;
+        vehicles: root.import-vehicles;
+        choices: root.import-choices;
+        columns: root.import-columns;
+        rows: root.import-rows;
+        set-target(v, t) => {
+            root.import-target(v, t);
+        }
+        set-role(c, r) => {
+            root.import-role(c, r);
+        }
+        set-order(m) => {
+            root.import-order(m);
+        }
+        save => {
+            root.import-save();
+        }
+        undo => {
+            root.import-undo();
+        }
+        close => {
+            root.import-close();
+        }
+    }
+    if root.show-search: SearchDialog {
+        rows: root.search-rows;
+        initial: root.vehicle-filter;
+        search(t) => {
+            root.search-all(t);
+        }
+        open-result(i) => {
+            root.show-search = false;
+            root.open-search-result(i);
+        }
+        close => {
+            root.show-search = false;
+        }
+    }
+    if root.show-sale: SaleDialog {
+        submit-request: root.submit-request;
+        vehicle: root.vehicle-form.name;
+        export(p, f, i, a) => {
+            root.export-sale(p, f, i, a);
+        }
+        close => {
+            root.show-sale = false;
+        }
+    }
+    if root.show-settings: SettingsDialog {
+        fleet: root.fleet;
+        theme-mode <=> root.theme-mode;
+        language: root.language;
+        animations <=> root.animations-enabled;
+        notifications <=> root.notifications-enabled;
+        autostart: root.autostart-enabled;
+        protected: root.file-protected;
+        backup-dir: root.backup-dir;
+        set-fleet(f) => {
+            root.set-fleet(f);
+        }
+        set-language(l) => {
+            root.language-changed(l);
+        }
+        animations-changed(c) => {
+            root.animations-changed(c);
+        }
+        notifications-changed(c) => {
+            root.notifications-changed(c);
+        }
+        autostart-changed(c) => {
+            root.autostart-changed(c);
+        }
+        password => {
+            root.show-settings = false;
+            root.password-open(root.file-protected ? 3 : 2);
+        }
+        choose-backup-dir => {
+            root.choose-backup-dir();
+        }
+        clear-backup-dir => {
+            root.clear-backup-dir();
+        }
+        close => {
+            root.show-settings = false;
         }
     }
     if root.show-help: HelpDialog {
@@ -2148,7 +2651,7 @@ export component AppWindow inherits Window {
 
     // Voile affiché pendant le survol d'un fichier.
     // Une fenêtre de dialogue est ouverte (mêmes conditions que ci-dessus).
-    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.start-problem != "" || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
+    property <bool> modal-open: root.confirm != 0 || root.rule-form.id >= 0 || root.fuel-form.id >= 0 || root.fine-form.id >= 0 || root.tire-form.id >= 0 || root.expense-form.id >= 0 || root.insurance-form.id >= 0 || root.record-form.id >= 0 || root.ocr-offer || root.integrity-problems != "" || root.start-problem != "" || root.import-view.step > 0 || root.show-sale || root.show-search || root.show-settings || root.show-help || root.show-shortcuts || root.password-mode > 0 || root.show-about;
     property <int> modal-closed: 0;
     changed modal-open => {
         if !root.modal-open {

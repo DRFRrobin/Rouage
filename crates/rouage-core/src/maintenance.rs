@@ -186,20 +186,33 @@ impl Maintenance {
 }
 
 /// Minuscules sans accents, pour comparer « Vidange » et « vidange », « frein » et « Freïn ».
+/// L'espace insécable des nombres devient un espace simple.
 pub fn fold(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'à' | 'â' | 'ä' | 'á' => 'a',
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars().flat_map(char::to_lowercase) {
+        let plain = match c {
+            'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
             'î' | 'ï' | 'í' => 'i',
-            'ô' | 'ö' | 'ó' => 'o',
+            'ô' | 'ö' | 'ó' | 'õ' => 'o',
             'ù' | 'û' | 'ü' | 'ú' => 'u',
             'ç' => 'c',
+            'ñ' => 'n',
             'ÿ' => 'y',
+            '\u{a0}' | '\u{202f}' => ' ',
+            'œ' => {
+                out.push('o');
+                'e'
+            }
+            'æ' => {
+                out.push('a');
+                'e'
+            }
             c => c,
-        })
-        .collect()
+        };
+        out.push(plain);
+    }
+    out
 }
 
 #[cfg(test)]

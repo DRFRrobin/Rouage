@@ -79,7 +79,7 @@ pub(super) fn notify_due_blocking(st: &State) {
 
 /// Titre et texte de la notification des échéances dépassées ou proches, s'il y en a.
 fn due_notification(st: &State) -> Option<(String, String)> {
-    let urgent: Vec<AlertRow> = upcoming(st)
+    let urgent: Vec<AlertRow> = all(st)
         .into_iter()
         .filter(|a| (a.status == 1 || a.status == 2) && a.snoozed_until.is_empty())
         .collect();
@@ -100,19 +100,7 @@ fn due_notification(st: &State) -> Option<(String, String)> {
         .iter()
         .take(4)
         .map(|a| {
-            let what = if a.category == -2 {
-                tr("Fin de l'assurance")
-            } else if a.category == -4 {
-                super::tires::notify_label()
-            } else if a.category == -3 {
-                tr("Amende à payer")
-            } else if a.category < 0 {
-                tr("Contrôle technique")
-            } else if !a.label.is_empty() {
-                a.label.to_string()
-            } else {
-                category_name(a.category)
-            };
+            let what = alert_title(a);
             let state = if a.status == 2 {
                 tr("dépassé")
             } else if a.due_date.is_empty() {
@@ -127,6 +115,25 @@ fn due_notification(st: &State) -> Option<(String, String)> {
         lines.push(trf("… et {} autre(s)", &[&(urgent.len() - 4).to_string()]));
     }
     Some((title, lines.join("\n")))
+}
+
+/// Nom court d'une échéance.
+pub(super) fn alert_title(a: &AlertRow) -> String {
+    match a.category {
+        -2 => tr("Fin de l'assurance"),
+        -3 => tr("Amende à payer"),
+        -4 => super::tires::notify_label(),
+        -5 => tr("Contrôle pollution"),
+        -8 => tr("Permis de conduire à renouveler"),
+        c if !a.label.is_empty() || c >= 0 => {
+            if a.label.is_empty() {
+                category_name(c)
+            } else {
+                a.label.to_string()
+            }
+        }
+        _ => tr("Contrôle technique"),
+    }
 }
 
 /// Nom d'une catégorie d'entretien (même ordre que `Labels.categories` d'app.slint).
@@ -165,8 +172,8 @@ fn rank(a: &AlertRow) -> i32 {
     }
 }
 
-/// Échéances triées de tous les véhicules actifs.
-pub(super) fn upcoming(st: &State) -> Vec<AlertRow> {
+/// Toutes les échéances connues des véhicules actifs, triées par urgence.
+fn all(st: &State) -> Vec<AlertRow> {
     let mut rows: Vec<AlertRow> = st
         .store
         .list_vehicles()
@@ -174,6 +181,11 @@ pub(super) fn upcoming(st: &State) -> Vec<AlertRow> {
         .into_iter()
         .filter_map(|v| v.id)
         .flat_map(|id| alerts::vehicle_alerts(st, id).unwrap_or_default())
+        .chain(if super::is_fleet(st) {
+            super::records::driver_alerts(st)
+        } else {
+            Vec::new()
+        })
         .filter(|a| a.active && a.status != 3)
         .map(|mut a| {
             if let Some(d) = snoozed_until(st, &a) {
@@ -184,24 +196,28 @@ pub(super) fn upcoming(st: &State) -> Vec<AlertRow> {
         .collect();
     // En sourdine : après les urgentes, avant les échéances à jour.
     rows.sort_by_key(|a| (rank(a), a.due_date.is_empty(), a.days));
-    let urgent = rows.iter().filter(|a| a.status != 0).count();
-    rows.truncate(urgent + MAX_UP_TO_DATE);
     rows
 }
 
-/// Pire état parmi les alertes actives d'un véhicule : 0 rien, 1 bientôt, 2 dépassé.
+/// Pire état parmi les échéances d'un véhicule : 0 rien (ou véhicule archivé), 1 bientôt,
+/// 2 dépassé. D'après le dernier calcul de [`refresh`].
 pub(super) fn vehicle_level(st: &State, vehicle_id: i64) -> i32 {
-    alerts::vehicle_alerts(st, vehicle_id)
-        .unwrap_or_default()
+    st.all_alerts
+        .borrow()
         .iter()
-        .filter(|a| a.active && (a.status == 1 || a.status == 2) && snoozed_until(st, a).is_none())
+        .filter(|a| i64::from(a.vehicle_id) == vehicle_id && a.snoozed_until.is_empty())
         .map(|a| a.status)
         .max()
         .unwrap_or(0)
 }
 
 pub(super) fn refresh(st: &State, ui: &AppWindow) {
-    let rows = upcoming(st);
+    let mut rows = all(st);
+    *st.all_alerts.borrow_mut() = rows.clone();
+    super::calendar::refresh(st, ui);
+    if ui.get_section() == super::FLEET_SECTION {
+        let _ = super::fleet::refresh(st, ui);
+    }
     let awake = |status| {
         rows.iter()
             .filter(|a| a.status == status && a.snoozed_until.is_empty())
@@ -210,5 +226,7 @@ pub(super) fn refresh(st: &State, ui: &AppWindow) {
     ui.set_upcoming_overdue(awake(2));
     ui.set_upcoming_soon(awake(1));
     ui.set_active_vehicle_count(st.store.list_vehicles().map(|v| v.len()).unwrap_or(0) as i32);
+    let urgent = rows.iter().filter(|a| a.status != 0).count();
+    rows.truncate(urgent + MAX_UP_TO_DATE);
     st.upcoming.set_vec(rows);
 }

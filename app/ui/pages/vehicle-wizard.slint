@@ -5,7 +5,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { Labels, VehicleForm } from "../data.slint";
-import { Button, ButtonKind, FormField, Icon, Icons, Plate, Select, TextField } from "../widgets.slint";
+import { Button, ButtonKind, FormField, Icon, Icons, Plate, Select, DateField, TextField } from "../widgets.slint";
 
 // Pastille d'une étape dans le fil d'Ariane du haut.
 component StepPill inherits Rectangle {
@@ -537,12 +537,10 @@ export component VehicleWizard inherits Rectangle {
                             FormField {
                                 label: @tr("1re mise en circulation (rubrique B)");
                                 hint: @tr("Sert à calculer la date du premier contrôle technique.");
-                                reg-field := TextField {
+                                reg-field := DateField {
                                     large: true;
                                     label: @tr("1re mise en circulation (rubrique B)");
                                     text <=> root.form.first-registration;
-                                    placeholder: @tr("JJ/MM/AAAA");
-                                    icon: Icons.calendar;
                                     accepted => {
                                         root.next();
                                     }
@@ -560,12 +558,10 @@ export component VehicleWizard inherits Rectangle {
                                 spacing: 16px;
                                 FormField {
                                     label: @tr("Date d'achat");
-                                    TextField {
+                                    DateField {
                                         large: true;
                                         label: @tr("Date d'achat");
                                         text <=> root.form.purchase-date;
-                                        placeholder: @tr("JJ/MM/AAAA");
-                                        icon: Icons.calendar;
                                         accepted => {
                                             price-field.focus();
                                         }

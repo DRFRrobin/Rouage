@@ -74,6 +74,9 @@ export component Sidebar inherits Rectangle {
     callback show-address-book();
     callback show-dashboard();
     callback show-stats();
+    // Conducteurs (4) et stock de pièces (5), au niveau « Petit parc ».
+    in property <bool> fleet;
+    callback show-section(int);
     // Échéances proches ou dépassées, affichées à côté de « À venir ».
     in property <int> upcoming-count;
     in property <bool> upcoming-overdue;
@@ -89,10 +92,8 @@ export component Sidebar inherits Rectangle {
     callback archive-vehicle(bool);
     callback delete-vehicle();
 
-    public function focus-search() {
-        search.focus();
-        search.select-all();
-    }
+    // Recherche dans tout le fichier, avec le texte déjà tapé ici.
+    callback search-everywhere();
 
     width: Theme.sidebar-width;
     background: Theme.sidebar;
@@ -132,13 +133,37 @@ export component Sidebar inherits Rectangle {
             padding-left: 14px;
             padding-right: 14px;
             padding-bottom: 10px;
-            search := TextField {
+            spacing: 6px;
+            TextField {
+                horizontal-stretch: 1;
                 on-dark: true;
-                icon: Icons.search;
-                placeholder: @tr("Rechercher un véhicule");
+                placeholder: @tr("Filtrer les véhicules");
                 text <=> root.filter;
                 edited(t) => {
                     root.filter-changed(t);
+                }
+                accepted => {
+                    root.search-everywhere();
+                }
+            }
+            search-all := TouchArea {
+                width: 34px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: @tr("Rechercher dans tout le fichier");
+                accessible-action-default => {
+                    root.search-everywhere();
+                }
+                clicked => {
+                    root.search-everywhere();
+                }
+                Rectangle {
+                    border-radius: Theme.radius-sm;
+                    background: search-all.has-hover ? Theme.sidebar-hover : Theme.sidebar-field;
+                    Icon {
+                        source: Icons.search;
+                        color: Theme.sidebar-ink;
+                    }
                 }
             }
         }
@@ -173,6 +198,22 @@ export component Sidebar inherits Rectangle {
                     root.show-stats();
                 }
             }
+            if root.fleet: SidebarLink {
+                text: @tr("Conducteurs");
+                icon: Icons.id-card;
+                on: root.section == 4;
+                clicked => {
+                    root.show-section(4);
+                }
+            }
+            if root.fleet: SidebarLink {
+                text: @tr("Stock de pièces");
+                icon: Icons.archive;
+                on: root.section == 5;
+                clicked => {
+                    root.show-section(5);
+                }
+            }
         }
 
         HorizontalLayout {
@@ -180,6 +221,7 @@ export component Sidebar inherits Rectangle {
             padding-right: 18px;
             padding-top: 6px;
             padding-bottom: 6px;
+            spacing: 10px;
             Text {
                 horizontal-stretch: 1;
                 text: @tr("VÉHICULES");
@@ -187,6 +229,24 @@ export component Sidebar inherits Rectangle {
                 font-size: Theme.text-xs;
                 font-weight: Theme.weight-semibold;
                 letter-spacing: 0.6px;
+            }
+            all := TouchArea {
+                width: all-text.preferred-width;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: @tr("Tous les véhicules");
+                accessible-action-default => {
+                    root.show-section(7);
+                }
+                clicked => {
+                    root.show-section(7);
+                }
+                all-text := Text {
+                    text: @tr("Tout voir");
+                    color: root.section == 7 || all.has-hover ? Theme.sidebar-ink : Theme.sidebar-muted;
+                    font-size: Theme.text-xs;
+                    font-weight: Theme.weight-semibold;
+                }
             }
             Text {
                 text: root.vehicles.length;
@@ -304,7 +364,7 @@ export component Sidebar inherits Rectangle {
                                     image-fit: cover;
                                 }
                                 if !v.has-photo: Icon {
-                                    source: Icons.car;
+                                    source: Icons.vehicle(v.kind);
                                     size: 20px;
                                     color: on ? #FFFFFF : Theme.sidebar-muted;
                                 }

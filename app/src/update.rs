@@ -86,7 +86,9 @@ pub fn check() -> Result<Option<Available>, String> {
             Ok(Some(up)) => return Ok(Some(Available::Install(Box::new(up)))),
             Ok(None) => return Ok(None),
             // Release publiée sans signature : on se rabat sur le simple signalement.
-            Err(e) => eprintln!("latest.json indisponible ({e}), essai de version.json"),
+            Err(e) => crate::journal::note(&format!(
+                "latest.json indisponible ({e}), essai de version.json"
+            )),
         }
     }
     check_manual()

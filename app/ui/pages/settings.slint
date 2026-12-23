@@ -1,0 +1,182 @@
+// Réglages : ce que les menus proposent aussi, rassemblé et expliqué.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Button, ButtonKind, Icons, Modal, Segmented, Switch } from "../widgets.slint";
+
+component Setting inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> text;
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        alignment: center;
+        Text {
+            text: root.title;
+            color: Theme.ink;
+            font-weight: Theme.weight-medium;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: Theme.ink-muted;
+            font-size: Theme.text-sm;
+            wrap: word-wrap;
+        }
+    }
+    // Largeur de son contenu, sans quoi un interrupteur flotterait au milieu.
+    VerticalLayout {
+        horizontal-stretch: 0;
+        alignment: center;
+        @children
+    }
+}
+
+component Group inherits Text {
+    color: Theme.ink-faint;
+    font-size: Theme.text-xs;
+    font-weight: Theme.weight-semibold;
+    letter-spacing: 0.5px;
+}
+
+export component SettingsDialog inherits Modal {
+    in property <bool> fleet;
+    in-out property <int> theme-mode;
+    in property <string> language;
+    in-out property <bool> animations;
+    in-out property <bool> notifications;
+    in property <bool> autostart;
+    in property <bool> protected;
+    in property <string> backup-dir;
+    callback set-fleet(bool);
+    callback set-language(string);
+    callback animations-changed(bool);
+    callback notifications-changed(bool);
+    callback autostart-changed(bool);
+    callback password();
+    callback choose-backup-dir();
+    callback clear-backup-dir();
+    title: @tr("Réglages");
+    card-width: 660px;
+
+    ScrollView {
+        height: min(content.preferred-height, root.height - 170px);
+        content := VerticalLayout {
+            spacing: 14px;
+            padding-right: 14px;
+            Group {
+                text: @tr("CE FICHIER");
+            }
+            Setting {
+                title: @tr("Niveau d'options");
+                text: @tr("Petit parc ajoute les conducteurs, les trajets, les états des lieux, les sinistres et le stock de pièces. Changer de niveau n'efface rien.");
+                Segmented {
+                    items: [@tr("Particulier"), @tr("Petit parc")];
+                    current: root.fleet ? 1 : 0;
+                    changed(i) => {
+                        root.set-fleet(i == 1);
+                    }
+                }
+            }
+            Setting {
+                title: @tr("Rappels de ce fichier au démarrage de l'ordinateur");
+                text: @tr("Une notification signale les échéances, sans ouvrir Rouage.");
+                Switch {
+                    width: 30px;
+                    checked: root.autostart;
+                    toggled(c) => {
+                        root.autostart-changed(c);
+                    }
+                }
+            }
+            Setting {
+                title: @tr("Mot de passe");
+                text: root.protected ? @tr("Le fichier est chiffré : il faut le mot de passe pour l'ouvrir.") : @tr("Sans mot de passe, toute personne qui a le fichier peut le lire.");
+                Button {
+                    text: root.protected ? @tr("Changer…") : @tr("Protéger…");
+                    icon: Icons.lock;
+                    clicked => {
+                        root.password();
+                    }
+                }
+            }
+            Setting {
+                title: @tr("Second dossier de copies de sécurité");
+                text: root.backup-dir == "" ? @tr("Un disque externe ou un dossier synchronisé protège aussi d'une panne de l'ordinateur.") : root.backup-dir;
+                HorizontalLayout {
+                    spacing: 6px;
+                    if root.backup-dir != "": Button {
+                        text: @tr("Retirer");
+                        kind: ButtonKind.ghost;
+                        clicked => {
+                            root.clear-backup-dir();
+                        }
+                    }
+                    Button {
+                        text: @tr("Choisir…");
+                        icon: Icons.folder-open;
+                        clicked => {
+                            root.choose-backup-dir();
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            Group {
+                text: @tr("CET ORDINATEUR");
+            }
+            Setting {
+                title: @tr("Thème");
+                Segmented {
+                    items: [@tr("Comme le système"), @tr("Clair"), @tr("Sombre")];
+                    current <=> root.theme-mode;
+                }
+            }
+            Setting {
+                title: @tr("Langue");
+                Segmented {
+                    // Noms des langues dans leur propre langue : jamais traduits.
+                    items: ["Français", "English"];
+                    current: root.language == "en" ? 1 : 0;
+                    changed(i) => {
+                        root.set-language(i == 1 ? "en" : "fr");
+                    }
+                }
+            }
+            Setting {
+                title: @tr("Notifications au lancement");
+                text: @tr("Résume les échéances dépassées et proches quand Rouage s'ouvre.");
+                Switch {
+                    width: 30px;
+                    checked <=> root.notifications;
+                    toggled(c) => {
+                        root.notifications-changed(c);
+                    }
+                }
+            }
+            Setting {
+                title: @tr("Animations");
+                Switch {
+                    width: 30px;
+                    checked <=> root.animations;
+                    toggled(c) => {
+                        root.animations-changed(c);
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        Button {
+            text: @tr("Fermer");
+            kind: ButtonKind.primary;
+            clicked => {
+                root.close();
+            }
+        }
+    }
+}

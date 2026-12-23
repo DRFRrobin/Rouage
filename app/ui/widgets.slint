@@ -1,6 +1,7 @@
 // Composants de base de l'interface (boutons, champs, listes déroulantes, cartes…).
 // Ils ne prennent leurs couleurs, polices et tailles que dans Theme (theme.slint).
 
+import { Dates, MonthGrid } from "data.slint";
 import { Motion, Theme } from "theme.slint";
 
 export global Icons {
@@ -39,6 +40,17 @@ export global Icons {
     out property <image> paperclip: @image-url("icons/paperclip.svg");
     out property <image> refresh: @image-url("icons/refresh.svg");
     out property <image> lock: @image-url("icons/lock.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> motorcycle: @image-url("icons/motorcycle.svg");
+    out property <image> van: @image-url("icons/van.svg");
+    out property <image> truck: @image-url("icons/truck.svg");
+    out property <image> bus: @image-url("icons/bus.svg");
+    out property <image> trailer: @image-url("icons/trailer.svg");
+
+    // Icône d'un type de véhicule (même ordre que VehicleKind::ALL).
+    public pure function vehicle(kind: int) -> image {
+        return kind == 1 ? root.motorcycle : kind == 2 ? root.van : kind == 3 ? root.truck : kind == 4 ? root.bus : kind == 5 ? root.trailer : root.car;
+    }
 }
 
 // Icône monochrome recolorée selon le thème.
@@ -304,6 +316,7 @@ export component TextArea inherits Rectangle {
     in-out property <string> text;
     in property <string> placeholder;
     in property <string> label;
+    callback edited(string);
     forward-focus: input;
     min-height: 88px;
     border-radius: Theme.radius-sm;
@@ -363,6 +376,9 @@ export component TextArea inherits Rectangle {
             width: parent.width - 20px;
             height: parent.height - 16px;
             text <=> root.text;
+            edited => {
+                root.edited(self.text);
+            }
             single-line: false;
             wrap: word-wrap;
             color: Theme.ink;
@@ -900,6 +916,33 @@ export component ColumnHeader inherits Text {
     overflow: elide;
 }
 
+// Titre de colonne qui trie le tableau.
+export component SortHeader inherits Rectangle {
+    in property <string> text;
+    in property <bool> numeric: false; // colonne de chiffres
+    in property <bool> on; // le tableau est trié par cette colonne
+    in property <bool> descending;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    ColumnHeader {
+        width: parent.width;
+        height: parent.height;
+        text: !root.on ? root.text : root.descending ? root.text + " ↓" : root.text + " ↑";
+        color: root.on || area.has-hover ? Theme.ink : Theme.ink-muted;
+        horizontal-alignment: root.numeric ? right : left;
+    }
+}
+
 // Fenêtre modale : voile, carte centrée ; Échap ferme.
 // À l'ouverture, le voile se fond et la carte monte de quelques pixels (Motion.normal).
 export component Modal inherits Rectangle {
@@ -1253,6 +1296,170 @@ export component ScrimFade inherits Rectangle {
         running: !root.gone;
         triggered => {
             root.gone = true;
+        }
+    }
+}
+
+// Champ date : saisie libre, ou choix dans un calendrier (« Hier », « Aujourd'hui »).
+export component DateField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> label;
+    in property <string> placeholder: @tr("JJ/MM/AAAA");
+    in property <bool> enabled: true;
+    in property <bool> error: false;
+    in property <bool> large: false;
+    out property <bool> has-focus: field.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    property <int> shift: 0;
+    property <MonthGrid> grid: Dates.month(root.text, root.shift);
+
+    public function select-all() {
+        field.select-all();
+    }
+    function choose(date: string) {
+        root.text = date;
+        root.edited(date);
+        popup.close();
+    }
+
+    forward-focus: field;
+    height: root.large ? 46px : Theme.control-height;
+    min-width: 120px;
+
+    field := TextField {
+        width: 100%;
+        height: 100%;
+        text <=> root.text;
+        label: root.label;
+        placeholder: root.placeholder;
+        enabled: root.enabled;
+        error: root.error;
+        large: root.large;
+        edited(t) => {
+            root.edited(t);
+        }
+        accepted(t) => {
+            root.accepted(t);
+        }
+    }
+    IconButton {
+        x: parent.width - self.width - 3px;
+        y: (parent.height - self.height) / 2;
+        size: 28px;
+        icon: Icons.calendar;
+        label: @tr("Choisir dans le calendrier");
+        enabled: root.enabled;
+        clicked => {
+            root.shift = 0;
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: min(0px, root.width - self.width);
+        y: root.height + 4px;
+        width: 256px;
+        height: 300px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line-strong;
+            drop-shadow-blur: 12px;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-color: #00000026;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 6px;
+                alignment: start;
+                HorizontalLayout {
+                    IconButton {
+                        icon: Icons.arrow-left;
+                        label: @tr("Mois précédent");
+                        clicked => {
+                            root.shift -= 1;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.grid.title;
+                        color: Theme.ink;
+                        font-weight: Theme.weight-semibold;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    IconButton {
+                        icon: Icons.arrow-right;
+                        label: @tr("Mois suivant");
+                        clicked => {
+                            root.shift += 1;
+                        }
+                    }
+                }
+                Rectangle {
+                    width: 234px;
+                    height: 7 * 28px;
+                    for d[i] in [@tr("lu"), @tr("ma"), @tr("me"), @tr("je"), @tr("ve"), @tr("sa"), @tr("di")]: Text {
+                        x: i * 33px;
+                        y: 0;
+                        width: 33px;
+                        height: 24px;
+                        text: d;
+                        color: Theme.ink-faint;
+                        font-size: Theme.text-sm;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    for i in root.grid.days: Rectangle {
+                        property <int> cell: i + root.grid.offset;
+                        property <bool> on: i + 1 == root.grid.selected;
+                        x: Math.mod(self.cell, 7) * 33px + 2px;
+                        y: 26px + Math.floor(self.cell / 7) * 28px;
+                        width: 29px;
+                        height: 26px;
+                        border-radius: Theme.radius-sm;
+                        border-width: i + 1 == root.grid.today ? 1px : 0px;
+                        border-color: Theme.accent;
+                        background: self.on ? Theme.accent : day-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: (i + 1) + " " + root.grid.title;
+                        accessible-action-default => {
+                            root.choose(Dates.pick(root.text, root.shift, i + 1));
+                        }
+                        day-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.choose(Dates.pick(root.text, root.shift, i + 1));
+                            }
+                        }
+                        Text {
+                            text: i + 1;
+                            color: parent.on ? Theme.on-accent : Theme.ink;
+                            font-size: Theme.text-sm;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: center;
+                    Button {
+                        small: true;
+                        text: @tr("Hier");
+                        clicked => {
+                            root.choose(Dates.day(-1));
+                        }
+                    }
+                    Button {
+                        small: true;
+                        text: @tr("Aujourd'hui");
+                        clicked => {
+                            root.choose(Dates.day(0));
+                        }
+                    }
+                }
+            }
         }
     }
 }

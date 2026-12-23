@@ -6,14 +6,21 @@ use rouage_core::input::{format_date, format_km, non_empty, parse_km};
 use rouage_core::reminders::{
     StoredRule, TEMPLATES, days_to_months, evaluate, km_per_day, months_to_days,
 };
-use rouage_core::{ItemCategory, Km};
+use rouage_core::{ItemCategory, Km, RecordKind};
 
 use slint::ComponentHandle;
 
-use super::{Ctx, Msg, Notice, State, done, inspections, today};
-use crate::{AlertRow, AppWindow, RuleForm};
+use super::costs::ALERT_BASE as FINE_BASE;
+use super::records::{DOCUMENT_BASE, WORK_BASE};
+use super::{Ctx, Msg, Notice, Outcome, State, done, inspections, today};
+use crate::{AlertRow, AppWindow, ItemRow, RuleForm, Tab};
 
 pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
+    let c = ctx.clone();
+    ui.on_finish_alert(move |vehicle, rule, past| {
+        c.run(|st, ui| finish(st, ui, i64::from(vehicle), rule, past))
+    });
+
     let c = ctx.clone();
     ui.on_new_rule(move || {
         c.run(|_, ui| {
@@ -150,6 +157,73 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// « Fait » (ou « Dernière fois ? », `past`) : note ce que l'alerte attend.
+pub(super) fn finish(
+    st: &mut State,
+    ui: &AppWindow,
+    vehicle: i64,
+    rule: i32,
+    past: bool,
+) -> Outcome {
+    // Identifiants négatifs : une plage par sorte d'échéance calculée.
+    let work = (-rule)
+        .checked_sub(WORK_BASE)
+        .filter(|_| (WORK_BASE..DOCUMENT_BASE).contains(&-rule));
+    let fine = (-rule)
+        .checked_sub(FINE_BASE)
+        .filter(|_| (FINE_BASE..2 * FINE_BASE).contains(&-rule));
+    if vehicle != st.selected {
+        super::show(st, ui, vehicle)?;
+    }
+    let tab = ui.global::<Tab>();
+    let mut page = tab.get_maintenance();
+    match rule {
+        0 | -2 => {
+            page = tab.get_inspections();
+            inspections::start_new(st, ui);
+            let mut f = ui.get_inspection_form();
+            f.pollution = rule == -2;
+            if past {
+                f.date = Default::default();
+            }
+            ui.set_inspection_form(f);
+        }
+        1.. => {
+            let category = st.store.get_rule(i64::from(rule))?.category;
+            super::start_new_maintenance(st, ui);
+            let mut f = ui.get_maintenance_form();
+            if past {
+                f.date = Default::default();
+            }
+            ui.set_maintenance_form(f);
+            st.items.set_vec(vec![ItemRow {
+                category: category.index() as i32,
+                ..Default::default()
+            }]);
+        }
+        _ if work.is_some() => {
+            let id = i64::from(work.unwrap_or_default());
+            let work = st.store.get_record(RecordKind::Work, id)?;
+            super::records::finish_work(st, ui, &work);
+        }
+        _ if fine.is_some() => {
+            let mut fine = st.store.get_fine(i64::from(fine.unwrap_or_default()))?;
+            fine.status = rouage_core::FineStatus::Paid;
+            st.store.update_fine(&fine)?;
+            super::costs::refresh(st, ui)?;
+            refresh(st, ui)?;
+            return done(Msg::FineSaved);
+        }
+        _ => return Ok(None),
+    }
+    // Les valeurs proposées ne comptent pas comme une saisie commencée.
+    st.editor_initial = super::editor_values(st, ui, ui.get_editor());
+    ui.set_section(0);
+    ui.set_maintenance_view(0);
+    ui.set_page(page);
+    Ok(None)
+}
+
 fn close(ui: &AppWindow) {
     ui.set_rule_form(RuleForm {
         id: -1,
@@ -194,7 +268,8 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
             last: st
                 .store
                 .list_inspections(vehicle_id)?
-                .first()
+                .iter()
+                .find(|i| !i.pollution)
                 .map(|i| format_date(i.date))
                 .unwrap_or_default()
                 .into(),
@@ -203,11 +278,18 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
         });
     }
 
+    // Contrôle technique dépassé : c'est lui qu'il faut passer, le contrôle pollution suivra.
+    if ct.status != 2
+        && let Some(row) = inspections::pollution_alert(st, vehicle_id)?
+    {
+        rows.push(row);
+    }
     if let Some(row) = super::insurance::alert_row(st, vehicle_id, &v.name)? {
         rows.push(row);
     }
     rows.extend(super::costs::alert_rows(st, vehicle_id, &v.name)?);
     rows.extend(super::tires::alert_rows(st, vehicle_id, &v.name)?);
+    rows.extend(super::records::alert_rows(st, vehicle_id, &v.name)?);
 
     let rules = st.store.list_rules(vehicle_id)?;
     if rules.is_empty() {
@@ -268,13 +350,17 @@ pub(super) fn vehicle_alerts(st: &State, vehicle_id: i64) -> Result<Vec<AlertRow
     Ok(rows)
 }
 
-/// Recharge l'onglet Alertes du véhicule affiché.
+/// Recharge le seul onglet Alertes : le véhicule affiché change, pas les données.
+pub(super) fn show(st: &State) -> Result<(), Notice> {
+    if st.selected > 0 {
+        st.alerts.set_vec(vehicle_alerts(st, st.selected)?);
+    }
+    Ok(())
+}
+
 /// Recharge l'onglet Alertes du véhicule affiché, le tableau de bord et les pastilles des véhicules.
 pub(super) fn refresh(st: &State, ui: &AppWindow) -> Result<(), Notice> {
-    if st.selected > 0 {
-        let rows = vehicle_alerts(st, st.selected)?;
-        st.alerts.set_vec(rows);
-    }
+    show(st)?;
     super::dashboard::refresh(st, ui);
     super::refresh_vehicles(st);
     Ok(())

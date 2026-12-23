@@ -19,18 +19,26 @@ use rouage_storage::{NewAttachment, StorageError, Store, Trash};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 
 mod alerts;
+mod calendar;
 mod costs;
 mod dashboard;
+mod dates;
 mod drop;
 mod export;
+mod fleet;
 mod fuel;
+mod import;
 mod inspections;
 mod insurance;
+mod invoice;
 mod password;
 mod providers;
 mod recap;
+mod records;
 mod registration;
 mod safety;
+mod sale;
+mod search;
 mod stats;
 mod tires;
 
@@ -38,9 +46,10 @@ use crate::files;
 use crate::lock::{FileLock, Locked};
 use crate::settings::{self, Settings};
 use crate::{
-    AlertRow, AppWindow, ExpenseRow, FineRow, FuelRow, InspectionRow, InsuranceRow, ItemRow,
-    MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile, RegSection,
-    TireRow, VehicleForm, VehicleRow, VehicleSummary,
+    AlertRow, AppWindow, ExpenseRow, FineRow, FleetRow, FuelRow, InspectionRow, InsuranceRow,
+    ItemRow, MaintenanceForm, MaintenanceRow, PhotoRow, ProviderRow, ReadingRow, RecentFile,
+    RecordField, RecordRow, RegSection, SearchRow, TireRow, VehicleForm, VehicleRow,
+    VehicleSummary,
 };
 
 /// Messages de la barre d'état ; le texte (traduit) est dans `status-message()` de app.slint.
@@ -124,6 +133,22 @@ enum Msg {
     MaybeOpenElsewhere = 76,
     ExportedNotOpened = 77,
     StillMissing = 78,
+    FutureReading = 79,
+    BackupFailed = 80,
+    BackupDirSet = 81,
+    BackupDirCleared = 82,
+    JournalEmpty = 83,
+    RecordSaved = 84,
+    RecordDeleted = 85,
+    FieldRequired = 86,
+    PartUsed = 87,
+    CalendarExported = 88,
+    NotATable = 89,
+    ImportUndone = 90,
+    SaleFilePartial = 91,
+    InvoiceRead = 92,
+    InvoiceNothing = 93,
+    InvoiceNoNews = 94,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -153,6 +178,7 @@ impl From<StorageError> for Notice {
             StorageError::Odometer(OdometerConflict::HigherThanLater { date, km }) => {
                 Self(Msg::KmHigherThanLater, format_km(km), format_date(date))
             }
+            StorageError::FutureReading(date) => Self::new(Msg::FutureReading, format_date(date)),
             e => Self::new(Msg::Error, e.to_string()),
         }
     }
@@ -185,6 +211,16 @@ struct State {
     inspections: Rc<VecModel<InspectionRow>>,
     alerts: Rc<VecModel<AlertRow>>,
     upcoming: Rc<VecModel<AlertRow>>,
+    /// Toutes les échéances des véhicules actifs, au dernier calcul (dashboard::refresh).
+    all_alerts: RefCell<Vec<AlertRow>>,
+    fleet_rows: Rc<VecModel<FleetRow>>,
+    /// Résultats de la recherche générale, et l'écran que chacun ouvre.
+    search_rows: Rc<VecModel<SearchRow>>,
+    search_index: search::Index,
+    search_hits: Vec<usize>,
+    /// Import en cours de vérification, puis ce que le dernier import a ajouté.
+    import: Option<import::Import>,
+    imported: Option<import::Imported>,
     provider_search: String,
     /// Catégorie affichée dans le carnet d'adresses (`None` : toutes).
     provider_kind: Option<rouage_core::ProviderKind>,
@@ -197,6 +233,12 @@ struct State {
     fines: Rc<VecModel<FineRow>>,
     expenses: Rc<VecModel<ExpenseRow>>,
     tires: Rc<VecModel<TireRow>>,
+    /// Fiches simples : type affiché, liste et champs du formulaire ouvert.
+    record_kind: Option<rouage_core::RecordKind>,
+    records: Rc<VecModel<RecordRow>>,
+    record_fields: Rc<VecModel<RecordField>>,
+    /// Travaux à prévoir dont l'entretien est en cours de saisie (bouton « Fait »).
+    finishing_work: Option<i64>,
     /// Statistiques : véhicule affiché (aucun : tous), année, véhicules de la liste.
     stats_vehicle: Option<i64>,
     stats_year: Option<i16>,
@@ -210,6 +252,10 @@ struct State {
     placeholder: bool,
     /// Empêche une autre fenêtre d'ouvrir le même fichier.
     lock: Option<FileLock>,
+    /// Pourquoi la copie de sécurité de l'ouverture n'a pas pu être faite.
+    backup_error: Option<String>,
+    /// Fichier abîmé dont on propose de restaurer la copie (aucun : le fichier ouvert).
+    restore_from: Option<PathBuf>,
     /// Dernière suppression, annulable tant que son message est affiché.
     undo: Option<Undo>,
     /// L'action en cours vient de supprimer quelque chose : son message propose « Annuler ».
@@ -281,6 +327,13 @@ impl State {
             inspections: Rc::new(VecModel::default()),
             alerts: Rc::new(VecModel::default()),
             upcoming: Rc::new(VecModel::default()),
+            all_alerts: RefCell::default(),
+            fleet_rows: Rc::new(VecModel::default()),
+            search_rows: Rc::new(VecModel::default()),
+            search_index: search::Index::default(),
+            search_hits: Vec::new(),
+            import: None,
+            imported: None,
             provider_search: String::new(),
             provider_kind: None,
             registration: rouage_core::RegistrationCard::default(),
@@ -291,6 +344,10 @@ impl State {
             fines: Rc::new(VecModel::default()),
             expenses: Rc::new(VecModel::default()),
             tires: Rc::new(VecModel::default()),
+            record_kind: None,
+            records: Rc::new(VecModel::default()),
+            record_fields: Rc::new(VecModel::default()),
+            finishing_work: None,
             stats_vehicle: None,
             stats_year: None,
             stats_vehicle_ids: Vec::new(),
@@ -298,6 +355,8 @@ impl State {
             unlock_path: None,
             placeholder,
             lock: None,
+            backup_error: None,
+            restore_from: None,
             undo: None,
             undo_offered: false,
             editor_initial: EditorValues::None,
@@ -305,14 +364,37 @@ impl State {
     }
 }
 
-/// Lancement au démarrage de l'ordinateur : notification des échéances du fichier `path`, sans
-/// fenêtre. Un fichier protégé par mot de passe est ignoré (le mot de passe n'est pas connu).
-pub fn notify_only(path: PathBuf, settings: Settings) {
-    let Ok(store) = Store::open(&path) else {
-        return;
-    };
-    let st = State::new(store, path, settings, false);
-    dashboard::notify_due_blocking(&st);
+/// Lancement au démarrage de l'ordinateur : notification des échéances des fichiers suivis, sans
+/// fenêtre. D'un fichier protégé, on ne peut que rappeler qu'il faut l'ouvrir.
+pub fn notify_only(settings: &Settings) {
+    // Un fichier absent (disque débranché) est sauté : `Store::open` en créerait un vide.
+    for path in settings.watched.iter().filter(|p| p.is_file()) {
+        match Store::open(path) {
+            Ok(store) => {
+                let st = State::new(store, path.clone(), settings.clone(), false);
+                dashboard::notify_due_blocking(&st);
+            }
+            Err(StorageError::PasswordRequired) => crate::notify::show_blocking(
+                "Rouage",
+                &crate::i18n::trf(
+                    "« {} » est protégé : ouvrez-le pour voir ses échéances.",
+                    &[&file_label(path)],
+                ),
+            ),
+            Err(e) => {
+                crate::journal::note(&format!("échéances de {} illisibles : {e}", path.display()))
+            }
+        }
+    }
+}
+
+/// À appeler à la fermeture de la fenêtre.
+pub struct Closing(Rc<RefCell<State>>);
+
+impl Closing {
+    pub fn run(self) {
+        safety::closing_copy(&self.0.borrow());
+    }
 }
 
 #[derive(Clone)]
@@ -340,7 +422,16 @@ impl Ctx {
                     ui.set_undo_tick(ui.get_status_tick());
                 }
             }
-            Err(Notice(msg, a, b)) => set_status(&ui, msg, &a, &b),
+            Err(Notice(msg, a, b)) => {
+                // Erreurs techniques seulement : une date mal saisie n'a rien à faire au journal.
+                if matches!(
+                    msg,
+                    Msg::Error | Msg::FileOpenFailed | Msg::OpenFailed | Msg::OcrFailed
+                ) {
+                    crate::journal::note(&format!("{a} {b}"));
+                }
+                set_status(&ui, msg, &a, &b)
+            }
         }
     }
 }
@@ -373,7 +464,7 @@ pub enum StartState {
     Failed(String),
 }
 
-pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
+pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing {
     let Start {
         store,
         path,
@@ -381,6 +472,7 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
     } = start;
     // Pièces jointes laissées par une saisie abandonnée lors d'un lancement précédent.
     let _ = store.purge_orphan_attachments();
+    let _ = files::fix_thumbnails(&store);
     settings.push_recent(&path);
     settings.save();
     ui.set_theme_mode(settings.theme);
@@ -396,12 +488,16 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
     ui.set_inspections(ModelRc::from(state.inspections.clone()));
     ui.set_alerts(ModelRc::from(state.alerts.clone()));
     ui.set_upcoming(ModelRc::from(state.upcoming.clone()));
+    ui.set_fleet_rows(ModelRc::from(state.fleet_rows.clone()));
+    ui.set_search_rows(ModelRc::from(state.search_rows.clone()));
     ui.set_registration_sections(ModelRc::from(state.registration_sections.clone()));
     ui.set_fuel_rows(ModelRc::from(state.fuel.clone()));
     ui.set_insurance_rows(ModelRc::from(state.insurance.clone()));
     ui.set_fines(ModelRc::from(state.fines.clone()));
     ui.set_expenses(ModelRc::from(state.expenses.clone()));
     ui.set_tires(ModelRc::from(state.tires.clone()));
+    ui.set_records(ModelRc::from(state.records.clone()));
+    ui.set_record_fields(ModelRc::from(state.record_fields.clone()));
     providers::refresh(&state, ui);
     ui.set_today(format_date(today()).into());
     show_file(&state, ui);
@@ -429,11 +525,19 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
     insurance::install(ui, &ctx);
     costs::install(ui, &ctx);
     tires::install(ui, &ctx);
+    dates::install(ui);
+    records::install(ui, &ctx);
     stats::install(ui, &ctx);
     recap::install(ui, &ctx);
     export::install(ui, &ctx);
     alerts::install(ui, &ctx);
     dashboard::install(ui, &ctx);
+    calendar::install(ui, &ctx);
+    fleet::install(ui, &ctx);
+    search::install(ui, &ctx);
+    import::install(ui, &ctx);
+    sale::install(ui, &ctx);
+    invoice::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     password::install(ui, &ctx);
@@ -446,10 +550,12 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
             StartState::Ready(lock) => {
                 let other = lock.other.clone();
                 st.lock = Some(lock);
-                safety::check(&st, ui);
+                safety::check(&mut st, ui);
                 on_file_ready(&st, ui);
                 if let Some(other) = other {
                     set_status(ui, Msg::MaybeOpenElsewhere, &other, "");
+                } else if let Some(e) = &st.backup_error {
+                    set_status(ui, Msg::BackupFailed, e, "");
                 }
             }
             StartState::Protected => {
@@ -457,21 +563,38 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
                 password::ask(&mut st, ui, &path);
             }
             StartState::Failed(problem) => {
-                safety::show_start_problem(&st, ui, &problem);
+                let path = st.path.clone();
+                safety::show_problem(&mut st, ui, &path, &problem);
             }
         }
     }
-    ui.set_autostart_enabled(crate::autostart::is_enabled());
+    ui.set_backup_dir(
+        ctx.state
+            .borrow()
+            .settings
+            .backup_dir
+            .as_ref()
+            .map(|d| d.display().to_string())
+            .unwrap_or_default()
+            .into(),
+    );
     let c = ctx.clone();
     ui.on_autostart_changed(move |on| {
         c.run(|st, ui| {
-            crate::autostart::set_enabled(on)
+            // Rouage n'était plus lancé au démarrage : les fichiers suivis avant ne le sont plus.
+            if !crate::autostart::is_enabled() {
+                st.settings.watched.clear();
+            }
+            let path = st.path.clone();
+            st.settings.set_watched(&path, on);
+            st.settings.save();
+            crate::autostart::set_enabled(!st.settings.watched.is_empty())
                 .map_err(|e| Notice::new(Msg::AutostartFailed, e.to_string()))?;
             ui.set_autostart_enabled(on);
             Ok(Some(if on {
                 Notice::new(Msg::AutostartOn, file_label(&st.path))
             } else {
-                Notice::new(Msg::AutostartOff, "")
+                Notice::new(Msg::AutostartOff, file_label(&st.path))
             }))
         })
     });
@@ -493,6 +616,8 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) {
             Ok(None)
         })
     });
+
+    Closing(ctx.state)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -617,8 +742,21 @@ fn install_file(ui: &AppWindow, ctx: &Ctx) {
             let editor = ui.get_editor();
             select(st, ui, st.selected)?;
             ui.set_editor(editor);
+            records::refresh(st, ui)?;
             dashboard::refresh(st, ui);
             stats::refresh(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
+    ui.on_set_fleet(move |on| {
+        c.run(|st, ui| {
+            // Change seulement ce qui est affiché : aucune donnée n'est effacée.
+            st.store
+                .set_setting(LEVEL_KEY, if on { "fleet" } else { "personal" })?;
+            ui.set_fleet(on);
+            alerts::refresh(st, ui)?;
             Ok(None)
         })
     });
@@ -664,7 +802,10 @@ fn open_path(st: &mut State, ui: &AppWindow, path: &Path) -> Outcome {
 fn opened(st: &State, path: &Path) -> Notice {
     match st.lock.as_ref().and_then(|l| l.other.clone()) {
         Some(other) => Notice::new(Msg::MaybeOpenElsewhere, other),
-        None => Notice::new(Msg::FileOpened, file_label(path)),
+        None => match &st.backup_error {
+            Some(e) => Notice::new(Msg::BackupFailed, e),
+            None => Notice::new(Msg::FileOpened, file_label(path)),
+        },
     }
 }
 
@@ -691,14 +832,28 @@ fn switch_to(st: &mut State, ui: &AppWindow, path: &Path) -> Result<(), Notice> 
                 }
             }
         }
-        r => r.map_err(|e| Notice(Msg::FileOpenFailed, file_label(path), e.to_string()))?,
+        Err(e) => {
+            if matches!(e, StorageError::Damaged) {
+                let text = crate::i18n::trf(
+                    "Impossible d'ouvrir « {} » : {}",
+                    &[&file_label(path), &e.to_string()],
+                );
+                safety::show_problem(st, ui, path, &text);
+            }
+            return Err(Notice(Msg::FileOpenFailed, file_label(path), e.to_string()));
+        }
+        Ok(store) => store,
     };
     use_store(st, ui, store, path)
 }
 
 /// Fait de `store` (ouvert depuis `path`) le fichier courant.
 fn use_store(st: &mut State, ui: &AppWindow, store: Store, path: &Path) -> Result<(), Notice> {
-    st.lock = Some(lock(path)?);
+    let lock = lock(path)?;
+    safety::closing_copy(st);
+    st.lock = Some(lock);
+    st.restore_from = None;
+    let _ = files::fix_thumbnails(&store);
     ui.set_start_problem(SharedString::default());
     // Facture jointe à une saisie abandonnée dans l'ancien fichier.
     let _ = st.store.purge_orphan_attachments();
@@ -742,6 +897,7 @@ fn file_label(path: &Path) -> String {
 fn show_file(st: &State, ui: &AppWindow) {
     ui.set_file_path(st.path.display().to_string().into());
     ui.set_file_name(file_label(&st.path).into());
+    ui.set_autostart_enabled(crate::autostart::is_enabled() && st.settings.is_watched(&st.path));
     let recent: Vec<RecentFile> = st
         .settings
         .recent
@@ -757,6 +913,17 @@ fn show_file(st: &State, ui: &AppWindow) {
         })
         .collect();
     ui.set_recent_files(ModelRc::new(VecModel::from(recent)));
+    ui.set_fleet(is_fleet(st));
+}
+
+/// Section « Tous les véhicules » d'app.slint.
+const FLEET_SECTION: i32 = 7;
+
+/// Réglage du fichier : niveau d'options « Petit parc ».
+const LEVEL_KEY: &str = "level";
+
+fn is_fleet(st: &State) -> bool {
+    st.store.setting(LEVEL_KEY).ok().flatten().as_deref() == Some("fleet")
 }
 
 /// Affiche le premier véhicule de la liste, ou l'accueil si elle est vide.
@@ -800,6 +967,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
             if undo.vehicle > 0 {
                 select(st, ui, undo.vehicle)?;
             } else {
+                records::refresh(st, ui)?;
                 dashboard::refresh(st, ui);
             }
             // Un formulaire ouvert entre-temps sur le même véhicule reste ouvert.
@@ -814,7 +982,7 @@ fn install_vehicles(ui: &AppWindow, ctx: &Ctx) {
     ui.on_select_vehicle(move |id| {
         c.run(|st, ui| {
             ui.set_section(0);
-            select(st, ui, i64::from(id))?;
+            show(st, ui, i64::from(id))?;
             Ok(None)
         })
     });
@@ -943,8 +1111,14 @@ fn refresh_vehicles(st: &State) {
     st.vehicles.set_vec(rows);
 }
 
-/// Affiche le véhicule `id` dans tous les onglets (-1 : aucun).
+/// Affiche le véhicule `id` et recalcule toutes les échéances : après une modification.
 fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
+    show(st, ui, id)?;
+    alerts::refresh(st, ui)
+}
+
+/// Affiche le véhicule `id` dans tous les onglets (-1 : aucun).
+fn show(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     st.selected = id;
     st.search.clear();
     ui.set_maintenance_search(SharedString::default());
@@ -952,7 +1126,6 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     if id <= 0 {
         st.selected = -1;
         ui.set_selected_id(-1);
-        dashboard::refresh(st, ui);
         return Ok(());
     }
     let v = st.store.get_vehicle(id)?;
@@ -961,20 +1134,22 @@ fn select(st: &mut State, ui: &AppWindow, id: i64) -> Result<(), Notice> {
     refresh_photos(st)?;
     refresh_main_photo(st, ui);
     refresh_maintenance(st, ui)?;
-    refresh_readings(st, ui)?;
+    show_readings(st, ui)?;
     registration::refresh(st, ui)?;
     fuel::refresh(st, ui)?;
     insurance::refresh(st, ui)?;
     costs::refresh(st, ui)?;
     tires::refresh(st, ui)?;
     inspections::refresh(st, ui)?;
-    alerts::refresh(st, ui)?;
+    alerts::show(st)?;
     recap::refresh(st, ui)?;
+    records::refresh(st, ui)?;
     ui.set_selected_id(id as i32);
     Ok(())
 }
 
 fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
+    let amount = |a: Option<i64>| a.map(amount_for_input).unwrap_or_default().into();
     VehicleForm {
         id: v.id.unwrap_or_default() as i32,
         kind: v.kind.index() as i32,
@@ -992,11 +1167,7 @@ fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
             DistanceUnit::Miles => 1,
         },
         purchase_date: v.purchase_date.map(format_date).unwrap_or_default().into(),
-        purchase_price: v
-            .purchase_price
-            .map(amount_for_input)
-            .unwrap_or_default()
-            .into(),
+        purchase_price: amount(v.purchase_price),
         purchase_km: v
             .purchase_km
             .map(|k| k.to_string())
@@ -1008,6 +1179,11 @@ fn form_from_vehicle(v: &Vehicle) -> VehicleForm {
             .unwrap_or_default()
             .into(),
         archived: v.archived,
+        monthly_payment: amount(v.monthly_payment),
+        estimated_value: amount(v.estimated_value),
+        sale_date: v.sale_date.map(format_date).unwrap_or_default().into(),
+        sale_price: amount(v.sale_price),
+        yearly_budget: amount(v.yearly_budget),
     }
 }
 
@@ -1031,6 +1207,11 @@ fn apply_form(v: &mut Vehicle, f: &VehicleForm) -> Result<(), Notice> {
     v.purchase_price = amount_field(&f.purchase_price)?;
     v.purchase_km = km_field(&f.purchase_km)?;
     v.first_registration = date_field(&f.first_registration)?;
+    v.monthly_payment = amount_field(&f.monthly_payment)?;
+    v.estimated_value = amount_field(&f.estimated_value)?;
+    v.sale_date = date_field(&f.sale_date)?;
+    v.sale_price = amount_field(&f.sale_price)?;
+    v.yearly_budget = amount_field(&f.yearly_budget)?;
     // L'interface bloque déjà ces cas ; garde-fou si le formulaire évolue.
     if v.issues().iter().any(|i| i.is_blocking()) {
         return Err(Notice::new(Msg::Error, "fiche incomplète"));
@@ -1204,14 +1385,20 @@ fn import_document(st: &State, path: &Path) -> Result<(i64, String), Notice> {
     Ok((id, name))
 }
 
+/// Document que la lecture automatique peut essayer de lire.
+fn is_readable(mime: &str) -> bool {
+    mime == "application/pdf" || files::is_image_mime(mime)
+}
+
 /// Joint un document comme facture de l'entretien en cours de saisie.
 fn attach_invoice_file(st: &State, ui: &AppWindow, path: &Path) -> Outcome {
     let (id, name) = import_document(st, path)?;
     let mut form = ui.get_maintenance_form();
     form.invoice_id = id as i32;
     form.invoice_name = name.into();
+    form.invoice_readable = is_readable(files::mime_for(path));
     ui.set_maintenance_form(form);
-    Ok(None)
+    invoice::attached(st, ui)
 }
 
 fn refresh_photos(st: &State) -> Result<(), Notice> {
@@ -1252,6 +1439,14 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
     });
 
     let c = ctx.clone();
+    ui.on_sort_maintenance(move || {
+        c.run(|st, ui| {
+            refresh_maintenance(st, ui)?;
+            Ok(None)
+        })
+    });
+
+    let c = ctx.clone();
     ui.on_new_maintenance(move || {
         c.run(|st, ui| {
             start_new_maintenance(st, ui);
@@ -1267,10 +1462,10 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 .provider_id
                 .and_then(|p| st.store.provider_name(p).ok())
                 .unwrap_or_default();
-            let invoice_name = m
+            let (invoice_name, invoice_readable) = m
                 .invoice_id
                 .and_then(|i| st.store.attachment_info(i).ok())
-                .map(|i| i.file_name)
+                .map(|i| (i.file_name, is_readable(&i.mime_type)))
                 .unwrap_or_default();
             ui.set_maintenance_form(MaintenanceForm {
                 id,
@@ -1286,6 +1481,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 notes: m.notes.clone().unwrap_or_default().into(),
                 invoice_id: m.invoice_id.unwrap_or_default() as i32,
                 invoice_name: invoice_name.into(),
+                invoice_readable,
             });
             st.items.set_vec(
                 m.items
@@ -1349,8 +1545,10 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 Some(_) => st.store.update_maintenance(&m)?,
                 None => {
                     st.store.insert_maintenance(&m)?;
+                    records::work_finished(st)?;
                 }
             }
+            records::refresh(st, ui)?;
             ui.set_editor(Editor::NONE);
             refresh_maintenance(st, ui)?;
             refresh_readings(st, ui)?;
@@ -1408,6 +1606,7 @@ fn start_new_maintenance(st: &mut State, ui: &AppWindow) {
         date: format_date(today()).into(),
         ..Default::default()
     });
+    st.finishing_work = None;
     st.items.set_vec(vec![blank_item()]);
     open_editor(st, ui, Editor::MAINTENANCE);
 }
@@ -1456,8 +1655,17 @@ fn maintenance_from_form(st: &State, f: &MaintenanceForm) -> Result<Maintenance,
 
 fn refresh_maintenance(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
-    let all = st.store.list_maintenance(st.selected)?;
+    let mut all = st.store.list_maintenance(st.selected)?;
     ui.set_summary(summary(st, &all));
+    // Déjà triés par date, du plus récent au plus ancien ; à valeur égale, cet ordre reste.
+    match ui.get_maintenance_sort() {
+        1 => all.sort_by_key(|m| std::cmp::Reverse(m.km)),
+        2 => all.sort_by_key(|m| std::cmp::Reverse(m.effective_total())),
+        _ => {}
+    }
+    if !ui.get_maintenance_descending() {
+        all.reverse();
+    }
     let mut total = 0;
     let rows: Vec<MaintenanceRow> = all
         .into_iter()
@@ -1528,7 +1736,13 @@ fn install_odometer(ui: &AppWindow, ctx: &Ctx) {
     });
 }
 
+/// Relevés du compteur, et les échéances qui en dépendent.
 fn refresh_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
+    show_readings(st, ui)?;
+    alerts::refresh(st, ui)
+}
+
+fn show_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
     let unit = unit_label(st);
     let mut rows: Vec<ReadingRow> = st
         .store
@@ -1556,7 +1770,5 @@ fn refresh_readings(st: &State, ui: &AppWindow) -> Result<(), Notice> {
             .into(),
     );
     ui.set_today(format_date(today()).into());
-    // Les alertes dépendent du kilométrage, des entretiens et des contrôles.
-    alerts::refresh(st, ui)?;
     Ok(())
 }

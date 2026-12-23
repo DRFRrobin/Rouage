@@ -29,6 +29,11 @@ export struct VehicleForm {
     purchase-km: string,
     first-registration: string,
     archived: bool,
+    monthly-payment: string, // loyer (LOA, LLD)
+    estimated-value: string,
+    sale-date: string,
+    sale-price: string,
+    yearly-budget: string,
 }
 
 export struct PhotoRow {
@@ -61,6 +66,7 @@ export struct MaintenanceForm {
     notes: string,
     invoice-id: int,
     invoice-name: string,
+    invoice-readable: bool, // PDF ou image : lecture automatique possible
 }
 
 export struct ItemRow {
@@ -89,11 +95,15 @@ export global Tab {
     out property <int> photos: 7;
     out property <int> registration: 8;
     out property <int> details: 9;
-    // Nombre d'onglets (navigation Ctrl+Page suivante / précédente).
+    // Trajets, états des lieux et sinistres : niveau « Petit parc » seulement.
+    out property <int> fleet: 10;
+    // Nombre d'onglets sans celui du parc.
     out property <int> count: 10;
 }
 
 export global Labels {
+    // Rôle d'une colonne importée, même ordre que rouage_core::import::Role::ALL.
+    out property <[string]> import-roles: [@tr("Ignorée"), @tr("Date"), @tr("Compteur"), @tr("Quantité"), @tr("Montant total"), @tr("Prix unitaire"), @tr("Plein complet (oui/non)"), @tr("Plein partiel (oui/non)"), @tr("Garage, station ou lieu"), @tr("Libellé"), @tr("Type ou catégorie"), @tr("Notes"), @tr("Véhicule"), @tr("Jour"), @tr("Mois"), @tr("Année")];
     // Même ordre que FuelUnit::ALL.
     out property <[string]> fuel-units: [@tr("Litres"), @tr("kWh")];
     // Même ordre que FineStatus::ALL et ExpenseCategory::ALL.
@@ -190,6 +200,7 @@ export struct InspectionRow {
     price: string,
     defects: string, // première ligne
     report-id: int, // 0 : pas de procès-verbal
+    pollution: bool, // contrôle pollution d'un utilitaire
 }
 
 export struct InspectionForm {
@@ -203,6 +214,8 @@ export struct InspectionForm {
     next-due: string,
     report-id: int,
     report-name: string,
+    pollution: bool, // contrôle pollution d'un utilitaire, et non un contrôle technique
+    can-pollution: bool, // le choix est proposé (utilitaires)
 }
 
 // Prochaine échéance du contrôle technique.
@@ -220,7 +233,7 @@ export struct AlertRow {
     rule-id: int, // 0 : contrôle technique, calculé
     vehicle-id: int,
     vehicle-name: string,
-    category: int, // index dans categories ; -1 : contrôle technique
+    category: int, // index dans categories ; -1 : contrôle technique, -5 : contrôle pollution
     label: string, // libellé libre (vide : celui de la catégorie)
     months: int, // 0 : pas de limite en temps
     km: string, // vide : pas de limite en distance
@@ -482,6 +495,17 @@ export struct YearRow {
 
 // Onglet Récap d'un véhicule : chiffres clés depuis le début, année en cours, graphique du compteur.
 export struct RecapView {
+    // Coût total réel ; vide si rien n'est connu.
+    own-total: string,
+    own-running: string,
+    own-loss: string, // décote, vide sans prix d'achat et valeur
+    own-gain: bool, // le véhicule a pris de la valeur
+    own-rent: string,
+    own-per-month: string,
+    sold: string, // « Vendu le … »
+    budget: string, // budget de l'année, vide si non fixé
+    budget-spent: string,
+    budget-ratio: float, // part dépensée, 1 : tout le budget
     has-spends: bool,
     total: string,
     since: string,
@@ -524,4 +548,147 @@ export struct StatsView {
     years: [YearRow], // toutes les années, pour comparer
     chart: KmChart, // un seul véhicule affiché
     chart-title: string,
+}
+
+// Fiches simples : voir pages/records.slint et controller/records.rs.
+export struct RecordRow {
+    id: int,
+    lead: string, // colonne de gauche (date), vide : absente
+    title: string,
+    detail: string,
+    amount: string,
+    badge: string,
+    level: int, // couleur de la pastille : 0 neutre, 1 bon, 2 à surveiller, 3 urgent
+    action: string, // bouton de la ligne, vide : aucun
+    file-id: int,
+}
+
+export struct RecordStat {
+    label: string,
+    value: string,
+    detail: string,
+    warning: bool,
+}
+
+export struct RecordsView {
+    title: string,
+    note: string,
+    add-text: string,
+    export-text: string,
+    empty-title: string,
+    empty-text: string,
+    stats: [RecordStat],
+}
+
+export struct RecordField {
+    label: string,
+    kind: int, // 0 texte, 1 texte long, 2 date, 3 montant, 4 nombre, 5 choix, 6 texte avec suggestions
+    value: string,
+    index: int,
+    options: [string],
+    required: bool,
+    hint: string,
+}
+
+// Une ligne du formulaire : positions des champs (`right` : -1 si un seul champ).
+export struct RecordLine {
+    left: int,
+    right: int,
+}
+
+export struct RecordForm {
+    id: int, // -1 : fermé, 0 : nouvelle fiche
+    title: string,
+    file-id: int,
+    file-name: string,
+    file-label: string,
+}
+
+// Mois affiché par le calendrier d'un champ date.
+export struct MonthGrid {
+    title: string,
+    offset: int, // jours vides avant le 1er (lundi en premier)
+    days: int,
+    selected: int, // jour choisi, 0 : aucun dans ce mois
+    today: int, // aujourd'hui, 0 : pas dans ce mois
+}
+
+export global Dates {
+    // Mois de la date saisie (ou du jour), décalé de `shift` mois.
+    pure callback month(string, int) -> MonthGrid;
+    pure callback pick(string, int, int) -> string;
+    // Date du jour décalée de quelques jours.
+    pure callback day(int) -> string;
+}
+
+// Calendrier des échéances : une case par jour.
+export struct CalendarEvent {
+    text: string,
+    status: int,
+    vehicle-id: int,
+    rule-id: int,
+}
+
+export struct CalendarDay {
+    day: int,
+    in-month: bool,
+    today: bool,
+    more: int, // échéances du jour qui ne tiennent pas dans la case
+    events: [CalendarEvent],
+}
+
+// Vue de tous les véhicules.
+export struct FleetRow {
+    id: int,
+    name: string,
+    kind: int,
+    plate: string,
+    km: string,
+    due: string, // prochaine échéance, vide si aucune
+    due-date: string,
+    status: int,
+    holder: string, // conducteur à qui le véhicule est confié
+    cost: string, // dépenses de l'année
+}
+
+// Résultat de la recherche générale.
+export struct SearchRow {
+    kind: string,
+    title: string,
+    detail: string,
+}
+
+// Import d'un historique CSV (controller/import.rs).
+export struct ImportView {
+    step: int, // 0 fermé, 1 aperçu et choix, 2 résultat
+    file: string,
+    app: string, // application reconnue, vide pour un tableau simple
+    count: int,
+    summary: string,
+    period: string,
+    skipped-count: int,
+    details: string,
+    ask-order: bool, // jour et mois ne se distinguent pas : demander
+    month-first: bool,
+    can-undo: bool,
+}
+
+export struct ImportVehicle {
+    name: string,
+    target: int, // rang dans la liste des destinations
+}
+
+export struct ImportColumn {
+    header: string,
+    sample: string,
+    role: int, // rang dans Labels.import-roles
+}
+
+export struct ImportPreview {
+    date: string,
+    vehicle: string,
+    kind: string,
+    km: string,
+    label: string,
+    amount: string,
 }

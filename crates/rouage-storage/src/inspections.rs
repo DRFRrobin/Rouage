@@ -7,7 +7,7 @@ use crate::odometer::ReadingOwner;
 use crate::{Result, StorageError, Store};
 
 const COLUMNS: &str =
-    "id, vehicle_id, date, km, provider_id, result, defects, next_due, report_id, price";
+    "id, vehicle_id, date, km, provider_id, result, defects, next_due, report_id, price, pollution";
 
 impl Store {
     /// Enregistre un contrôle et son relevé de compteur ; refusé si le km fait reculer le compteur.
@@ -15,11 +15,11 @@ impl Store {
         if let Some(km) = i.km {
             self.check_odometer(i.vehicle_id, i.date, km, None)?;
         }
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         tx.execute(
             "INSERT INTO inspection (vehicle_id, date, km, provider_id, result, defects, next_due,
-                                     report_id, price)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                                     report_id, price, pollution)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 i.vehicle_id,
                 i.date.to_string(),
@@ -30,6 +30,7 @@ impl Store {
                 i.next_due.map(|d| d.to_string()),
                 i.report_id,
                 i.price,
+                i.pollution,
             ],
         )?;
         let id = tx.last_insert_rowid();
@@ -43,10 +44,10 @@ impl Store {
         if let Some(km) = i.km {
             self.check_odometer(i.vehicle_id, i.date, km, Some(ReadingOwner::Inspection(id)))?;
         }
-        let tx = self.conn.unchecked_transaction()?;
+        let tx = self.write()?;
         let n = tx.execute(
             "UPDATE inspection SET date = ?2, km = ?3, provider_id = ?4, result = ?5, defects = ?6,
-                    next_due = ?7, report_id = ?8, price = ?9
+                    next_due = ?7, report_id = ?8, price = ?9, pollution = ?10
              WHERE id = ?1",
             params![
                 id,
@@ -58,6 +59,7 @@ impl Store {
                 i.next_due.map(|d| d.to_string()),
                 i.report_id,
                 i.price,
+                i.pollution,
             ],
         )?;
         if n == 0 {
@@ -127,6 +129,7 @@ fn row_to_inspection(r: &Row<'_>) -> rusqlite::Result<Inspection> {
         next_due: next_due.and_then(|s| s.parse().ok()),
         report_id: r.get(8)?,
         price: r.get(9)?,
+        pollution: r.get(10)?,
     })
 }
 

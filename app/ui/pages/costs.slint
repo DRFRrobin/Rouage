@@ -3,7 +3,7 @@
 import { ListView } from "std-widgets.slint";
 import { Motion, Theme } from "../theme.slint";
 import { CostsSummary, ExpenseForm, ExpenseRow, FineForm, FineRow, Labels } from "../data.slint";
-import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, TextField } from "../widgets.slint";
+import { Badge, BadgeKind, Button, ButtonKind, DeleteButton, ColumnHeader, ComboField, EmptyState, FormField, Icon, IconButton, Icons, Modal, Segmented, Select, StatCard, TextArea, DateField, TextField } from "../widgets.slint";
 import { DocumentSlot } from "document-slot.slint";
 
 export component CostsPage inherits VerticalLayout {
@@ -381,14 +381,12 @@ export component FineDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Date de l'infraction");
             required: true;
-            TextField {
+            DateField {
                 init => {
                     self.focus();
                     self.select-all();
                 }
                 text <=> root.form.date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
                 edited(t) => {
                     root.date-edited(t);
                 }
@@ -398,10 +396,8 @@ export component FineDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Payer avant le");
             hint: @tr("Date de majoration indiquée sur l'avis.");
-            TextField {
+            DateField {
                 text <=> root.form.pay-before;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
     }
@@ -526,10 +522,8 @@ export component ExpenseDialog inherits Modal {
             horizontal-stretch: 1;
             label: @tr("Date");
             required: true;
-            TextField {
+            DateField {
                 text <=> root.form.date;
-                placeholder: @tr("JJ/MM/AAAA");
-                icon: Icons.calendar;
             }
         }
         FormField {
