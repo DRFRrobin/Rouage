@@ -30,6 +30,7 @@ mod fuel;
 mod import;
 mod inspections;
 mod insurance;
+mod invoice;
 mod password;
 mod providers;
 mod recap;
@@ -145,6 +146,9 @@ enum Msg {
     NotATable = 89,
     ImportUndone = 90,
     SaleFilePartial = 91,
+    InvoiceRead = 92,
+    InvoiceNothing = 93,
+    InvoiceNoNews = 94,
 }
 
 /// Formulaire de saisie affiché en pleine page (même valeurs que la propriété `editor` d'app.slint).
@@ -533,6 +537,7 @@ pub fn install(ui: &AppWindow, start: Start, mut settings: Settings) -> Closing 
     search::install(ui, &ctx);
     import::install(ui, &ctx);
     sale::install(ui, &ctx);
+    invoice::install(ui, &ctx);
     drop::install(ui, &ctx);
     safety::install(ui, &ctx);
     password::install(ui, &ctx);
@@ -1380,14 +1385,20 @@ fn import_document(st: &State, path: &Path) -> Result<(i64, String), Notice> {
     Ok((id, name))
 }
 
+/// Document que la lecture automatique peut essayer de lire.
+fn is_readable(mime: &str) -> bool {
+    mime == "application/pdf" || files::is_image_mime(mime)
+}
+
 /// Joint un document comme facture de l'entretien en cours de saisie.
 fn attach_invoice_file(st: &State, ui: &AppWindow, path: &Path) -> Outcome {
     let (id, name) = import_document(st, path)?;
     let mut form = ui.get_maintenance_form();
     form.invoice_id = id as i32;
     form.invoice_name = name.into();
+    form.invoice_readable = is_readable(files::mime_for(path));
     ui.set_maintenance_form(form);
-    Ok(None)
+    invoice::attached(st, ui)
 }
 
 fn refresh_photos(st: &State) -> Result<(), Notice> {
@@ -1451,10 +1462,10 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 .provider_id
                 .and_then(|p| st.store.provider_name(p).ok())
                 .unwrap_or_default();
-            let invoice_name = m
+            let (invoice_name, invoice_readable) = m
                 .invoice_id
                 .and_then(|i| st.store.attachment_info(i).ok())
-                .map(|i| i.file_name)
+                .map(|i| (i.file_name, is_readable(&i.mime_type)))
                 .unwrap_or_default();
             ui.set_maintenance_form(MaintenanceForm {
                 id,
@@ -1470,6 +1481,7 @@ fn install_maintenance(ui: &AppWindow, ctx: &Ctx) {
                 notes: m.notes.clone().unwrap_or_default().into(),
                 invoice_id: m.invoice_id.unwrap_or_default() as i32,
                 invoice_name: invoice_name.into(),
+                invoice_readable,
             });
             st.items.set_vec(
                 m.items

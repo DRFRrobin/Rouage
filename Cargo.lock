@@ -4713,7 +4713,7 @@ dependencies = [
 
 [[package]]
 name = "rouage"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "cargo-packager-updater",
  "hayro",
@@ -4738,16 +4738,18 @@ dependencies = [
 
 [[package]]
 name = "rouage-core"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "rouage-ocr"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
+ "hayro",
  "image",
+ "jiff",
  "ocrs",
  "rouage-core",
  "rten",
@@ -4757,7 +4759,7 @@ dependencies = [
 
 [[package]]
 name = "rouage-storage"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "rouage-core",

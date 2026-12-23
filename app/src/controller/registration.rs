@@ -21,11 +21,11 @@ thread_local! {
 }
 
 /// État de la lecture automatique affiché dans l'onglet.
-struct Ocr;
+pub(super) struct Ocr;
 impl Ocr {
-    const IDLE: i32 = 0;
-    const DOWNLOADING: i32 = 1;
-    const READING: i32 = 2;
+    pub(super) const IDLE: i32 = 0;
+    pub(super) const DOWNLOADING: i32 = 1;
+    pub(super) const READING: i32 = 2;
 }
 
 pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
@@ -41,6 +41,7 @@ pub(super) fn install(ui: &AppWindow, ctx: &Ctx) {
                 return Err(Notice::new(Msg::OcrNeedsImage, ""));
             }
             if !ocr::ready() {
+                ui.set_ocr_for_invoice(false);
                 ui.set_ocr_offer(true);
                 return Ok(None);
             }
@@ -307,7 +308,7 @@ fn show_view(st: &State, ui: &AppWindow) {
                 .store
                 .attachment_data(id)
                 .ok()
-                .and_then(|b| files::to_slint_image(&b));
+                .and_then(|b| files::page_image(&b));
             (name, image)
         }
         None => (String::new(), None),

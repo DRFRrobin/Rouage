@@ -27,6 +27,11 @@ pub fn pick_images() -> Vec<PathBuf> {
 
 /// Facture : PDF ou photo.
 pub fn pick_document() -> Option<PathBuf> {
+    // Essais automatiques (versions de développement seulement) : pas de fenêtre de choix.
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("ROUAGE_DOCUMENT_FILE") {
+        return Some(PathBuf::from(path));
+    }
     rfd::FileDialog::new()
         .set_title("Rouage")
         .add_filter("PDF, images", &["pdf", "jpg", "jpeg", "png", "webp"])
@@ -138,7 +143,7 @@ fn is_rotated(head: &[u8]) -> bool {
 }
 
 /// Refait une fois par fichier les miniatures enregistrées couchées par les versions d'avant la
-/// 0.1.34.
+/// 0.2.0.
 pub fn fix_thumbnails(store: &Store) -> Result<(), StorageError> {
     const DONE: &str = "thumbnails_oriented";
     if store.setting(DONE)?.is_some() {
@@ -176,6 +181,19 @@ pub fn jpeg_for_print(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
         .encode_image(&img.to_rgb8())
         .ok()?;
     Some(out)
+}
+
+/// Photo ou première page d'un PDF, affichable par Slint.
+pub fn page_image(bytes: &[u8]) -> Option<Image> {
+    if !rouage_ocr::pdf::is_pdf(bytes) {
+        return to_slint_image(bytes);
+    }
+    let page = rouage_ocr::pdf::first_page(bytes, 1_600).ok()?;
+    Some(Image::from_rgb8(SharedPixelBuffer::clone_from_slice(
+        page.as_raw(),
+        page.width(),
+        page.height(),
+    )))
 }
 
 /// Image affichable par Slint à partir d'octets JPEG, PNG ou WebP.

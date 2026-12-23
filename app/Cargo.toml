@@ -28,7 +28,7 @@ rouage-storage.workspace = true
 krilla = { version = "0.8", default-features = false, features = ["pdf", "raster-images"] }
 # Lecteur PDF en Rust pur : factures jointes au dossier de vente, et leur lecture automatique.
 # Même version que celle de krilla.
-hayro = "0.7"
+hayro.workspace = true
 skrifa = "0.42"
 serde_json = "1"
 slint.workspace = true

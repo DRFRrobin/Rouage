@@ -3,7 +3,7 @@ resolver = "3"
 members = ["app", "crates/*"]
 
 [workspace.package]
-version = "0.1.34"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
@@ -24,6 +24,8 @@ slint-build = "~1.19"
 rfd = "0.18"
 # Miniatures des photos (JPEG, PNG, WebP seulement, pour limiter la taille du binaire).
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+# Lecture et rendu des PDF joints, en Rust pur.
+hayro = "0.7"
 # Ouvre une pièce jointe avec l'application par défaut du système.
 open = "5.3"
 

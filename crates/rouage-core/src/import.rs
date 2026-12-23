@@ -800,9 +800,18 @@ pub fn item_category(words: &str) -> Option<ItemCategory> {
         (&["batterie", "battery"], ItemCategory::Battery),
         (&["filtre"], ItemCategory::Other),
     ];
+    // Au début d'un mot : « voile » ne parle pas d'huile (« oil »).
+    let starts = |w: &str| {
+        words.match_indices(w).any(|(i, _)| {
+            words[..i]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !c.is_alphabetic())
+        })
+    };
     WORDS
         .iter()
-        .find(|(list, _)| list.iter().any(|w| words.contains(w)))
+        .find(|(list, _)| list.iter().any(|w| starts(w)))
         .map(|(_, c)| *c)
 }
 

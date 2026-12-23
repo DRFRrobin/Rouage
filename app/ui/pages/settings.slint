@@ -24,7 +24,9 @@ component Setting inherits HorizontalLayout {
             wrap: word-wrap;
         }
     }
+    // Largeur de son contenu, sans quoi un interrupteur flotterait au milieu.
     VerticalLayout {
+        horizontal-stretch: 0;
         alignment: center;
         @children
     }
@@ -80,6 +82,7 @@ export component SettingsDialog inherits Modal {
                 title: @tr("Rappels de ce fichier au démarrage de l'ordinateur");
                 text: @tr("Une notification signale les échéances, sans ouvrir Rouage.");
                 Switch {
+                    width: 30px;
                     checked: root.autostart;
                     toggled(c) => {
                         root.autostart-changed(c);
@@ -147,6 +150,7 @@ export component SettingsDialog inherits Modal {
                 title: @tr("Notifications au lancement");
                 text: @tr("Résume les échéances dépassées et proches quand Rouage s'ouvre.");
                 Switch {
+                    width: 30px;
                     checked <=> root.notifications;
                     toggled(c) => {
                         root.notifications-changed(c);
@@ -156,6 +160,7 @@ export component SettingsDialog inherits Modal {
             Setting {
                 title: @tr("Animations");
                 Switch {
+                    width: 30px;
                     checked <=> root.animations;
                     toggled(c) => {
                         root.animations-changed(c);

@@ -3632,3 +3632,51 @@ msgstr "Fill-ups refused: {}."
 
 msgid "Fichier {} reconnu :"
 msgstr "{} file recognised:"
+
+msgid "Joignez d'abord une photo ou un scan de la carte grise (JPEG, PNG, WebP ou PDF)."
+msgstr "First attach a photo or scan of the registration certificate (JPEG, PNG, WebP or PDF)."
+
+msgid "Facture lue, {} information(s) reprise(s). Vérifiez-les avant d'enregistrer."
+msgstr "Invoice read, {} detail(s) filled in. Check them before saving."
+
+msgid "Rien de reconnu dans cette facture : essayez une photo plus nette, à plat et sans reflet."
+msgstr "Nothing recognised in this invoice: try a sharper photo, flat and without glare."
+
+msgid "Facture lue : elle n'apporte rien de plus à cette fiche."
+msgstr "Invoice read: it adds nothing new to this record."
+
+msgid "Lire les factures en photo ?"
+msgstr "Read photographed invoices?"
+
+msgid "La lecture se fait sur cet ordinateur : le document n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite le résultat avant d'enregistrer."
+msgstr "Reading happens on this computer: the document is not sent anywhere. It needs the text recognition engine (12 MB), downloaded only once. You then check the result before saving."
+
+msgid "PDF ou photo, à glisser aussi sur la fenêtre. Rouage y lit la date, le compteur, le total et les travaux."
+msgstr "PDF or photo, which you can also drop on the window. Rouage reads the date, odometer, total and work done from it."
+
+msgid "Lire la facture"
+msgstr "Read the invoice"
+
+msgid "Vous teniez un carnet ailleurs ? Fichier → Importer un historique (CSV) reprend les exports de Fuelio, Drivvo et Simply Auto, ou n'importe quel tableau. Rouage montre ce qu'il a compris avant d'ajouter quoi que ce soit, et l'import peut être annulé."
+msgstr "Did you keep a log elsewhere? File → Import a history (CSV) takes exports from Fuelio, Drivvo and Simply Auto, or any table. Rouage shows what it understood before adding anything, and the import can be undone."
+
+msgid "Ctrl+F cherche partout : véhicules, entretiens, garages, documents et dépenses."
+msgstr "Ctrl+F searches everywhere: vehicles, maintenance, garages, documents and expenses."
+
+msgid "La facture est lue sur votre ordinateur pour remplir la date, le compteur, le garage, le total et les travaux. Un PDF reçu par courriel est lu aussitôt ; pour une photo ou un scan, Rouage propose d'abord de télécharger son moteur de lecture. Seuls les champs vides sont remplis : vérifiez avant d'enregistrer."
+msgstr "The invoice is read on your computer to fill in the date, odometer, garage, total and work done. A PDF received by email is read at once; for a photo or a scan, Rouage first offers to download its reading engine. Only empty fields are filled: check them before saving."
+
+msgid "« Fait » termine une échéance : l'entretien s'ouvre prérempli, il ne reste qu'à l'enregistrer. La vue Calendrier montre les échéances du mois et les exporte (.ics) vers votre agenda."
+msgstr "“Done” completes a due item: the maintenance form opens prefilled, ready to save. The Calendar view shows the month's due dates and exports them (.ics) to your own calendar."
+
+msgid "Fichier → Préparer un dossier de vente (PDF) ajoute les photos, le prix demandé et les factures. Relisez-le avant de l'envoyer : les factures montrent souvent votre adresse."
+msgstr "File → Prepare a sale file (PDF) adds the photos, asking price and invoices. Read it through before sending it: invoices often show your address."
+
+msgid "Coût réel : indiquez dans la fiche le prix d'achat, la valeur actuelle ou le loyer, et un budget annuel. L'onglet Récap ajoute alors la décote et suit le budget."
+msgstr "Real cost: enter the purchase price, current value or lease payment, and a yearly budget in the vehicle's details. The Summary tab then adds depreciation and tracks the budget."
+
+msgid "Fichier → Réglages → Niveau d'options : « Petit parc » ajoute les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces. Revenir à « Particulier » masque ces pages sans rien effacer."
+msgstr "File → Settings → Feature level: “Small fleet” adds drivers, trips and mileage allowances, handover reports, claims and the parts stock. Going back to “Personal” hides these pages without deleting anything."
+
+msgid "« Tout voir », au-dessus de la liste des véhicules, les compare dans un tableau : compteur, dépenses, prochaine échéance."
+msgstr "“See all”, above the vehicle list, compares them in a table: odometer, spending, next due date."

@@ -55,6 +55,8 @@ export component HelpDialog inherits Modal {
                 @tr("Au premier lancement, Rouage crée « mes-vehicules.rge » dans votre dossier personnel. Fichier → Nouveau fichier en crée un autre (par exemple pour un autre foyer), Fichier → Ouvrir ou un double-clic sur un .rge en ouvre un existant. Le dernier fichier ouvert est rouvert au lancement suivant."),
                 @tr("Ajoutez un véhicule avec le bouton « Ajouter un véhicule » en bas de la barre latérale (Ctrl+Maj+N) : un assistant pose une question par écran (type, nom, modèle, plaque…). Seul le nom est obligatoire ; les autres étapes peuvent être passées, et la fiche se complète plus tard, à la main ou depuis la carte grise."),
                 @tr("Tout est écrit dans le fichier dès que vous enregistrez un formulaire : il n'y a pas de fichier à enregistrer avant de quitter."),
+                @tr("Vous teniez un carnet ailleurs ? Fichier → Importer un historique (CSV) reprend les exports de Fuelio, Drivvo et Simply Auto, ou n'importe quel tableau. Rouage montre ce qu'il a compris avant d'ajouter quoi que ce soit, et l'import peut être annulé."),
+                @tr("Ctrl+F cherche partout : véhicules, entretiens, garages, documents et dépenses."),
             ],
         },
         {
@@ -62,6 +64,7 @@ export component HelpDialog inherits Modal {
             body: [
                 @tr("L'onglet Entretiens (Ctrl+1) liste l'historique du véhicule. « Nouvel entretien » (Ctrl+E) ouvre la saisie : date, kilométrage, garage, puis une ligne par opération (vidange, filtres, freins…) avec son prix."),
                 @tr("Joignez la facture (PDF ou photo) par le bouton prévu ou en la glissant sur la fenêtre. L'original est conservé tel quel dans le fichier ; un clic l'ouvre avec l'application habituelle."),
+                @tr("La facture est lue sur votre ordinateur pour remplir la date, le compteur, le garage, le total et les travaux. Un PDF reçu par courriel est lu aussitôt ; pour une photo ou un scan, Rouage propose d'abord de télécharger son moteur de lecture. Seuls les champs vides sont remplis : vérifiez avant d'enregistrer."),
                 @tr("Le kilométrage d'un entretien alimente le compteur du véhicule. Entre deux entretiens, notez le compteur dans l'onglet Kilométrage (Ctrl+K) : les alertes en kilomètres en ont besoin."),
                 @tr("Le carnet d'adresses (Ctrl+G) garde les garages, assureurs et centres de contrôle ; leurs noms sont proposés pendant la saisie."),
             ],
@@ -72,6 +75,7 @@ export component HelpDialog inherits Modal {
                 @tr("Une alerte se déclenche après une durée, une distance, ou le premier des deux (par exemple vidange tous les 12 mois ou 15 000 km), comptée depuis le dernier entretien de la même catégorie. Les règles se règlent dans l'onglet Alertes de chaque véhicule."),
                 @tr("Rouage calcule aussi le contrôle technique (selon le type de véhicule et le dernier contrôle), la fin de l'assurance, les amendes à payer et l'usure des pneus."),
                 @tr("La page « À venir » (Ctrl+D) rassemble les échéances dépassées et proches de tous les véhicules, les plus urgentes d'abord. « Plus tard » met une échéance en sourdine pendant 7 jours."),
+                @tr("« Fait » termine une échéance : l'entretien s'ouvre prérempli, il ne reste qu'à l'enregistrer. La vue Calendrier montre les échéances du mois et les exporte (.ics) vers votre agenda."),
                 @tr("Au lancement, une notification du système résume les échéances (Affichage → Notifications au lancement). Avec Affichage → Rappels au démarrage de l'ordinateur, Rouage vérifie les échéances à chaque démarrage, sans ouvrir de fenêtre."),
             ],
         },
@@ -99,6 +103,15 @@ export component HelpDialog inherits Modal {
                 @tr("Statistiques (Ctrl+T) : dépenses de l'année pour un véhicule ou pour tous, mois par mois et par poste, distance parcourue, coût au kilomètre, consommation, comparaison avec l'année précédente et d'une année sur l'autre. Avec un seul véhicule, la courbe de son kilométrage. La prime d'assurance est répartie sur les mois qu'elle couvre."),
                 @tr("Fichier → Exporter le journal (CSV) écrit tous les événements de tous les véhicules dans un tableau lisible par Excel ou LibreOffice."),
                 @tr("Fichier → Exporter le carnet du véhicule (PDF) produit un carnet à imprimer ou à remettre à l'acheteur : identité du véhicule, entretiens, contrôles, pneus et dépenses par année."),
+                @tr("Fichier → Préparer un dossier de vente (PDF) ajoute les photos, le prix demandé et les factures. Relisez-le avant de l'envoyer : les factures montrent souvent votre adresse."),
+                @tr("Coût réel : indiquez dans la fiche le prix d'achat, la valeur actuelle ou le loyer, et un budget annuel. L'onglet Récap ajoute alors la décote et suit le budget."),
+            ],
+        },
+        {
+            title: @tr("Petit parc"),
+            body: [
+                @tr("Fichier → Réglages → Niveau d'options : « Petit parc » ajoute les conducteurs, les trajets et frais kilométriques, les états des lieux, les sinistres et le stock de pièces. Revenir à « Particulier » masque ces pages sans rien effacer."),
+                @tr("« Tout voir », au-dessus de la liste des véhicules, les compare dans un tableau : compteur, dépenses, prochaine échéance."),
             ],
         },
         {

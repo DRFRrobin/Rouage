@@ -81,7 +81,7 @@ impl Settings {
         };
         let mut recent = paths(&v["recent"]).unwrap_or_default();
         recent.truncate(MAX_RECENT);
-        // Avant la 0.1.34, seul le dernier fichier ouvert était suivi.
+        // Avant la 0.2.0, seul le dernier fichier ouvert était suivi.
         let watched =
             paths(&v["watched"]).unwrap_or_else(|| recent.first().cloned().into_iter().collect());
         let backup_dir = v["backup_dir"].as_str().map(PathBuf::from);

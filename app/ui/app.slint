@@ -291,6 +291,10 @@ export component AppWindow inherits Window {
     in-out property <bool> ocr-offer: false;
     callback read-registration-scan();
     callback download-ocr-and-read();
+    // La reconnaissance de texte est proposée pour une facture (sinon pour la carte grise).
+    in-out property <bool> ocr-for-invoice: false;
+    callback read-invoice();
+    callback download-ocr-and-read-invoice();
 
     // --- Alertes
     in property <[AlertRow]> alerts;
@@ -501,7 +505,7 @@ export component AppWindow inherits Window {
         if status-code == 43 { return @tr("Scan de la carte grise joint : {}", status-a); }
         if status-code == 44 { return @tr("Carte grise supprimée."); }
         if status-code == 45 { return @tr("Carte grise enregistrée. Rubriques à vérifier : {}.", status-a); }
-        if status-code == 46 { return @tr("Joignez d'abord une photo ou un scan en image (JPEG, PNG ou WebP) de la carte grise : un PDF ne peut pas être lu automatiquement."); }
+        if status-code == 46 { return @tr("Joignez d'abord une photo ou un scan de la carte grise (JPEG, PNG, WebP ou PDF)."); }
         if status-code == 47 { return @tr("Rubriques lues : {}, dont {} à vérifier. Contrôlez-les face au scan, puis enregistrez.", status-a, status-b); }
         if status-code == 48 { return @tr("Lecture impossible : {}", status-a); }
         if status-code == 49 { return @tr("Aucune rubrique reconnue : essayez une photo plus nette, à plat, bien éclairée et sans reflet."); }
@@ -547,11 +551,14 @@ export component AppWindow inherits Window {
         if status-code == 89 { return @tr("« {} » n'est pas un tableau lisible. Depuis Excel ou l'autre application, enregistrez-le en CSV.", status-a); }
         if status-code == 90 { return @tr("Import annulé : le carnet est comme avant."); }
         if status-code == 91 { return @tr("Copié vers {}. Documents illisibles, non repris : {}.", status-a, status-b); }
+        if status-code == 92 { return @tr("Facture lue, {} information(s) reprise(s). Vérifiez-les avant d'enregistrer.", status-a); }
+        if status-code == 93 { return @tr("Rien de reconnu dans cette facture : essayez une photo plus nette, à plat et sans reflet."); }
+        if status-code == 94 { return @tr("Facture lue : elle n'apporte rien de plus à cette fiche."); }
         if status-code == 31 { return @tr("« {} » n'est pas pris en charge : déposez une image, un PDF ou un fichier Rouage.", status-a); }
         return status-text;
     }
     function status-is-error() -> bool {
-        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 86 || status-code == 89 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
+        return status-code == 8 || (status-code >= 9 && status-code <= 13) || status-code == 15 || status-code == 18 || status-code == 19 || (status-code >= 24 && status-code <= 26) || status-code == 30 || status-code == 31 || status-code == 46 || status-code == 93 || status-code == 53 || status-code == 60 || status-code == 63 || status-code == 64 || status-code == 71 || status-code == 86 || status-code == 89 || (status-code >= 74 && status-code <= 76) || (status-code >= 78 && status-code <= 80) || (status-code >= 48 && status-code <= 50) || (status-code == 0 && status-text != "");
     }
 
     // --- État de l'interface
@@ -1566,6 +1573,10 @@ export component AppWindow inherits Window {
                     remove-item(i) => {
                         root.remove-item(i);
                     }
+                    ocr-state: root.ocr-state;
+                    read-invoice => {
+                        root.read-invoice();
+                    }
                     attach-invoice => {
                         root.attach-invoice();
                     }
@@ -2381,8 +2392,8 @@ export component AppWindow inherits Window {
         }
     }
     if root.ocr-offer: ConfirmDialog {
-        title: @tr("Lire la carte grise automatiquement ?");
-        message: @tr("La lecture se fait sur cet ordinateur : le scan n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite chaque rubrique avant d'enregistrer.");
+        title: root.ocr-for-invoice ? @tr("Lire les factures en photo ?") : @tr("Lire la carte grise automatiquement ?");
+        message: @tr("La lecture se fait sur cet ordinateur : le document n'est envoyé nulle part. Elle a besoin du moteur de reconnaissance de texte (12 Mo), téléchargé une seule fois. Vous vérifierez ensuite le résultat avant d'enregistrer.");
         confirm-text: @tr("Télécharger et lire");
         confirm-icon: Icons.download;
         safe: true;
@@ -2390,7 +2401,11 @@ export component AppWindow inherits Window {
             root.ocr-offer = false;
         }
         confirmed => {
-            root.download-ocr-and-read();
+            if root.ocr-for-invoice {
+                root.download-ocr-and-read-invoice();
+            } else {
+                root.download-ocr-and-read();
+            }
         }
     }
     if root.integrity-problems != "": Modal {
