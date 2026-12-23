@@ -161,7 +161,7 @@ fn dates(low: &str) -> Vec<(usize, Date)> {
         let sep1 = &low[p + a.len()..pb];
         let sep2 = &low[pb + b.len()..pc];
         // Un nombre collé à d'autres chiffres par le même séparateur n'est pas une date.
-        let tail = low[pc + c.len()..].as_bytes();
+        let tail = &low.as_bytes()[pc + c.len()..];
         let glued = tail.len() > 1
             && matches!(tail[0], b'/' | b'.' | b'-' | b',')
             && tail[1].is_ascii_digit();

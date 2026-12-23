@@ -18,7 +18,7 @@ struct Entry {
 }
 
 /// Le plus urgent parmi les échéances d'un véhicule.
-fn next<'a>(alerts: &'a [AlertRow], vehicle: i32) -> Option<&'a AlertRow> {
+fn next(alerts: &[AlertRow], vehicle: i32) -> Option<&AlertRow> {
     alerts
         .iter()
         .filter(|a| a.vehicle_id == vehicle && a.snoozed_until.is_empty())

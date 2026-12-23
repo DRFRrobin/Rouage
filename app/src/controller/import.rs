@@ -308,7 +308,7 @@ fn save(st: &State, import: &Import) -> Result<Imported, Notice> {
         targets.push(match import.targets[i] {
             LEAVE_OUT => None,
             NEW_VEHICLE => {
-                let mut v = Vehicle::new(VehicleKind::Car, &import.new_vehicle_name(name));
+                let mut v = Vehicle::new(VehicleKind::Car, import.new_vehicle_name(name));
                 if import.source.miles == Some(true) {
                     v.distance_unit = DistanceUnit::Miles;
                 }
